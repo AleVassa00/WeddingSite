@@ -35,6 +35,7 @@ export const weddingConfig = defineWeddingConfig({
   ceremonyStartsAt: `${weddingDay}T${ceremonyTime}:00+02:00`, // Europe/Rome is on summer time on the wedding date.
   navigation: [
     { label: "I luoghi", href: "#luogo" },
+    { label: "RSVP", href: "#rsvp" },
     { label: "Regali", href: "#regali" },
     { label: "Saluti", href: "#saluti" },
   ],
@@ -87,6 +88,15 @@ export const weddingConfig = defineWeddingConfig({
       events: [{ kind: "reception", time: receptionTime }],
     },
   ],
+  rsvp: {
+    eyebrow: "RSVP",
+    title: "Conferma la tua presenza",
+    intro: "Non vediamo l’ora di condividere con voi questo giorno speciale. Vi chiediamo gentilmente di confermare la vostra partecipazione",
+    deadline: "2027-07-31",
+    deadlinePrefix: "entro il",
+    actionLabel: "Rispondi all’invito",
+    availabilityMessage: "Il modulo di risposta sarà disponibile prossimamente.",
+  },
   gifts: {
     intro: "La vostra presenza è il regalo più bello. Se desiderate farci un pensiero, qui troverete le coordinate.",
     beneficiary: null,

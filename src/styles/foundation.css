@@ -20,9 +20,9 @@
   --portrait-paper: color-mix(in srgb, var(--paper) 55%, var(--accent-wash));
   --ceremony-surface: color-mix(in srgb, var(--paper-bright) 82%, var(--accent-wash));
   --gifts-surface: color-mix(in srgb, var(--paper) 30%, var(--accent-wash));
-  --footer-surface: linear-gradient(140deg, color-mix(in srgb, var(--surface-dark) 79%, var(--accent)), var(--ink));
+  --footer-surface: linear-gradient(140deg, #7d6844, #655337);
   --footer-accent: var(--accent-wash);
-  --footer-rule: var(--accent);
+  --footer-rule: var(--champagne);
   --paper-grain: url("/textures/cotton-paper.webp");
   --font-display: "Cormorant Garamond Variable", Garamond, Georgia, serif;
   --font-reading: "EB Garamond Variable", Garamond, Georgia, serif;

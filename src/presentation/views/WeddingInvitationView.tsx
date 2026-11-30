@@ -4,6 +4,7 @@ import { GiftsSection } from "../components/GiftsSection";
 import { HeroSection } from "../components/HeroSection";
 import { InvitationGate } from "../components/InvitationGate";
 import { LocationSection } from "../components/LocationSection";
+import { RsvpSection } from "../components/RsvpSection";
 import { WeddingCountdown } from "../components/WeddingCountdown";
 import { WeddingFooter } from "../components/WeddingFooter";
 import { WeddingPortrait } from "../components/WeddingPortrait";
@@ -63,6 +64,7 @@ export function WeddingInvitationView({
           <WeddingPortrait couple={config.couple} date={config.date} photo={config.portrait} />
         )}
         <LocationSection locations={config.locations} />
+        <RsvpSection content={config.rsvp} />
         <GiftsSection content={config.gifts} />
         <WeddingFooter couple={config.couple} date={config.date} message={config.farewell} />
       </div>

@@ -21,11 +21,29 @@ esce di scena. Il cartoncino risale tra il retro e la tasca della busta
 e comincia a ingrandirsi prima di raggiungere il punto più alto.
 Il comando di salto,
 il movimento ridotto e il recupero dopo un'interruzione portano direttamente
-alla hero. La partecipazione prosegue con luoghi e orari, regali e saluti.
+alla hero. La partecipazione prosegue con luoghi e orari, RSVP, regali e saluti.
 
 Vite usa la configurazione del matrimonio per inserire titolo e metadati
 direttamente nell'HTML. I riferimenti agli asset nella build sono relativi
 alla pagina, così l'invito può essere servito anche da una sottocartella.
+
+## Sezione RSVP
+
+`RsvpSection.tsx` riceve il contenuto tipizzato `RsvpContent` dalla view
+`WeddingInvitationView`, tra `LocationSection` e `GiftsSection`. La navigazione
+interna include l’ancora `#rsvp`.
+
+`wedding.config.ts` centralizza etichetta, titolo, introduzione, prefisso della
+scadenza, data ISO `rsvp.deadline`, testo del pulsante e messaggio di disponibilità.
+La scadenza provvisoria è il 31 luglio 2027. La configurazione verifica la data
+con `formatWeddingDate` e il componente la mostra in italiano con fuso UTC,
+così il giorno rimane lo stesso anche per chi consulta l’invito all’estero.
+
+In questa fase il pulsante «Rispondi all’invito» usa `disabled` nativo e
+`aria-describedby` per collegare la nota visibile sulla futura disponibilità
+del modulo. La sezione è introduttiva e non raccoglie o invia dati. Gli stili
+risiedono in `sections.css` e riutilizzano i token editoriali e cromatici
+esistenti.
 
 ## Effetti sonori
 

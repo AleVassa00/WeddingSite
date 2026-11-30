@@ -14,7 +14,7 @@ export interface EventDate {
 
 export interface NavigationItem {
   readonly label: string;
-  readonly href: "#luogo" | "#regali" | "#saluti";
+  readonly href: "#luogo" | "#rsvp" | "#regali" | "#saluti";
 }
 
 export interface InvitationGateContent {
@@ -54,6 +54,16 @@ export interface WeddingLocation {
   }[];
 }
 
+export interface RsvpContent {
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly intro: string;
+  readonly deadline: string;
+  readonly deadlinePrefix: string;
+  readonly actionLabel: string;
+  readonly availabilityMessage: string;
+}
+
 export interface GiftsContent {
   readonly intro: string;
   readonly beneficiary: string | null;
@@ -79,6 +89,7 @@ export interface WeddingConfig {
   readonly hero: HeroContent;
   readonly portrait?: WeddingPhoto;
   readonly locations: readonly WeddingLocation[];
+  readonly rsvp: RsvpContent;
   readonly gifts: GiftsContent;
   readonly farewell: string;
   readonly seo: WeddingSeo;
