@@ -3,6 +3,82 @@
 WeddingSite è un frontend React con TypeScript, Vite e CSS personalizzato.
 Vite produce in `dist/` la pagina HTML e gli asset per un hosting statico.
 
+## Aree applicative e pannello dimostrativo
+
+La partecipazione usa `index.html` e `src/main.tsx` sul percorso `/`.
+Il pannello usa l’ingresso separato `admin/index.html`, servito da Vite
+in sviluppo attraverso `/admin/`. Il plugin di sviluppo reindirizza `/admin`
+alla directory `/admin/`. Il pulsante RSVP della partecipazione conserva il suo
+comportamento introduttivo.
+
+Il pannello importa Manrope, Cormorant Garamond e `src/admin/styles/admin.css`.
+I selettori amministrativi e i relativi token hanno prefisso `admin-`.
+La partecipazione mantiene i propri fogli di stile e il proprio ingresso.
+L’identità del matrimonio è letta dalla configurazione esistente.
+
+I token amministrativi riprendono avorio, panna, champagne, ocra e inchiostro
+della partecipazione, rimanendo circoscritti a `.admin-app`. Cormorant è usato
+per titoli e identità degli sposi, Manrope per dati e controlli. Il monogramma
+riutilizza il componente `Monogram` con stili amministrativi dedicati.
+Gli indicatori condividono un prospetto con divisori, mentre le attività
+recenti sono presentate lungo una linea sottile.
+
+| Responsabilità amministrativa | Percorso |
+| --- | --- |
+| Ingresso riservato allo sviluppo | `src/admin/main.tsx` |
+| Montaggio React e import degli stili | `src/admin/mountAdmin.tsx` |
+| Composizione e selezione della pagina | `src/admin/AdminApp.tsx` |
+| Percorsi e sottoscrizione a hashchange | `src/admin/routing.ts` |
+| Layout e navigazione | `src/admin/components/` |
+| Dashboard e pagine segnaposto | `src/admin/pages/` |
+| Dati aggregati dimostrativi | `src/admin/data/demoDashboard.ts` |
+| Requisiti e decisioni aperte | `docs/RSVP_REQUIREMENTS.md` |
+
+La navigazione usa gli hash nativi e `useSyncExternalStore`, con link come
+`/admin/#/invitati` e `/admin/#/risposte`. Accesso diretto, refresh e cronologia
+restano sul documento amministrativo. Le pagine amministrative condividono questo
+documento, quindi non servono dipendenze di routing o fallback per le sottopagine.
+I percorsi sconosciuti mostrano una pagina di indisponibilità con ritorno alla
+Dashboard. La navigazione espone `aria-current`, un collegamento per saltare al
+contenuto e sposta il focus sul contenuto al cambio di pagina.
+
+Sotto i 900 px la sidebar è nascosta e `AdminBottomNavigation` mostra una barra
+fissa flottante con Home, Invitati, Gruppi, Inviti e Altro. La selezione deriva
+dalla route. `AdminMore`, sul percorso `/admin/#/altro`, raccoglie Risposte RSVP,
+Notifiche, Impostazioni e il collegamento alla partecipazione. Altro rimane
+selezionato anche nelle tre sottosezioni amministrative.
+
+Su mobile l’header conserva il monogramma e l’identità degli sposi, con una
+campanella per le notifiche. Le icone SVG di `AdminIcon` sono locali e decorative,
+accompagnate da etichette o da un nome accessibile. L’HTML amministrativo usa
+`viewport-fit=cover`. Gli inset di sicurezza e lo spazio riservato sotto i
+contenuti sono gestiti con CSS, senza modifiche allo scroll.
+
+### Build e hosting
+
+Gli input predefiniti di Vite comprendono soltanto `index.html`. La cartella
+`admin/` è sorgente e non fa parte di `public/`. La build predefinita esclude
+HTML, componenti, CSS e dati dimostrativi amministrativi. L’ingresso amministrativo
+ha inoltre un controllo `import.meta.env.DEV`.
+
+Il plugin `development-only-admin` risponde con 404 a `/admin` e `/admin/*`
+durante `vite preview`, prima del fallback SPA. Su hosting statico si pubblica
+soltanto `dist/`. Se l’hosting ha un fallback globale verso `index.html`, occorre
+escludere `/admin` e `/admin/*` con una risposta 404 per mantenere la stessa
+semantica. Senza tale esclusione può comparire la partecipazione, mentre il
+pannello rimane comunque assente dagli asset pubblicati.
+
+La `base: "./"` e i percorsi relativi delle risorse della partecipazione restano
+invariati. Il documento amministrativo di sviluppo usa un ingresso assoluto
+gestito da Vite. I futuri URL personalizzati degli inviti richiederanno una
+valutazione dedicata di routing, fallback dell’hosting e risoluzione degli asset
+sotto percorsi annidati.
+
+L’isolamento della build serve a limitare questa anteprima allo sviluppo.
+Il routing frontend non è un controllo di autorizzazione. Prima di gestire dati
+reali saranno necessarie autenticazione e autorizzazioni lato server. Il pannello
+attuale non legge o scrive storage del browser, cookie o servizi esterni.
+
 | Responsabilità | Percorso |
 | --- | --- |
 | Avvio del frontend | `index.html` e `src/main.tsx` |

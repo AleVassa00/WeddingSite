@@ -66,3 +66,18 @@ Le foto dei luoghi si impostano in `locations[].venue.photo`. La cerimonia usa
 una copia WebP della fotografia locale della navata e può essere impaginata anche senza foto.
 
 La struttura del frontend è descritta in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Anteprima amministrativa in sviluppo
+
+Con `npm run dev` attivo, apri [http://localhost:5173/admin/](http://localhost:5173/admin/)
+usando la porta indicata da Vite. Il menu collega Dashboard, Invitati, Gruppi,
+Inviti, Risposte RSVP, Notifiche e Impostazioni. È disponibile anche l’accesso
+diretto, per esempio a `/admin/#/invitati`, con refresh e cronologia del browser.
+
+Il pannello mostra esclusivamente dati aggregati fittizi. Le pagine di gestione
+sono segnaposto. L’anteprima è esclusa dalla build predefinita e risponde con 404
+in `npm run preview`. Per l’hosting statico pubblica soltanto `dist/` e consulta
+le indicazioni sul fallback in [ARCHITECTURE.md](ARCHITECTURE.md#build-e-hosting).
+
+Le decisioni funzionali e i punti ancora aperti sono raccolti in
+[docs/RSVP_REQUIREMENTS.md](docs/RSVP_REQUIREMENTS.md).

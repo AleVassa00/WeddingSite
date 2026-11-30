@@ -1,0 +1,18 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/cormorant-garamond";
+import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+import "./styles/admin.css";
+import { AdminApp } from "./AdminApp";
+
+export function mountAdmin() {
+  const root = document.getElementById("admin-root");
+  if (!root) throw new Error("Elemento principale amministrativo mancante.");
+
+  createRoot(root).render(
+    <StrictMode>
+      <AdminApp />
+    </StrictMode>,
+  );
+}

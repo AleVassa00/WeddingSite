@@ -11,7 +11,8 @@ export default defineConfig({
     react(),
     {
       name: "wedding-metadata",
-      transformIndexHtml() {
+      transformIndexHtml(_html, context) {
+        if (context.path !== "/index.html") return;
         return [
           {
             tag: "title",
@@ -31,6 +32,33 @@ export default defineConfig({
               ]
             : []),
         ];
+      },
+    },
+    {
+      name: "development-only-admin",
+      configureServer(server) {
+        server.middlewares.use((request, response, next) => {
+          const url = new URL(request.url ?? "/", "http://localhost");
+          if (url.pathname === "/admin") {
+            response.statusCode = 302;
+            response.setHeader("Location", `/admin/${url.search}`);
+            response.end();
+            return;
+          }
+          next();
+        });
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use((request, response, next) => {
+          const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+          if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+            response.statusCode = 404;
+            response.setHeader("Content-Type", "text/plain; charset=utf-8");
+            response.end("Pagina non disponibile.");
+            return;
+          }
+          next();
+        });
       },
     },
   ],
