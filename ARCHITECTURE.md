@@ -3,6 +3,120 @@
 WeddingSite è un frontend React con TypeScript, Vite e CSS personalizzato.
 Vite produce in `dist/` la pagina HTML e gli asset per un hosting statico.
 
+## Livelli e direzione delle dipendenze
+
+Il frontend è un monolite modulare. I livelli descrivono responsabilità,
+senza imporre Controller di classe o il ciclo MVC tradizionale a React.
+
+| Livello attuale | Responsabilità |
+| --- | --- |
+| `src/domain/wedding/` e `src/domain/guests/` | Tipi, invarianti, normalizzazione, validazione e operazioni pure |
+| `src/application/guests/` | Stato degli invitati, transizioni e contratto delle operazioni; hook come adattatore React |
+| `src/admin/` | Presentazione amministrativa, routing browser, moduli, dialoghi e stato locale dell'interfaccia |
+| `src/presentation/` | View, componenti e hook della partecipazione pubblica |
+| `src/shared/ui/` | `Monogram` e `Ampersand`, condivisi dalle due aree e configurati tramite props |
+| `src/composition/admin.ts` | Collegamento delle dipendenze concrete amministrative e dell'identità del matrimonio |
+| `src/config/` | Contenuti e opzioni della singola partecipazione |
+
+La presentazione amministrativa usa Application e Domain. Application dipende
+da Domain, senza importare pagine, fixture o configurazione concreta. Domain
+non dipende da React, browser, Application o presentazione. I componenti condivisi
+possono usare React e tipi di dominio, senza importare le due aree applicative.
+Composition può conoscere i moduli concreti che deve collegare.
+
+La partecipazione conserva la propria organizzazione: `WeddingInvitationView`
+compone le sezioni usando la configurazione centralizzata. Gli hook che gestiscono
+animazioni, DOM e audio restano adattatori di presentazione. Questa fase non
+riorganizza l'intera area pubblica. Infrastructure non è ancora implementata:
+non esistono repository, client HTTP o cartelle vuote predisposte per simularla.
+
+### Contratti e composizione del modulo Invitati
+
+`application/guests/contracts.ts` espone tre contratti espliciti:
+
+- `GuestsState`: lista corrente in sola lettura ed esito dell'ultima operazione.
+- `GuestsController`: stato e operazioni sincrone `saveGuest` e `deleteGuest`,
+  con conferme esplicite; `AdminGuests` dipende da questo contratto, non dal
+  tipo inferito dell'hook.
+- `GuestsDependencies`: factory dei dati iniziali e funzione di generazione ID.
+
+`state.ts` inizializza lo stato e applica il reducer puro `reduceGuests`, delegando
+le regole ad `addGuest`, `updateGuest` e `removeGuest` del dominio. Gli errori e
+le richieste di conferma mantengono la collezione precedente. Non vengono
+duplicate normalizzazione, validazione o regole sugli omonimi.
+
+`useGuests.ts` collega reducer e callback a React. Le dipendenze entrano tramite
+parametri, senza container o import delle fixture. Il generatore è chiamato
+prima del dispatch solo per le aggiunte; le modifiche riutilizzano l'ID esistente.
+L'inizializzatore deve essere puro, perché React StrictMode può verificarlo
+più volte. I test possono fornire fixture e identificativi deterministici.
+
+`composition/admin.ts` seleziona `createDemoGuests`, il generatore basato su
+`crypto.getRandomValues()` e l'identità derivata da `weddingConfig`.
+`mountAdmin.tsx` passa queste dipendenze ad `AdminApp`. `AdminIdentity`, in
+`admin/identity.ts`, contiene soltanto coppia e data: `AdminLayout` non importa
+più la configurazione completa. L'istanza del controller vive in `AdminApp`,
+al di sopra delle pagine: navigazione e Dashboard condividono la stessa lista,
+mentre ricerca, filtri, pagina corrente e dialoghi restano stato della UI.
+
+### Confini verificati e strategia di test
+
+`eslint.config.mjs` usa regole native sugli import relativi e tramite alias:
+
+- Domain rifiuta React, JSX, globali browser e import da Application, UI,
+  configurazione, Composition e futura Infrastructure.
+- Application rifiuta presentazione amministrativa e pubblica, configurazione,
+  Composition e futura Infrastructure. Gli hook possono usare React; i file
+  `state` e `contracts` rimangono indipendenti da React e globali browser.
+- Shared rifiuta dipendenze dalle aree applicative e da Application.
+
+Questi controlli prevengono dipendenze dirette significative. Non sono un
+analizzatore completo del grafo: nuovi alias, re-export e integrazioni browser
+richiedono comunque revisione. Non impongono una riorganizzazione generale.
+
+`npm run validate` esegue typecheck, lint, test Node e build. I test del dominio
+restano invariati. `application/guests/state.test.ts` verifica inizializzazione,
+CRUD, conferme, omonimi, transizioni non valide, ID e stato RSVP, immutabilità,
+determinismo e statistiche. `tests/architecture.test.mjs` verifica sia import
+vietati sia dipendenze legittime tramite l'API di ESLint, senza creare file.
+Il collaudo browser integra questi test per moduli, navigazione, aggiornamento
+della Dashboard, refresh e confronto visivo. La build pubblica viene confrontata
+con quella precedente e deve continuare a escludere il pannello dimostrativo.
+
+### Convenzioni per le prossime funzionalità
+
+Per gruppi, sottogruppi, inviti e RSVP, introdurre tipi e invarianti nel modulo
+Domain pertinente, coordinamento e contratti in Application, form e interazioni
+in Presentation. Collegare le dipendenze concrete in Composition. Le relazioni
+future dovranno riferirsi a identificativi stabili, senza duplicare gli invitati
+come nuova fonte di verità. Non sono stati aggiunti campi o funzionalità per gruppi.
+
+L'integrazione backend richiederà contratti asincroni e una gestione esplicita di
+caricamento, errori, annullamento e correlazione degli esiti alle richieste.
+Il confronto corrente degli esiti sincroni in `AdminGuests` (`initialOutcome`
+e `submittedName`) è conservato intenzionalmente: non è un protocollo per
+richieste concorrenti. Anche generazione ID e inizializzazione andranno rivalutate
+con il backend. Gli adattatori dati futuri apparterranno a Infrastructure,
+implementeranno contratti necessari al momento e saranno collegati in Composition.
+La futura separazione Controller/Service/Repository del server non viene simulata
+nel frontend. I requisiti e le decisioni aperte di `docs/RSVP_REQUIREMENTS.md`
+rimangono invariati.
+
+### Riutilizzo per altre coppie
+
+La logica degli invitati non contiene nomi, date, fotografie o palette del
+matrimonio corrente. L'identità amministrativa è fornita dall'esterno; contenuti
+pubblici e metadati continuano a usare `wedding.config.ts`. Font, token CSS e
+asset sono ancora selezionati staticamente per questa istanza. Etichette italiane,
+formattazione e dati dimostrativi restano scelte dichiarate dell'attuale frontend.
+
+Per istanze indipendenti destinate ad altre coppie si potranno definire preset
+di contenuti, token, font e asset, mantenendo la logica gestionale riutilizzabile.
+È un'evoluzione futura, insieme a eventuale localizzazione e configurazione del
+deploy. Non sono introdotti profili multipli, temi dinamici, editor, pagamenti
+o multi-tenancy. La pubblicazione del gestionale con dati reali richiederà inoltre
+il backend e controlli di accesso; l'isolamento della build attuale rimane invariato.
+
 ## Aree applicative e pannello dimostrativo
 
 La partecipazione usa `index.html` e `src/main.tsx` sul percorso `/`.
@@ -11,7 +125,8 @@ in sviluppo attraverso `/admin/`. Il plugin di sviluppo reindirizza `/admin`
 alla directory `/admin/`. Il pulsante RSVP della partecipazione conserva il suo
 comportamento introduttivo.
 
-Il pannello importa Manrope, Cormorant Garamond e `src/admin/styles/admin.css`.
+Il pannello importa Manrope, Cormorant Garamond e i fogli `admin.css` e `guests.css`
+da `src/admin/styles/`.
 I selettori amministrativi e i relativi token hanno prefisso `admin-`.
 La partecipazione mantiene i propri fogli di stile e il proprio ingresso.
 L’identità del matrimonio è letta dalla configurazione esistente.
@@ -31,7 +146,12 @@ recenti sono presentate lungo una linea sottile.
 | Percorsi e sottoscrizione a hashchange | `src/admin/routing.ts` |
 | Layout e navigazione | `src/admin/components/` |
 | Dashboard e pagine segnaposto | `src/admin/pages/` |
-| Dati aggregati dimostrativi | `src/admin/data/demoDashboard.ts` |
+| Nominativi dimostrativi | `src/admin/data/demoGuests.ts` |
+| Attività illustrative | `src/admin/data/demoDashboard.ts` |
+| Modello, validazione, operazioni e statistiche degli invitati | `src/domain/guests/` |
+| Stato, reducer puro e contratti degli invitati | `src/application/guests/` |
+| Dipendenze concrete e identità amministrativa | `src/composition/admin.ts` |
+| Componenti condivisi tra le due aree | `src/shared/ui/` |
 | Requisiti e decisioni aperte | `docs/RSVP_REQUIREMENTS.md` |
 
 La navigazione usa gli hash nativi e `useSyncExternalStore`, con link come
@@ -45,14 +165,59 @@ contenuto e sposta il focus sul contenuto al cambio di pagina.
 Sotto i 900 px la sidebar è nascosta e `AdminBottomNavigation` mostra una barra
 fissa flottante con Home, Invitati, Gruppi, Inviti e Altro. La selezione deriva
 dalla route. `AdminMore`, sul percorso `/admin/#/altro`, raccoglie Risposte RSVP,
-Notifiche, Impostazioni e il collegamento alla partecipazione. Altro rimane
-selezionato anche nelle tre sottosezioni amministrative.
+Impostazioni e il collegamento alla partecipazione. Altro rimane
+selezionato anche nelle due sottosezioni amministrative.
 
 Su mobile l’header conserva il monogramma e l’identità degli sposi, con una
-campanella per le notifiche. Le icone SVG di `AdminIcon` sono locali e decorative,
+campanella per le notifiche. La stessa campanella è usata su desktop ed è
+l’unico accesso visibile alle notifiche. La route `#/notifiche` resta disponibile.
+Un elemento nascosto e i relativi stili predisponono un futuro indicatore,
+senza simulare notifiche non lette. Le icone SVG di `AdminIcon` sono locali e decorative,
 accompagnate da etichette o da un nome accessibile. L’HTML amministrativo usa
 `viewport-fit=cover`. Gli inset di sicurezza e lo spazio riservato sotto i
 contenuti sono gestiti con CSS, senza modifiche allo scroll.
+
+### Invitati e statistiche condivise
+
+`AdminApp` mantiene l’istanza di `useGuests` durante i cambi di route.
+Il reducer puro, collegato a React dall'hook, applica operazioni alla lista corrente e conserva
+l’esito dell’ultima operazione per i messaggi del modulo. Dashboard e
+`AdminGuests` ricevono questa stessa fonte di dati. Il refresh completo
+ricrea la lista dimostrativa, senza storage, cookie o richieste dati.
+
+Il modello `Guest` contiene soltanto ID, nome, cognome e stato
+`pending`, `attending` o `declined`. Gli ID dei nuovi record sono generati
+con 128 bit casuali da `crypto.getRandomValues()` prima del dispatch, compatibile
+anche con l’anteprima HTTP in rete locale. Il reducer rimane puro anche
+con React StrictMode. L’aggiunta imposta lo stato in attesa, mentre la
+modifica conserva ID e stato. Le funzioni di dominio verificano anche
+le conferme esplicite per omonimi ed eliminazione.
+
+`guests.ts` normalizza Unicode NFC e spazi, accetta lettere Unicode,
+apostrofi e trattini e limita ciascun campo a 80 unità UTF-16, coerentemente
+con `maxLength` degli input. Per i possibili duplicati confronta i nominativi
+senza distinzione tra maiuscole e minuscole, uniformando apostrofi e trattini
+tipografici. Gli accenti restano significativi nel controllo degli omonimi.
+La ricerca è invece insensibile agli accenti e combina i termini con il filtro
+di partecipazione. L’ordinamento usa il collator italiano per cognome e nome,
+con l’ID come criterio stabile in caso di parità.
+
+La pagina Invitati usa 20 righe per pagina, una tabella desktop e una disposizione
+verticale su mobile. `GuestList`, `GuestFormDialog` e `GuestDeleteDialog`
+separano consultazione, inserimento/modifica e conferma della rimozione.
+`AdminDialog` usa il dialog modale nativo, gestisce Escape, focus iniziale
+e ripristino del focus. Su smartphone diventa un pannello inferiore scrollabile,
+con altezza dinamica e safe area. Gli input da 16 px e il viewport amministrativo
+con `interactive-widget=resizes-content` favoriscono l’uso della tastiera virtuale
+nei browser compatibili.
+
+La lista iniziale contiene 120 combinazioni di nomi inventati con cognomi
+esplicitamente dimostrativi, come «Esempio Alfa». La distribuzione iniziale
+è 72 presenti, 12 assenti e 36 in attesa. `getGuestStatistics` calcola tutti
+i contatori e la percentuale dalla lista, gestendo anche lo zero.
+Le attività recenti rimangono esempi statici dichiarati, separati dalle operazioni
+temporanee della lista. I requisiti e le decisioni aperte in
+`docs/RSVP_REQUIREMENTS.md` restano il riferimento per le fasi successive.
 
 ### Build e hosting
 

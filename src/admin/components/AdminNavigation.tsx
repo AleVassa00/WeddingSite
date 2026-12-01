@@ -1,4 +1,4 @@
-import { adminSections } from "../routing";
+import { adminSidebarSections } from "../routing";
 
 interface AdminNavigationProps {
   readonly currentPath: string;
@@ -7,7 +7,7 @@ interface AdminNavigationProps {
 export function AdminNavigation({ currentPath }: AdminNavigationProps) {
   return (
     <nav className="admin-navigation" aria-label="Sezioni amministrative">
-      {adminSections.map(section => (
+      {adminSidebarSections.map(section => (
         <a
           key={section.path}
           href={`#${section.path}`}

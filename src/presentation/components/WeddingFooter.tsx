@@ -1,5 +1,5 @@
 import type { Couple, EventDate } from "@/src/domain/wedding/types";
-import { Ampersand } from "./Ampersand";
+import { Ampersand } from "../../shared/ui/Ampersand";
 
 interface WeddingFooterProps {
   readonly couple: Couple;

@@ -4,9 +4,20 @@ import { AdminDashboard } from "./pages/AdminDashboard";
 import { AdminPlaceholder } from "./pages/AdminPlaceholder";
 import { AdminMore } from "./pages/AdminMore";
 import { adminMoreSection, adminSections, useAdminRoute } from "./routing";
+import { useGuests } from "../application/guests/useGuests";
+import type { GuestsDependencies } from "../application/guests/contracts";
+import type { AdminIdentity } from "./identity";
+import { getGuestStatistics } from "../domain/guests/guests";
+import { AdminGuests } from "./pages/AdminGuests";
 
-export function AdminApp() {
+interface AdminAppProps {
+  readonly identity: AdminIdentity;
+  readonly guestDependencies: GuestsDependencies;
+}
+
+export function AdminApp({ identity, guestDependencies }: AdminAppProps) {
   const path = useAdminRoute();
+  const guests = useGuests(guestDependencies);
   const section = path === adminMoreSection.path
     ? adminMoreSection
     : adminSections.find(item => item.path === path);
@@ -22,9 +33,11 @@ export function AdminApp() {
   }, [path, section]);
 
   return (
-    <AdminLayout currentPath={path} contentRef={contentRef}>
+    <AdminLayout currentPath={path} contentRef={contentRef} identity={identity}>
       {section?.path === "/" ? (
-        <AdminDashboard />
+        <AdminDashboard statistics={getGuestStatistics(guests.guests)} />
+      ) : section?.path === "/invitati" ? (
+        <AdminGuests controller={guests} />
       ) : section?.path === adminMoreSection.path ? (
         <AdminMore />
       ) : (

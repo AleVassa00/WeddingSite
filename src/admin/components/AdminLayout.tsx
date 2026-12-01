@@ -1,18 +1,19 @@
 import type { ReactNode, Ref } from "react";
-import { weddingConfig } from "../../config/wedding.config";
-import { Monogram } from "../../presentation/components/Monogram";
+import type { AdminIdentity } from "../identity";
+import { Monogram } from "../../shared/ui/Monogram";
 import { AdminNavigation } from "./AdminNavigation";
 import { AdminBottomNavigation } from "./AdminBottomNavigation";
 import { AdminIcon } from "./AdminIcon";
 
 interface AdminLayoutProps {
+  readonly identity: AdminIdentity;
   readonly currentPath: string;
   readonly contentRef: Ref<HTMLElement>;
   readonly children: ReactNode;
 }
 
-export function AdminLayout({ currentPath, contentRef, children }: AdminLayoutProps) {
-  const { couple, date } = weddingConfig;
+export function AdminLayout({ currentPath, contentRef, children, identity }: AdminLayoutProps) {
+  const { couple, date } = identity;
 
   return (
     <div className="admin-app">
@@ -34,7 +35,7 @@ export function AdminLayout({ currentPath, contentRef, children }: AdminLayoutPr
         <div className="admin-header-actions">
           <a className="admin-notifications" href="#/notifiche" aria-label="Notifiche">
             <span className="admin-notifications-icon"><AdminIcon name="bell" /></span>
-            <span className="admin-notifications-label">Notifiche</span>
+            <span className="admin-notification-dot" hidden aria-hidden="true" />
           </a>
           <a className="admin-invitation-link" href="/">Apri partecipazione <span aria-hidden="true">↗</span></a>
         </div>
@@ -46,7 +47,7 @@ export function AdminLayout({ currentPath, contentRef, children }: AdminLayoutPr
       <main className="admin-main" id="admin-content" ref={contentRef} tabIndex={-1}>
         <div className="admin-demo-notice">
           <strong>Anteprima dimostrativa</strong>
-          <p>Dati di esempio. Le funzioni di gestione saranno disponibili nelle prossime fasi.</p>
+          <p>Dati di esempio. Le modifiche sono temporanee e si azzerano ricaricando la pagina.</p>
         </div>
         {children}
       </main>

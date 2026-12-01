@@ -1,0 +1,43 @@
+import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+
+interface AdminDialogProps {
+  readonly title: string;
+  readonly onDismiss: () => void;
+  readonly children: ReactNode;
+}
+
+export function AdminDialog({ title, onDismiss, children }: AdminDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const previousFocus = document.activeElement;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>("[data-dialog-focus]")?.focus();
+    return () => {
+      dialog.close();
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      } else {
+        document.getElementById("admin-content")?.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  return (
+    <dialog
+      className="admin-dialog"
+      ref={dialogRef}
+      aria-labelledby="guest-dialog-title"
+      onCancel={event => { event.preventDefault(); onDismiss(); }}
+    >
+      <header className="admin-dialog-header">
+        <h2 id="guest-dialog-title">{title}</h2>
+        <button className="admin-dialog-close" type="button" aria-label="Chiudi" onClick={onDismiss}>×</button>
+      </header>
+      {children}
+    </dialog>
+  );
+}

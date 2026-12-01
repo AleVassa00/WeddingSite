@@ -6,7 +6,7 @@ import type {
   HeroContent,
   NavigationItem,
 } from "@/src/domain/wedding/types";
-import { Ampersand } from "./Ampersand";
+import { Ampersand } from "../../shared/ui/Ampersand";
 
 interface HeroSectionProps {
   readonly couple: Couple;

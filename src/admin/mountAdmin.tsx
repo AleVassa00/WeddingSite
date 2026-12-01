@@ -4,7 +4,9 @@ import "@fontsource-variable/manrope";
 import "@fontsource-variable/cormorant-garamond";
 import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 import "./styles/admin.css";
+import "./styles/guests.css";
 import { AdminApp } from "./AdminApp";
+import { adminIdentity, guestsDependencies } from "../composition/admin";
 
 export function mountAdmin() {
   const root = document.getElementById("admin-root");
@@ -12,7 +14,7 @@ export function mountAdmin() {
 
   createRoot(root).render(
     <StrictMode>
-      <AdminApp />
+      <AdminApp identity={adminIdentity} guestDependencies={guestsDependencies} />
     </StrictMode>,
   );
 }

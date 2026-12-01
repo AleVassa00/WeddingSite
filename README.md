@@ -33,7 +33,8 @@ npm run validate
 npm run preview
 ```
 
-`validate` esegue typecheck, lint, test della validazione IBAN e build.
+`validate` esegue typecheck, lint, test di IBAN, countdown, dominio degli invitati,
+reducer Application e confini architetturali, e build.
 `preview` serve localmente il risultato della build. Per la pubblicazione
 statica è sufficiente servire il contenuto di `dist/`.
 
@@ -74,8 +75,11 @@ usando la porta indicata da Vite. Il menu collega Dashboard, Invitati, Gruppi,
 Inviti, Risposte RSVP, Notifiche e Impostazioni. È disponibile anche l’accesso
 diretto, per esempio a `/admin/#/invitati`, con refresh e cronologia del browser.
 
-Il pannello mostra esclusivamente dati aggregati fittizi. Le pagine di gestione
-sono segnaposto. L’anteprima è esclusa dalla build predefinita e risponde con 404
+Il pannello usa nominativi inventati. Invitati consente aggiunta, modifica,
+eliminazione confermata, ricerca e filtri. La lista è condivisa con la Dashboard
+durante la navigazione e si ripristina al refresh. Le altre pagine di gestione
+sono segnaposto. Le notifiche sono raggiungibili dalla campanella nell’header.
+L’anteprima è esclusa dalla build predefinita e risponde con 404
 in `npm run preview`. Per l’hosting statico pubblica soltanto `dist/` e consulta
 le indicazioni sul fallback in [ARCHITECTURE.md](ARCHITECTURE.md#build-e-hosting).
 

@@ -16,8 +16,10 @@ export const adminMoreSection = {
 } as const;
 
 export const adminMoreSections = adminSections.filter(section =>
-  ["/risposte", "/notifiche", "/impostazioni"].includes(section.path),
+  ["/risposte", "/impostazioni"].includes(section.path),
 );
+
+export const adminSidebarSections = adminSections.filter(section => section.path !== "/notifiche");
 
 function subscribe(onChange: () => void) {
   window.addEventListener("hashchange", onChange);

@@ -3,8 +3,8 @@ import type {
   Couple,
   InvitationGateContent,
 } from "@/src/domain/wedding/types";
-import { Ampersand } from "./Ampersand";
-import { Monogram } from "./Monogram";
+import { Ampersand } from "../../shared/ui/Ampersand";
+import { Monogram } from "../../shared/ui/Monogram";
 
 interface InvitationGateProps {
   readonly couple: Couple;

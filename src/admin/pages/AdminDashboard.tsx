@@ -1,10 +1,12 @@
-import { demoDashboard } from "../data/demoDashboard";
+import type { GuestStatistics } from "../../domain/guests/types";
+import { demoActivities } from "../data/demoDashboard";
 
-export function AdminDashboard() {
-  const { totalGuests, attending, declining, activities } = demoDashboard;
-  const received = attending + declining;
-  const pending = totalGuests - received;
-  const responseRate = Math.round(received / totalGuests * 100);
+interface AdminDashboardProps {
+  readonly statistics: GuestStatistics;
+}
+
+export function AdminDashboard({ statistics }: AdminDashboardProps) {
+  const { totalGuests, attending, declining, received, pending, responseRate } = statistics;
   const metrics = [
     { label: "Invitati totali", value: totalGuests, note: "Persone nella lista di esempio" },
     { label: "Presenti", value: attending, note: "Hanno confermato la presenza" },
@@ -31,7 +33,7 @@ export function AdminDashboard() {
           <h2 id="response-summary-title">Risposte ricevute</h2>
           <p className="admin-response-rate">{responseRate}<span>%</span></p>
           <p className="admin-secondary">{received} risposte su {totalGuests} invitati</p>
-          <progress className="admin-progress" value={received} max={totalGuests} aria-label="Risposte ricevute" />
+          <progress className="admin-progress" value={received} max={totalGuests || 1} aria-label="Risposte ricevute" />
           <dl className="admin-response-details">
             <div><dt>Hanno risposto</dt><dd>{received}</dd></div>
             <div><dt>In attesa di risposta</dt><dd>{pending}</dd></div>
@@ -41,7 +43,7 @@ export function AdminDashboard() {
           <h2 id="recent-activity-title">Attività recenti</h2>
           <p className="admin-secondary">Una dimostrazione degli aggiornamenti futuri.</p>
           <ul className="admin-activity-list">
-            {activities.map(activity => (
+            {demoActivities.map(activity => (
               <li key={activity.id}>
                 <strong>{activity.title}</strong>
                 <p>{activity.detail}</p>
