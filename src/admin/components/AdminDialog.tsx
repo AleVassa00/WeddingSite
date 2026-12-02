@@ -1,13 +1,16 @@
 import { useEffect, useRef } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 interface AdminDialogProps {
   readonly title: string;
   readonly onDismiss: () => void;
   readonly children: ReactNode;
+  readonly className?: string;
+  readonly style?: CSSProperties;
+  readonly dismissOnBackdrop?: boolean;
 }
 
-export function AdminDialog({ title, onDismiss, children }: AdminDialogProps) {
+export function AdminDialog({ title, onDismiss, children, className = "", style, dismissOnBackdrop = false }: AdminDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -28,10 +31,16 @@ export function AdminDialog({ title, onDismiss, children }: AdminDialogProps) {
 
   return (
     <dialog
-      className="admin-dialog"
+      className={`admin-dialog ${className}`.trim()}
+      style={style}
       ref={dialogRef}
       aria-labelledby="guest-dialog-title"
       onCancel={event => { event.preventDefault(); onDismiss(); }}
+      onClick={event => {
+        if (!dismissOnBackdrop || event.target !== event.currentTarget) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onDismiss();
+      }}
     >
       <header className="admin-dialog-header">
         <h2 id="guest-dialog-title">{title}</h2>

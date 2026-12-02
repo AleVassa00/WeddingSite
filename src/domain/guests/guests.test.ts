@@ -7,9 +7,9 @@ import {
 import type { Guest, GuestMutation } from "./types.ts";
 
 const original: readonly Guest[] = [
-  { id: "one", firstName: "Anna Maria", lastName: "D’Angelo", status: "attending" },
-  { id: "two", firstName: "Élodie", lastName: "Esempio", status: "declined" },
-  { id: "three", firstName: "Paolo", lastName: "Prova", status: "pending" },
+  { id: "one", firstName: "Anna Maria", lastName: "D’Angelo", status: "attending", groupId: null },
+  { id: "two", firstName: "Élodie", lastName: "Esempio", status: "declined", groupId: null },
+  { id: "three", firstName: "Paolo", lastName: "Prova", status: "pending", groupId: null },
 ];
 
 function saved(result: GuestMutation) {
@@ -20,7 +20,7 @@ function saved(result: GuestMutation) {
 
 test("creates a normalized guest with a stable independent ID and pending status", () => {
   const result = saved(addGuest(original, { firstName: "  Anna   Luisa ", lastName: " De  La‑Cruz " }, "new-id"));
-  assert.deepEqual(result.guest, { id: "new-id", firstName: "Anna Luisa", lastName: "De La‑Cruz", status: "pending" });
+  assert.deepEqual(result.guest, { id: "new-id", firstName: "Anna Luisa", lastName: "De La‑Cruz", status: "pending", groupId: null });
   assert.equal(result.guests.length, 4);
   assert.equal(original.length, 3);
   assert.throws(() => addGuest(original, { firstName: "Ada", lastName: "Esempio" }, "one"));
@@ -46,7 +46,7 @@ test("supports compound names, Unicode accents, apostrophes, hyphens and non-Lat
 
 test("finds likely duplicates after whitespace, case and typographic normalization", () => {
   assert.deepEqual(findDuplicateGuests(original, { firstName: " ANNA   MARIA ", lastName: "d'angelo" }).map(g => g.id), ["one"]);
-  const composed = { id: "accent", firstName: "Élodie", lastName: "Prova", status: "pending" } as const;
+  const composed = { id: "accent", firstName: "Élodie", lastName: "Prova", status: "pending", groupId: null } as const;
   assert.equal(findDuplicateGuests([composed], { firstName: "E\u0301LODIE", lastName: "prova" }).length, 1);
   assert.equal(findDuplicateGuests(original, original[0], "one").length, 0);
 });
@@ -102,9 +102,9 @@ test("combines accent-insensitive search, attendance filters and alphabetical so
 
 test("sorts by surname then first name with a stable ID tie-breaker", () => {
   const list: readonly Guest[] = [
-    { id: "c", firstName: "Zoe", lastName: "Esempio", status: "pending" },
-    { id: "b", firstName: "Ada", lastName: "Esempio", status: "pending" },
-    { id: "a", firstName: "Ada", lastName: "Esempio", status: "pending" },
+    { id: "c", firstName: "Zoe", lastName: "Esempio", status: "pending", groupId: null },
+    { id: "b", firstName: "Ada", lastName: "Esempio", status: "pending", groupId: null },
+    { id: "a", firstName: "Ada", lastName: "Esempio", status: "pending", groupId: null },
   ];
   assert.deepEqual(selectGuests(list, { query: "", status: "all", sort: "asc" }).map(g => g.id), ["a", "b", "c"]);
 });

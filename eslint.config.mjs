@@ -4,6 +4,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 const reactImports = { regex: "^(react|react-dom)(/|$)", message: "React appartiene agli adattatori e alla presentazione." };
+const dragUiImports = { regex: "^@dnd-kit(/|$)", message: "Il trascinamento appartiene alla presentazione." };
 const browserGlobals = ["window", "document", "navigator", "localStorage", "sessionStorage", "fetch", "crypto"];
 const outerImports = {
   regex: "(^|/)(admin|presentation|composition|config|infrastructure)(/|$)",
@@ -29,7 +30,7 @@ export default defineConfig([
   {
     files: ["src/domain/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [reactImports, outerImports, applicationImports, sharedUiImports] }],
+      "no-restricted-imports": ["error", { patterns: [reactImports, dragUiImports, outerImports, applicationImports, sharedUiImports] }],
       "no-restricted-globals": ["error", ...browserGlobals],
       "no-restricted-syntax": ["error", { selector: "JSXElement, JSXFragment", message: "Il dominio è indipendente dalla UI." }],
     },
@@ -37,13 +38,13 @@ export default defineConfig([
   {
     files: ["src/application/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [outerImports] }],
+      "no-restricted-imports": ["error", { patterns: [outerImports, dragUiImports] }],
     },
   },
   {
     files: ["src/application/**/{state,contracts}.{ts,tsx}"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [outerImports, reactImports] }],
+      "no-restricted-imports": ["error", { patterns: [outerImports, reactImports, dragUiImports] }],
       "no-restricted-globals": ["error", ...browserGlobals],
     },
   },

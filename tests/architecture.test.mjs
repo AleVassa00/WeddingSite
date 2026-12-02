@@ -42,11 +42,20 @@ test("legitimate inward dependencies and React hook adapters remain allowed", as
   for (const [filePath, source] of [
     ["src/domain/guests/probe.ts", "./types.ts"],
     ["src/application/guests/probe.ts", "../../domain/guests/types"],
-    ["src/application/guests/useGuests.ts", "react"],
+    ["src/application/groups/useOrganization.ts", "react"],
+    ["src/application/groups/state.ts", "../guests/state.ts"],
+    ["src/domain/groups/groups.ts", "../guests/types.ts"],
+    ["src/admin/components/groups/probe.ts", "@dnd-kit/core"],
     ["src/shared/ui/probe.ts", "react"],
     ["src/shared/ui/probe.ts", "@/src/domain/wedding/types"],
   ]) {
     const [result] = await eslint.lintText(`import type { Value } from "${source}"; export type { Value };`, { filePath });
     assert.equal(result.errorCount, 0, JSON.stringify({ filePath, source, messages: result.messages }));
   }
+});
+
+test("group domain and application preserve the existing architectural boundaries", async () => {
+  await restrictedImports("src/domain/groups/groups.ts", ["react", "@dnd-kit/core", "../../application/groups/state", "../../admin/data/demoGroups"]);
+  await restrictedImports("src/application/groups/state.ts", ["react", "@dnd-kit/core", "../../composition/admin", "../../admin/pages/AdminGroups"]);
+  await restrictedImports("src/application/groups/useOrganization.ts", ["@dnd-kit/core"]);
 });

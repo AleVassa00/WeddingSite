@@ -4,20 +4,21 @@ import { AdminDashboard } from "./pages/AdminDashboard";
 import { AdminPlaceholder } from "./pages/AdminPlaceholder";
 import { AdminMore } from "./pages/AdminMore";
 import { adminMoreSection, adminSections, useAdminRoute } from "./routing";
-import { useGuests } from "../application/guests/useGuests";
-import type { GuestsDependencies } from "../application/guests/contracts";
+import { useOrganization } from "../application/groups/useOrganization";
+import type { OrganizationDependencies } from "../application/groups/contracts";
 import type { AdminIdentity } from "./identity";
 import { getGuestStatistics } from "../domain/guests/guests";
 import { AdminGuests } from "./pages/AdminGuests";
+import { AdminGroups } from "./pages/AdminGroups";
 
 interface AdminAppProps {
   readonly identity: AdminIdentity;
-  readonly guestDependencies: GuestsDependencies;
+  readonly organizationDependencies: OrganizationDependencies;
 }
 
-export function AdminApp({ identity, guestDependencies }: AdminAppProps) {
+export function AdminApp({ identity, organizationDependencies }: AdminAppProps) {
   const path = useAdminRoute();
-  const guests = useGuests(guestDependencies);
+  const { guests, groups } = useOrganization(organizationDependencies);
   const section = path === adminMoreSection.path
     ? adminMoreSection
     : adminSections.find(item => item.path === path);
@@ -37,7 +38,9 @@ export function AdminApp({ identity, guestDependencies }: AdminAppProps) {
       {section?.path === "/" ? (
         <AdminDashboard statistics={getGuestStatistics(guests.guests)} />
       ) : section?.path === "/invitati" ? (
-        <AdminGuests controller={guests} />
+        <AdminGuests controller={guests} groups={groups.groups} />
+      ) : section?.path === "/gruppi" ? (
+        <AdminGroups controller={groups} />
       ) : section?.path === adminMoreSection.path ? (
         <AdminMore />
       ) : (

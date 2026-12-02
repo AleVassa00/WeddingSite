@@ -13,6 +13,11 @@
   --admin-gold: #c49a32;
   --admin-accent-surface: color-mix(in srgb, var(--admin-background) 70%, var(--admin-champagne));
   --admin-progress: color-mix(in srgb, var(--admin-gold) 70%, var(--admin-ink));
+  --admin-person-surface: #fffaf2;
+  --admin-attending: #4d6753;
+  --admin-declined: #995947;
+  --admin-pending: #80601e;
+  --admin-danger: var(--admin-declined);
   --admin-display: "Cormorant Garamond Variable", Garamond, Georgia, serif;
   --admin-bottom-bar-height: 4.5rem;
   --admin-bottom-bar-offset: 0.625rem;

@@ -8,6 +8,7 @@ export interface GuestName {
 export interface Guest extends GuestName {
   readonly id: string;
   readonly status: AttendanceStatus;
+  readonly groupId: string | null;
 }
 
 export interface GuestErrors {

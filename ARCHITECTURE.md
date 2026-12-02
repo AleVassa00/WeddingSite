@@ -10,8 +10,8 @@ senza imporre Controller di classe o il ciclo MVC tradizionale a React.
 
 | Livello attuale | Responsabilità |
 | --- | --- |
-| `src/domain/wedding/` e `src/domain/guests/` | Tipi, invarianti, normalizzazione, validazione e operazioni pure |
-| `src/application/guests/` | Stato degli invitati, transizioni e contratto delle operazioni; hook come adattatore React |
+| `src/domain/wedding/`, `src/domain/guests/` e `src/domain/groups/` | Tipi, invarianti, normalizzazione, validazione e operazioni pure |
+| `src/application/guests/` e `src/application/groups/` | Contratti e reducer; coordinamento di invitati e gruppi e adattatore React |
 | `src/admin/` | Presentazione amministrativa, routing browser, moduli, dialoghi e stato locale dell'interfaccia |
 | `src/presentation/` | View, componenti e hook della partecipazione pubblica |
 | `src/shared/ui/` | `Monogram` e `Ampersand`, condivisi dalle due aree e configurati tramite props |
@@ -45,14 +45,15 @@ le regole ad `addGuest`, `updateGuest` e `removeGuest` del dominio. Gli errori e
 le richieste di conferma mantengono la collezione precedente. Non vengono
 duplicate normalizzazione, validazione o regole sugli omonimi.
 
-`useGuests.ts` collega reducer e callback a React. Le dipendenze entrano tramite
+`groups/useOrganization.ts` collega reducer e callback a React. Le dipendenze entrano tramite
 parametri, senza container o import delle fixture. Il generatore è chiamato
 prima del dispatch solo per le aggiunte; le modifiche riutilizzano l'ID esistente.
 L'inizializzatore deve essere puro, perché React StrictMode può verificarlo
 più volte. I test possono fornire fixture e identificativi deterministici.
 
-`composition/admin.ts` seleziona `createDemoGuests`, il generatore basato su
-`crypto.getRandomValues()` e l'identità derivata da `weddingConfig`.
+`composition/admin.ts` seleziona `createDemoGuests`, i gruppi e le appartenenze
+dimostrative, i generatori basati su `crypto.getRandomValues()` e l'identità
+derivata da `weddingConfig`.
 `mountAdmin.tsx` passa queste dipendenze ad `AdminApp`. `AdminIdentity`, in
 `admin/identity.ts`, contiene soltanto coppia e data: `AdminLayout` non importa
 più la configurazione completa. L'istanza del controller vive in `AdminApp`,
@@ -89,7 +90,7 @@ Per gruppi, sottogruppi, inviti e RSVP, introdurre tipi e invarianti nel modulo
 Domain pertinente, coordinamento e contratti in Application, form e interazioni
 in Presentation. Collegare le dipendenze concrete in Composition. Le relazioni
 future dovranno riferirsi a identificativi stabili, senza duplicare gli invitati
-come nuova fonte di verità. Non sono stati aggiunti campi o funzionalità per gruppi.
+come nuova fonte di verità. La fase 1.4 applica queste convenzioni ai gruppi.
 
 L'integrazione backend richiederà contratti asincroni e una gestione esplicita di
 caricamento, errori, annullamento e correlazione degli esiti alle richieste.
@@ -101,6 +102,207 @@ implementeranno contratti necessari al momento e saranno collegati in Compositio
 La futura separazione Controller/Service/Repository del server non viene simulata
 nel frontend. I requisiti e le decisioni aperte di `docs/RSVP_REQUIREMENTS.md`
 rimangono invariati.
+
+### Gruppi gerarchici e coordinamento applicativo — fase 1.4
+
+`domain/groups/types.ts` definisce un solo `Group` con `id`, `name` e
+`parentGroupId: string | null`. Il modello è una adjacency list: nessun elenco
+di figli o copie degli invitati viene memorizzato. `Guest.groupId: string | null`
+esprime l'unica appartenenza diretta, facoltativa. La somma nei gruppi superiori
+è derivata e non cambia lo stato RSVP. Gruppi omonimi sono permessi e distinti
+per ID; le opzioni di destinazione omonime ricevono un riferimento visuale per
+essere distinguibili. I nominativi di esempio rimangono i 120 della fase precedente.
+
+`domain/groups/groups.ts` costruisce un indice temporaneo con mappe per ID,
+figli e persone dirette. Parte dalle radici ed effettua un attraversamento
+iterativo: riferimenti mancanti e nodi irraggiungibili per cicli vengono rifiutati.
+La validazione e il calcolo dei totali richiedono O(gruppi + invitati); i totali
+dei discendenti sono aggregati percorrendo l'ordine a ritroso. Percorsi,
+discendenti e righe espanse sono calcolati iterativamente, senza ricorsione
+e senza un limite prestabilito di profondità. I test includono 20.000 livelli.
+
+Il salvataggio normalizza il nome, ne verifica il contenuto e rifiuta ID
+duplicati o padri inesistenti. Lo spostamento controlla tutta la catena dei
+padri della destinazione: non è possibile assegnare un gruppo a sé stesso
+o a un proprio discendente. Modifica soltanto il record del gruppo interessato,
+conservando ID, figli, discendenti e appartenenze. Il selettore delle destinazioni
+esclude inoltre le scelte circolari dall'interfaccia.
+
+L'assegnazione aggiorna soltanto `groupId` degli invitati selezionati. Un gruppo
+inesistente o anche un solo invitato inesistente causa il rifiuto dell'intera
+operazione; ID, nominativo, RSVP ed eventuali ulteriori campi individuali sono
+conservati. Riassegnare allo stesso gruppo non duplica né ricrea gli invitati.
+La rimozione dell'appartenenza imposta `null`. L'eliminazione di un gruppo
+richiede conferma ed è consentita soltanto senza persone dirette e senza
+sottogruppi, anche se vuoti. Non avvengono cancellazioni ricorsive o trasferimenti
+impliciti.
+
+`application/groups/state.ts` mantiene `OrganizationState` con una sola
+collezione di invitati, gruppi e due esiti distinti. Le azioni sugli invitati
+riutilizzano `reduceGuests`; le altre delegano alle funzioni di dominio.
+Gli errori gerarchici producono esiti espliciti mantenendo entrambe le
+collezioni precedenti. `GroupsController` espone salvataggio, eliminazione
+e assegnazione; `GuestsController` conserva il contratto della fase 1.3.1.
+Entrambi sono proiezioni dello stesso reducer in `AdminApp`, senza effetti
+di sincronizzazione o stato duplicato. `OrganizationDependencies` estende le
+dipendenze iniziali con factory e generatore ID dei gruppi. Il vecchio hook
+autonomo `useGuests` è sostituito dall'adattatore condiviso `useOrganization`;
+contratti, reducer e test del modulo Invitati rimangono riutilizzati.
+
+`AdminGroups` presenta statistiche derivate e navigazione contestuale. La fase
+1.4.1 sostituisce la lista ad albero con i box espandibili descritti sotto.
+I membri diretti sono ricercabili e paginati in gruppi di 20, senza limiti alla
+dimensione della lista. I totali dei box includono le persone dei gruppi contenuti,
+consultabili espandendoli. I dialoghi separano creazione, rinomina, spostamento,
+conferma di eliminazione e selezione multipla. Prima della conferma mostrano gli
+spostamenti di appartenenza, senza creare nuovi invitati. La pagina Invitati
+mostra una piccola etichetta del gruppo.
+Il refresh ripristina sette gruppi di esempio, inclusi cinque livelli, un gruppo
+vuoto, 24 appartenenze e 96 persone senza gruppo, senza alcuna persistenza.
+
+Le regole ESLint esistenti si applicano automaticamente ai nuovi moduli e
+sono verificate anche con import vietati dei gruppi. I test di Domain e
+Application coprono cicli, profondità, mutazioni, conteggi, assegnazioni,
+eliminazione e coordinamento con le statistiche degli invitati. I 33 test
+precedenti sono mantenuti; le fixture Guest e le asserzioni di creazione
+includono ora `groupId: null`.
+
+La rappresentazione è compatibile con future chiavi esterne relazionali
+`groups.parentGroupId` e `guests.groupId`. Non è uno schema database definitivo:
+vincoli, concorrenza, transazioni e autorizzazioni dovranno essere verificati
+dal server nella fase dedicata. L'organizzazione dei gruppi resta indipendente
+da generazione di collegamenti, token e autorizzazioni RSVP. I debiti relativi
+agli esiti sincroni e alla persistenza temporanea rimangono intenzionali.
+
+### Interazione con i gruppi e Drag & Drop — fase 1.4.1
+
+La presentazione usa `GroupBox`, `GroupGuestRow`, `GroupActions` e
+`GroupDragContext`, in `admin/components/groups/`. Il box mostra nome, icona,
+conteggio complessivo, eventuali gruppi contenuti, maniglia e menu a tre puntini.
+Il tap espande il contenuto all'interno del box; maniglia e menu sono comandi
+distinti. Le espansioni sono indipendenti. `Nuovo gruppo` usa il contesto
+corrente, la rinomina conserva la posizione e `GroupMoveDialog` consente di
+cambiarla esplicitamente, evitando i termini tecnici dei riferimenti al padre.
+
+La composizione mostra al massimo tre box per percorso, poi propone l'esplorazione
+del gruppo. È un limite visuale: `Apri gruppo` focalizza qualsiasi contenitore a
+tutta larghezza e consente di continuare a qualsiasi profondità. La ricorsione
+React è quindi contenuta, mentre gli attraversamenti di dominio restano iterativi.
+I percorsi lunghi sono consultabili nei breadcrumb. I box mostrano fino a cinque
+persone in anteprima e consentono di consultarle tutte nel contesto focalizzato.
+
+È usato `@dnd-kit/core@6.3.1` (MIT), senza il modulo Sortable. Sono stati valutati
+HTML Drag & Drop, gestione manuale degli eventi e dnd-kit, considerando anche la
+nuova API `@dnd-kit/react`. Il core offre sensori, overlay, autoscroll e supporto
+accessibile senza ricostruire queste responsabilità. La sua API stabile è
+documentata ufficialmente come legacy: l'eventuale migrazione al nuovo adattatore
+resta una valutazione futura. Le dipendenze transitive sono accessibility,
+utilities e tslib. Tutti gli import sono amministrativi, esclusi dalla build pubblica.
+Le regole ESLint vietano inoltre gli import `@dnd-kit/*` da Domain e Application;
+i test verificano il divieto e l'import legittimo in Presentation.
+
+- Mouse: attivazione dopo 6 px sulla maniglia.
+- Touch: pressione di 280 ms con tolleranza di 8 px e `touch-action: manipulation`.
+  Uno swipe prima dell'attivazione continua a scorrere normalmente.
+- Tastiera: Spazio/Invio attivano e confermano, frecce scelgono le destinazioni
+  valide, Escape annulla. Istruzioni e annunci sono in italiano; menu e dialoghi
+  forniscono sempre alternative equivalenti.
+- L'autoscroll è fornito dalla libreria vicino ai bordi. Un contenitore valido
+  si espande dopo 650 ms di permanenza; il timer si annulla uscendo o terminando
+  il gesto. Nessun aggiornamento dello stato applicativo segue ogni pixel.
+- L'overlay rimane nella viewport. La bottom navigation è nascosta solo durante
+  il drag. Zone esplicite permettono il rilascio fuori dai gruppi o nel
+  contenitore superiore, senza cambi di altezza all'attivazione.
+- Le collisioni scelgono il contenitore più interno sotto il puntatore, anche
+  invalido, senza ripiegare su un antenato valido. Rilasciare fuori dalle zone
+  o su un menu annulla l'operazione. Il rilevamento usa l'elemento DOM realmente
+  sotto il puntatore, evitando rettangoli memorizzati non allineati allo sticky
+  durante l'autoscroll. L'intero wrapper dell'overlay usa `pointer-events: none`.
+  La tastiera seleziona esplicitamente le destinazioni valide nell'ordine DOM.
+  Le transizioni rispettano reduced-motion; l'overlay non ha animazione di rilascio.
+
+`OrganizationItem` descrive tipo e ID dell'entità. `moveTargetIds` deriva le
+destinazioni per il feedback; le invarianti non sono ricostruite negli handler.
+`moveOrganizationItem` riutilizza le mutazioni esistenti, aggiornando soltanto
+`groupId` o `parentGroupId`. `GroupsController.moveItem` è l'ingresso comune per
+drag e dialogo; il reducer verifica nuovamente tutti i vincoli. Non sono aggiunti
+campi di ordinamento, copie di persone o modifiche ai requisiti RSVP.
+
+`lastMove` conserva soltanto entità e destinazioni precedente/successiva.
+`undoMove` applica la mutazione inversa senza snapshot delle collezioni. Altre
+mutazioni riuscite invalidano l'annullamento, mentre rilasci invalidi e gesti
+annullati conservano l'ultimo spostamento valido. È una singola operazione
+reversibile in memoria, non una cronologia persistente.
+
+I test Node aggiunti coprono destinazioni, spostamenti, no-op, cicli, conservazione
+dei dati e undo. Il collaudo browser integra `npm run validate` con mouse,
+tastiera, touch emulato, autoscroll, alternative da menu e layout responsive,
+senza aggiungere dipendenze di testing al progetto. Restano da verificare
+dispositivi fisici Chrome Android/Safari iOS e screen reader reali.
+
+Riferimenti: [touch](https://dndkit.com/legacy/api-documentation/sensors/touch/),
+[tastiera](https://dndkit.com/legacy/api-documentation/sensors/keyboard/),
+[accessibilità](https://dndkit.com/legacy/guides/accessibility/).
+
+### Perfezionamento delle destinazioni e dell'interfaccia — fase 1.4.2
+
+`dropTargets.ts` definisce descrittori esclusivamente di Presentation: destinazione,
+intento (`inside`, `beside`, `outside`) e feedback. `GroupDropGap` registra zone
+prima, tra e dopo i box, comprese le liste vuote. Le zone appartengono al contenitore
+comune dei box; il corpo del box appartiene invece al gruppo stesso. La posizione
+individua un contenitore, non un ordine da salvare. I loro ID sono stabili e
+codificano separatamente radice e ID dei gruppi, senza collisioni con separatori.
+Le zone conservano un piccolo spazio durante la consultazione e si evidenziano
+durante il drag, senza spostare i box all'attivazione.
+
+Il rilevamento DOM raccoglie il percorso dei target sotto il puntatore.
+`resolveDropTarget` sceglie soltanto il target più interno: se è invalido o non
+più registrato, non ripiega su un antenato valido. Fuori da una zona registrata
+non viene assegnata implicitamente la radice. Tutti i rilasci validi continuano
+a invocare lo stesso `GroupsController.moveItem`, con invarianti nel Domain.
+Domain, Application, Composition e modello gerarchico non cambiano in questa fase.
+
+Nella vista generale la barra di ritorno non è presente; compare durante il drag
+come destinazione flottante per estrarre gli elementi da qualsiasi profondità.
+Il suo contenitore resta sticky, con spazio invariato: una destinazione fixed
+interrompeva la catena degli antenati scrollabili rilevata da dnd-kit e fermava
+l'autoscroll vicino al bordo. Il collaudo touch verifica anche questo caso.
+Nel contesto focalizzato restano ritorno e breadcrumb. `Nuovo gruppo` è accanto
+al titolo della lista e ne usa il contesto; un secondo punto finale compare solo
+per liste di almeno sei gruppi. Gli spazi vuoti iniziali sono ridotti.
+
+Il comando di esplorazione dei box profondi è anche un target con permanenza:
+dopo 650 ms può aprire la vista focalizzata senza interrompere il gesto.
+La permanenza sulla destinazione superiore permette anche di tornare alla vista
+generale e proseguire verso altri rami, senza applicare spostamenti intermedi.
+Durante questi cambi di vista viene mantenuta temporaneamente l'altezza già
+occupata dall'area di lavoro, così il browser non comprime la pagina e non sposta
+la destinazione sotto il dito. La riserva termina con il gesto e non modifica
+la lunghezza della pagina durante la normale consultazione.
+Il descrittore UI di tipo/ID/etichetta dell'elemento attivo resta disponibile
+quando la sorgente esce dal DOM; non vengono copiate le entità né applicati
+spostamenti intermedi. Il rilascio conferma soltanto la destinazione finale.
+
+`GroupActions` riutilizza il dialog nativo di `AdminDialog`: menu compatto ancorato
+su desktop e pannello inferiore su smartphone. Il top layer evita clipping e
+problemi di stacking dei box annidati. Icone uniformi, pulsanti da almeno 44 px,
+separatore e token distruttivo distinguono l'eliminazione. Escape, chiusura sul
+backdrop e ripristino del focus restano gestiti dal dialog. Le nuove proprietà
+opzionali di stile e backdrop non alterano gli altri dialoghi amministrativi.
+
+`GroupGuestRow` è condiviso da anteprime, persone senza gruppo e vista focalizzata:
+superficie chiara, bordo sottile, avatar con iniziali e controlli compatti.
+I token `--admin-person-surface`, `--admin-attending`, `--admin-declined`,
+`--admin-pending` e `--admin-danger` sono centralizzati in `admin.css`.
+Le etichette RSVP conservano testo e punto colorato: salvia, mattone e ocra
+desaturati. I contrasti sui tre fondi amministrativi verificati sono almeno
+4,73:1. La pagina Invitati riceve soltanto questi colori semantici, senza redesign.
+
+I 64 test preesistenti sono mantenuti. I nuovi test di Presentation verificano
+gli slot, le identità delle zone, la distinzione interno/fratello, i rilasci
+invalidi annidati e i messaggi. Il collaudo browser copre menu, focus, estrazioni,
+zone vuote, mouse, touch emulato, tastiera e prosecuzione nelle viste profonde.
+Non sono introdotte nuove dipendenze, persistenza o modifiche ai requisiti RSVP.
 
 ### Riutilizzo per altre coppie
 
@@ -179,13 +381,13 @@ contenuti sono gestiti con CSS, senza modifiche allo scroll.
 
 ### Invitati e statistiche condivise
 
-`AdminApp` mantiene l’istanza di `useGuests` durante i cambi di route.
+`AdminApp` mantiene l’istanza di `useOrganization` durante i cambi di route.
 Il reducer puro, collegato a React dall'hook, applica operazioni alla lista corrente e conserva
 l’esito dell’ultima operazione per i messaggi del modulo. Dashboard e
 `AdminGuests` ricevono questa stessa fonte di dati. Il refresh completo
 ricrea la lista dimostrativa, senza storage, cookie o richieste dati.
 
-Il modello `Guest` contiene soltanto ID, nome, cognome e stato
+Il modello `Guest` contiene ID, nome, cognome, gruppo diretto facoltativo e stato
 `pending`, `attending` o `declined`. Gli ID dei nuovi record sono generati
 con 128 bit casuali da `crypto.getRandomValues()` prima del dispatch, compatibile
 anche con l’anteprima HTTP in rete locale. Il reducer rimane puro anche

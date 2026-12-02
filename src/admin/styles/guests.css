@@ -171,8 +171,11 @@
 }
 
 .admin-attendance-attending {
-  color: var(--admin-accent);
+  color: var(--admin-attending);
 }
+
+.admin-attendance-declined { color: var(--admin-declined); }
+.admin-attendance-pending { color: var(--admin-pending); }
 
 .admin-guest-actions {
   white-space: normal;

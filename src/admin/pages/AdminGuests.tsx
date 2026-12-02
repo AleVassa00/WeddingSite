@@ -3,12 +3,14 @@ import { selectGuests } from "../../domain/guests/guests";
 import type { GuestQuery } from "../../domain/guests/guests";
 import type { Guest, GuestMutation } from "../../domain/guests/types";
 import type { GuestsController } from "../../application/guests/contracts";
+import type { Group } from "../../domain/groups/types";
 import { GuestList } from "../components/GuestList";
 import { GuestFormDialog } from "../components/GuestFormDialog";
 import { GuestDeleteDialog } from "../components/GuestDeleteDialog";
 
 interface AdminGuestsProps {
   readonly controller: GuestsController;
+  readonly groups: readonly Group[];
 }
 
 type GuestModal =
@@ -17,7 +19,7 @@ type GuestModal =
 
 const pageSize = 20;
 
-export function AdminGuests({ controller }: AdminGuestsProps) {
+export function AdminGuests({ controller, groups }: AdminGuestsProps) {
   const { guests, outcome, saveGuest, deleteGuest } = controller;
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<GuestQuery["status"]>("all");
@@ -79,7 +81,7 @@ export function AdminGuests({ controller }: AdminGuestsProps) {
           <p className="admin-list-summary" aria-live="polite">
             {pageStart + 1}–{Math.min(pageStart + pageSize, selected.length)} di {selected.length} invitati
           </p>
-          <GuestList guests={shown} onEdit={guest => openModal("edit", guest)} onDelete={guest => openModal("delete", guest)} />
+          <GuestList guests={shown} groupNames={new Map(groups.map(group => [group.id, group.name]))} onEdit={guest => openModal("edit", guest)} onDelete={guest => openModal("delete", guest)} />
           {totalPages > 1 && (
             <nav className="admin-pagination" aria-label="Pagine degli invitati">
               <button className="admin-button" type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Precedente</button>

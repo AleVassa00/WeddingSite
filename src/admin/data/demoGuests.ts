@@ -13,6 +13,7 @@ export function createDemoGuests(): readonly Guest[] {
       firstName,
       lastName,
       status: index < 72 ? "attending" : index < 84 ? "declined" : "pending",
+      groupId: null,
     };
   }));
 }

@@ -15,9 +15,15 @@ disponibile in sviluppo. I requisiti funzionali seguenti sono destinati alle fas
 
 - Gli sposi possono creare gruppi organizzativi contenenti persone e altri gruppi.
 - L’appartenenza a un gruppo è facoltativa. Una persona può restare senza gruppo.
-- Gli sposi definiscono liberamente la gerarchia organizzativa.
+- Ogni invitato può appartenere direttamente a un solo gruppo; l’appartenenza
+  indiretta ai gruppi superiori deriva dalla gerarchia.
+- Ogni gruppo ha zero oppure un solo padre e può contenere persone e sottogruppi.
+- Gli sposi definiscono liberamente la gerarchia organizzativa, senza un limite
+  prestabilito alla profondità.
 - Creare un gruppo non genera automaticamente un collegamento.
 - Un gruppo superiore può esistere senza invito associato.
+- L’appartenenza organizzativa è distinta dalle autorizzazioni dei collegamenti
+  RSVP, inclusa l’eventuale associazione futura a più collegamenti.
 
 ## Inviti e collegamenti
 

@@ -34,7 +34,7 @@ npm run preview
 ```
 
 `validate` esegue typecheck, lint, test di IBAN, countdown, dominio degli invitati,
-reducer Application e confini architetturali, e build.
+reducer Application, gerarchie dei gruppi e confini architetturali, e build.
 `preview` serve localmente il risultato della build. Per la pubblicazione
 statica è sufficiente servire il contenuto di `dist/`.
 
@@ -77,7 +77,13 @@ diretto, per esempio a `/admin/#/invitati`, con refresh e cronologia del browser
 
 Il pannello usa nominativi inventati. Invitati consente aggiunta, modifica,
 eliminazione confermata, ricerca e filtri. La lista è condivisa con la Dashboard
-durante la navigazione e si ripristina al refresh. Le altre pagine di gestione
+durante la navigazione e si ripristina al refresh. Gruppi consente di creare,
+rinominare e spostare raggruppamenti gerarchici, assegnare o spostare invitati
+e cancellare soltanto gruppi vuoti dopo conferma. I box si espandono al tap;
+si può trascinare dalla maniglia, su smartphone con pressione prolungata, oppure
+usare il menu a tre puntini. È disponibile l’annullamento dell’ultimo spostamento.
+Le appartenenze organizzative
+non generano collegamenti e non modificano le risposte RSVP. Le altre pagine di gestione
 sono segnaposto. Le notifiche sono raggiungibili dalla campanella nell’header.
 L’anteprima è esclusa dalla build predefinita e risponde con 404
 in `npm run preview`. Per l’hosting statico pubblica soltanto `dist/` e consulta

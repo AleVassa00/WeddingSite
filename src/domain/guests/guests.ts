@@ -45,7 +45,7 @@ export function addGuest(guests: readonly Guest[], input: GuestName, id: string,
   const matches = findDuplicateGuests(guests, value);
   if (matches.length && !duplicateConfirmed) return { kind: "duplicate", matches };
   if (!id || guests.some(guest => guest.id === id)) throw new Error("Identificativo invitato non disponibile.");
-  const guest: Guest = { ...value, id, status: "pending" };
+  const guest: Guest = { ...value, id, status: "pending", groupId: null };
   return { kind: "saved", guests: [...guests, guest], guest };
 }
 

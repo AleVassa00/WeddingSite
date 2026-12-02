@@ -1,6 +1,7 @@
-import type { GuestsDependencies } from "../application/guests/contracts";
+import type { OrganizationDependencies } from "../application/groups/contracts";
 import type { AdminIdentity } from "../admin/identity";
 import { createDemoGuests } from "../admin/data/demoGuests";
+import { createDemoGroups, withDemoMembership } from "../admin/data/demoGroups";
 import { weddingConfig } from "../config/wedding.config";
 
 function createGuestId(): string {
@@ -14,7 +15,9 @@ export const adminIdentity: AdminIdentity = {
   date: weddingConfig.date,
 };
 
-export const guestsDependencies: GuestsDependencies = {
-  createInitialGuests: createDemoGuests,
+export const organizationDependencies: OrganizationDependencies = {
+  createInitialGuests: () => withDemoMembership(createDemoGuests()),
   createGuestId,
+  createInitialGroups: createDemoGroups,
+  createGroupId: () => `group-${createGuestId()}`,
 };

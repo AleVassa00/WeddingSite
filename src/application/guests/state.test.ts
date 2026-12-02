@@ -6,8 +6,8 @@ import { createGuestsState, reduceGuests } from "./state.ts";
 import type { GuestsAction } from "./state.ts";
 
 const initialGuests: readonly Guest[] = Object.freeze([
-  Object.freeze({ id: "one", firstName: "Ada", lastName: "Esempio", status: "attending" as const }),
-  Object.freeze({ id: "two", firstName: "Lia", lastName: "Prova", status: "declined" as const }),
+  Object.freeze({ id: "one", firstName: "Ada", lastName: "Esempio", status: "attending" as const, groupId: null }),
+  Object.freeze({ id: "two", firstName: "Lia", lastName: "Prova", status: "declined" as const, groupId: null }),
 ]);
 
 const addAction: GuestsAction = Object.freeze({
@@ -28,7 +28,7 @@ test("adds a guest using the supplied identifier and pending status", () => {
   const after = reduceGuests(before, addAction);
   assert.equal(after.outcome?.kind, "saved");
   assert.deepEqual(after.guests[2], {
-    id: "deterministic-new", firstName: "Anna Maria", lastName: "D’Angelo", status: "pending",
+    id: "deterministic-new", firstName: "Anna Maria", lastName: "D’Angelo", status: "pending", groupId: null,
   });
   assert.equal(before.guests.length, 2);
   assert.notEqual(after.guests, before.guests);
@@ -41,7 +41,7 @@ test("edits a name while preserving identifier, attendance and unrelated records
     type: "save", id: "one", editing: true,
     input: { firstName: "Ada Luisa", lastName: "Esempio" }, duplicateConfirmed: false,
   });
-  assert.deepEqual(after.guests[0], { id: "one", firstName: "Ada Luisa", lastName: "Esempio", status: "attending" });
+  assert.deepEqual(after.guests[0], { id: "one", firstName: "Ada Luisa", lastName: "Esempio", status: "attending", groupId: null });
   assert.equal(after.guests[1], before.guests[1]);
   assert.equal(before.guests[0].firstName, "Ada");
 });
