@@ -1,17 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { DndContext, DragOverlay, KeyboardSensor, MeasuringStrategy, MouseSensor, TouchSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, DragOverlay, KeyboardSensor, MeasuringStrategy, MouseSensor, TouchSensor, TraversalOrder, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import type { CollisionDetection, KeyboardCoordinateGetter, Modifier, UniqueIdentifier } from "@dnd-kit/core";
 import type { Guest } from "../../../domain/guests/types";
 import type { OrganizationItem } from "../../../domain/groups/types";
-import { moveTargetIds } from "../../../domain/groups/groups";
+import { itemContainer, moveTargetIds } from "../../../domain/groups/groups";
 import type { OrganizationIndex } from "../../../domain/groups/groups";
 import { GroupIcon } from "./GroupIcons";
 import { dropInstruction, resolveDropTarget } from "./dropTargets.ts";
 import type { DropIntent, DropTarget } from "./dropTargets.ts";
 
-interface DragItem { readonly item: OrganizationItem; readonly label: string }
-const DragState = createContext<{ active: DragItem | null; allowed: ReadonlySet<string | null> }>({ active: null, allowed: new Set() });
+interface DragItem { readonly item: OrganizationItem; readonly label: string; readonly height: number }
+interface Projection { readonly item: DragItem; readonly target: DropTarget }
+const DragState = createContext<{ active: DragItem | null; allowed: ReadonlySet<string | null>; from: string | null; projection: Projection | null }>({ active: null, allowed: new Set(), from: null, projection: null });
 export const useGroupDragState = () => useContext(DragState);
 
 const keepPreviewVisible: Modifier = ({ transform, overlayNodeRect, windowRect }) => {
@@ -39,7 +40,7 @@ function keyboardCoordinates(event: KeyboardEvent, { context, currentCoordinates
 interface Props {
   readonly index: OrganizationIndex;
   readonly guests: readonly Guest[];
-  readonly onMove: (item: OrganizationItem, destination: string | null) => void;
+  readonly onMove: (item: OrganizationItem, destination: string | null, beforeId?: string | null) => void;
   readonly onExpand: (id: string) => void;
   readonly onFocus: (id: string | null) => void;
   readonly children: ReactNode;
@@ -52,22 +53,41 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
   const [minimumHeight, setMinimumHeight] = useState(0);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const keyboardTarget = useRef<UniqueIdentifier | null>(null);
+  const lastHit = useRef<{ x: number; y: number; scroll: string; id: UniqueIdentifier } | null>(null);
   const coordinateGetter = useCallback<KeyboardCoordinateGetter>((event, args) => keyboardCoordinates(event, args, id => { keyboardTarget.current = id; }), []);
   const collisions = useCallback<CollisionDetection>(args => {
     // Cached rectangles assume normal scrolling. Native hit testing also respects
     // sticky navigation, nested boxes and boxes expanded during an active drag.
     if (args.pointerCoordinates) {
+      const { x, y } = args.pointerCoordinates;
+      const scroll = `${window.scrollY}:${Array.from(document.querySelectorAll(".admin-members-list")).map(node => node.scrollTop).join(",")}`;
+      const last = lastHit.current;
+      // Reprojection can change the DOM below a stationary finger. Keep its
+      // intent until the finger or a scroll container actually moves.
+      if (last && last.x === x && last.y === y && last.scroll === scroll && args.droppableContainers.some(c => c.id === last.id)) return [{ id: last.id }];
       const element = document.elementFromPoint(args.pointerCoordinates.x, args.pointerCoordinates.y);
       if (element?.closest(".admin-action-sheet")) return [];
       const path: string[] = [];
-      for (let node = element?.closest<HTMLElement>("[data-drop-id]"); node; node = node.parentElement?.closest<HTMLElement>("[data-drop-id]")) path.push(node.dataset.dropId!);
+      const entry = element?.closest<HTMLElement>("[data-order-entry]");
+      const onRow = entry && !element?.closest(".admin-drop-gap, [data-order-placeholder]");
+      if (onRow && entry.parentElement?.dataset.orderKind === "group") {
+        path.push(`drop:group:${entry.dataset.orderEntry}`);
+      } else if (onRow && entry.parentElement?.dataset.orderKind === "guest" && entry.parentElement.dataset.orderRoot !== "true") {
+        const rect = entry.getBoundingClientRect();
+        path.push((y < rect.top + rect.height / 2 ? entry.dataset.orderBefore : entry.dataset.orderAfter)!);
+      } else for (let node = element?.closest<HTMLElement>("[data-drop-id]"); node; node = node.parentElement?.closest<HTMLElement>("[data-drop-id]")) path.push(node.dataset.dropId!);
       const target = resolveDropTarget(path, new Map(args.droppableContainers.map(container => [String(container.id), container])));
+      lastHit.current = target ? { x, y, scroll, id: target.id } : null;
       return target ? [{ id: target.id }] : [];
     }
     const target = args.droppableContainers.find(container => container.id === keyboardTarget.current && container.data.current?.valid);
     return target ? [{ id: target.id }] : [];
   }, []);
   const allowed = useMemo(() => active ? moveTargetIds(index, guests, active.item) : new Set<string | null>(), [index, guests, active]);
+  const from = active ? itemContainer(index, guests, active.item) : null;
+  // Hover feedback must not invalidate consumers that only need the active item.
+  const projection = useMemo(() => active && hovered?.valid && hovered.intent === "beside" && hovered.beforeId !== active.item.id ? { item: active, target: hovered } : null, [active, hovered]);
+  const dragState = useMemo(() => ({ active, allowed, from, projection }), [active, allowed, from, projection]);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 280, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter, scrollBehavior: "auto" }));
@@ -88,9 +108,9 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  return <DragState.Provider value={{ active, allowed }}>
+  return <DragState.Provider value={dragState}>
     <DndContext sensors={sensors} collisionDetection={collisions} measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-      autoScroll={{ threshold: { x: 0.1, y: 0.14 }, acceleration: 6, interval: 10, layoutShiftCompensation: false }}
+      autoScroll={{ threshold: { x: 0.1, y: 0.14 }, acceleration: 6, interval: 10, order: TraversalOrder.ReversedTreeOrder, layoutShiftCompensation: false }}
       accessibility={{
         screenReaderInstructions: { draggable: "Per spostare premi Spazio o Invio sulla maniglia, usa le frecce per scegliere una destinazione e conferma con Spazio o Invio. Escape annulla. Puoi anche usare il menu Azioni." },
         announcements: {
@@ -100,7 +120,14 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
           onDragCancel: () => "Trascinamento annullato. Nessuna modifica.",
         },
       }}
-      onDragStart={event => { keyboardTarget.current = null; setMinimumHeight(surfaceRef.current?.getBoundingClientRect().height ?? 0); setActive(event.active.data.current as DragItem); setNotice(""); }}
+      onDragStart={event => {
+        keyboardTarget.current = null; lastHit.current = null;
+        const data = event.active.data.current as DragItem;
+        const selector = data.item.kind === "group" ? "data-group-id" : "data-guest-id";
+        const node = surfaceRef.current?.querySelector<HTMLElement>(`[${selector}="${CSS.escape(data.item.id)}"]`);
+        setMinimumHeight(surfaceRef.current?.getBoundingClientRect().height ?? 0);
+        setActive({ ...data, height: (node?.closest(".admin-order-entry") ?? node)?.getBoundingClientRect().height ?? 80 }); setNotice("");
+      }}
       onDragOver={event => setHovered(event.over?.data.current as DropTarget ?? null)}
       onDragCancel={() => { setActive(null); setHovered(null); setNotice("Trascinamento annullato."); }}
       onDragEnd={event => {
@@ -108,8 +135,23 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
         const item = active ?? event.active.data.current as DragItem;
         if (target?.valid) {
           const top = window.scrollY;
-          onMove(item.item, target.destination);
-          requestAnimationFrame(() => window.scrollTo({ top, behavior: "instant" }));
+          onMove(item.item, target.destination, target.beforeId);
+          requestAnimationFrame(() => {
+            window.scrollTo({ top, behavior: "instant" });
+            const selector = item.item.kind === "group" ? "data-group-id" : "data-guest-id";
+            const handle = surfaceRef.current?.querySelector<HTMLElement>(`[${selector}="${CSS.escape(item.item.id)}"] .admin-drag-handle`);
+            if (handle && item.item.kind === "guest") {
+              const row = handle.closest(".admin-folder-guest") ?? handle;
+              const rect = row.getBoundingClientRect();
+              const scroller = handle.closest(".admin-members-list")?.getBoundingClientRect();
+              if (rect.top < Math.max(0, scroller?.top ?? 0) || rect.bottom > Math.min(window.innerHeight, scroller?.bottom ?? window.innerHeight)) {
+                row.scrollIntoView({ block: "nearest", behavior: "instant" });
+              }
+            }
+            if (event.activatorEvent instanceof KeyboardEvent) {
+              (handle ?? surfaceRef.current?.querySelector<HTMLElement>(".admin-group-context-heading h2"))?.focus({ preventScroll: true });
+            }
+          });
           setNotice("");
         } else setNotice("Spostamento annullato. Nessuna modifica.");
         setActive(null); setHovered(null);
@@ -125,10 +167,12 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
   </DragState.Provider>;
 }
 
-export function useGroupDropTarget(destination: string | null, label: string, depth: number, id: string, expandId?: string, intent: DropIntent = "inside", focusId?: string | null) {
-  const { active, allowed } = useGroupDragState();
-  const valid = active !== null && allowed.has(destination);
-  const { setNodeRef, isOver } = useDroppable({ id, data: { destination, label, valid, depth, expandId, intent, focusId } satisfies DropTarget });
+export function useGroupDropTarget(destination: string | null, label: string, depth: number, id: string, expandId?: string, intent: DropIntent = "inside", focusId?: string | null, beforeId?: string | null, itemKind?: "group" | "guest") {
+  const { active, allowed, from } = useGroupDragState();
+  const manual = intent === "beside" && itemKind === active?.item.kind && !(itemKind === "guest" && destination === null);
+  const navigation = focusId !== undefined && from === destination;
+  const valid = active !== null && (itemKind === undefined || itemKind === active.item.kind) && (allowed.has(destination) || ((manual || navigation) && from === destination));
+  const { setNodeRef, isOver } = useDroppable({ id, data: { destination, label, valid, depth, expandId, intent, focusId, beforeId, itemKind, targetId: id } satisfies DropTarget });
   return { setNodeRef, isOver, state: active ? (valid ? "valid" : "invalid") : "idle" };
 }
 

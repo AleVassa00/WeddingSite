@@ -12,22 +12,34 @@ interface Props {
   readonly index: OrganizationIndex;
   readonly guests: readonly Guest[];
   readonly outcome: GroupOutcome | null;
-  readonly onMove: (item: OrganizationItem, destination: string | null) => void;
+  readonly onMove: (item: OrganizationItem, destination: string | null, beforeId?: string | null) => void;
   readonly onDismiss: () => void;
 }
 
 export function GroupMoveDialog({ item, index, guests, outcome, onMove, onDismiss }: Props) {
   const from = itemContainer(index, guests, item);
   const [target, setTarget] = useState(from);
+  const [beforeId, setBeforeId] = useState<string | null>(null);
   const group = item.kind === "group" ? index.byId.get(item.id)! : null;
   const guest = item.kind === "guest" ? guests.find(person => person.id === item.id)! : null;
   const name = group?.name ?? `${guest!.firstName} ${guest!.lastName}`;
+  const manual = item.kind === "group" || target !== null;
+  const siblings = item.kind === "group" ? index.children.get(target) ?? [] : index.direct.get(target) ?? [];
+  const options = siblings.filter(sibling => sibling.id !== item.id);
+  const position = beforeId === null ? options.length : options.findIndex(sibling => sibling.id === beforeId);
+  const unchanged = target === from && (!manual || siblings.findIndex(sibling => sibling.id === item.id) === position);
   return <AdminDialog title={`Sposta ${group ? "gruppo" : "invitato"}`} onDismiss={onDismiss}>
     <p className="admin-dialog-intro">{name}{group ? ". Le persone e tutti i gruppi contenuti si sposteranno insieme." : ". Cambierà soltanto il gruppo, conservando la risposta all’invito."}</p>
-    <form className="admin-guest-form" onSubmit={event => { event.preventDefault(); onMove(item, target); }}>
-      <GroupDestinationSelect index={index} value={target} movingId={group?.id} label="Sposta in" rootLabel={group ? "Tutti i gruppi · fuori da altri gruppi" : "Senza gruppo"} onChange={setTarget} />
+    <form className="admin-guest-form" onSubmit={event => { event.preventDefault(); onMove(item, target, manual ? beforeId : undefined); }}>
+      <GroupDestinationSelect index={index} value={target} movingId={group?.id} label="Sposta in" rootLabel={group ? "Tutti i gruppi · fuori da altri gruppi" : "Senza gruppo"} onChange={value => { setTarget(value); setBeforeId(null); }} />
+      {manual ? <label className="admin-field">Posizione
+        <select value={beforeId ?? ""} onChange={event => setBeforeId(event.target.value || null)}>
+          <option value="">In fondo alla lista</option>
+          {options.map(sibling => <option key={sibling.id} value={sibling.id}>Prima di {"name" in sibling ? sibling.name : `${sibling.firstName} ${sibling.lastName}`}</option>)}
+        </select>
+      </label> : <p className="admin-group-note">Gli invitati senza gruppo restano in ordine alfabetico.</p>}
       {outcome?.kind === "error" && <p role="alert" className="admin-field-error">{outcome.message}</p>}
-      <div className="admin-dialog-actions"><button type="button" className="admin-button" data-dialog-focus onClick={onDismiss}>Annulla</button><button type="submit" className="admin-button admin-button-primary" disabled={target === from}>Conferma spostamento</button></div>
+      <div className="admin-dialog-actions"><button type="button" className="admin-button" data-dialog-focus onClick={onDismiss}>Annulla</button><button type="submit" className="admin-button admin-button-primary" disabled={unchanged}>Conferma spostamento</button></div>
     </form>
   </AdminDialog>;
 }

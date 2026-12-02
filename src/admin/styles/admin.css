@@ -18,6 +18,11 @@
   --admin-declined: #995947;
   --admin-pending: #80601e;
   --admin-danger: var(--admin-declined);
+  --admin-radius-control: 8px;
+  --admin-radius-panel: 14px;
+  --admin-duration-feedback: 140ms;
+  --admin-ease-feedback: cubic-bezier(.2, .7, .3, 1);
+  --admin-shadow-floating: 0 8px 24px color-mix(in srgb, var(--admin-ink) 14%, transparent);
   --admin-display: "Cormorant Garamond Variable", Garamond, Georgia, serif;
   --admin-bottom-bar-height: 4.5rem;
   --admin-bottom-bar-offset: 0.625rem;

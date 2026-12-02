@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 interface AdminDialogProps {
@@ -12,6 +12,7 @@ interface AdminDialogProps {
 
 export function AdminDialog({ title, onDismiss, children, className = "", style, dismissOnBackdrop = false }: AdminDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -34,7 +35,7 @@ export function AdminDialog({ title, onDismiss, children, className = "", style,
       className={`admin-dialog ${className}`.trim()}
       style={style}
       ref={dialogRef}
-      aria-labelledby="guest-dialog-title"
+      aria-labelledby={titleId}
       onCancel={event => { event.preventDefault(); onDismiss(); }}
       onClick={event => {
         if (!dismissOnBackdrop || event.target !== event.currentTarget) return;
@@ -43,7 +44,7 @@ export function AdminDialog({ title, onDismiss, children, className = "", style,
       }}
     >
       <header className="admin-dialog-header">
-        <h2 id="guest-dialog-title">{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button className="admin-dialog-close" type="button" aria-label="Chiudi" onClick={onDismiss}>×</button>
       </header>
       {children}

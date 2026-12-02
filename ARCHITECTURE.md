@@ -176,6 +176,10 @@ agli esiti sincroni e alla persistenza temporanea rimangono intenzionali.
 
 ### Interazione con i gruppi e Drag & Drop — fase 1.4.1
 
+Le descrizioni delle fasi 1.4.1 e 1.4.2 documentano le decisioni di allora.
+Il divieto di ordinamento manuale è stato successivamente sostituito dalla
+decisione descritta nella fase 1.4.3 qui sotto.
+
 La presentazione usa `GroupBox`, `GroupGuestRow`, `GroupActions` e
 `GroupDragContext`, in `admin/components/groups/`. Il box mostra nome, icona,
 conteggio complessivo, eventuali gruppi contenuti, maniglia e menu a tre puntini.
@@ -303,6 +307,103 @@ gli slot, le identità delle zone, la distinzione interno/fratello, i rilasci
 invalidi annidati e i messaggi. Il collaudo browser copre menu, focus, estrazioni,
 zone vuote, mouse, touch emulato, tastiera e prosecuzione nelle viste profonde.
 Non sono introdotte nuove dipendenze, persistenza o modifiche ai requisiti RSVP.
+
+### Consolidamento UX e collaudo — fase 1.4.3
+
+La revisione iniziale ha riprodotto rilasci annullati appena oltre lo slot
+finale: il puntatore usciva dall'area di 30 px e finiva nello spazio tra le
+colonne. Le destinazioni intermedie ora accettano almeno 44 px; quella finale
+occupa almeno 40 px, con area estesa, e su desktop include lo spazio libero
+della colonna già occupato in altezza dal pannello invitati. Non allunga la
+pagina. I target sono invisibili, senza barre o riquadri tecnici.
+
+La decisione aggiornata introduce ufficialmente l'ordine manuale. Il Domain
+definisce `OrganizationOrder`: una lista serializzabile di contenitori, ognuno
+con `containerId`, `groupIds` e `guestIds`. L'indice dell'ID è la sua posizione
+contigua da zero nel contenitore e nella rispettiva tipologia. Questa
+rappresentazione equivalente a `position` preserva le entità esistenti,
+`parentGroupId`, `groupId`, identificativi e campi RSVP. Non mescola tipi o
+contenitori e non richiede chiavi frazionarie o algoritmi di ranking.
+
+`normalizeOrganizationOrder` conserva i superstiti, rimuove ID usciti e aggiunge
+i nuovi in fondo. `moveOrderedItem` valida destinazione e ancora `beforeId`,
+poi aggiorna appartenenza e ordine insieme. `null` significa fine lista;
+l'assenza dell'argomento mantiene il precedente comportamento di trasferimento.
+I cicli e le ancore obsolete o di altro tipo sono rifiutati senza modifiche.
+La radice degli invitati resta alfabetica e rifiuta il riordinamento manuale.
+Anche la pagina Invitati continua a usare il collator alfabetico.
+
+Application conserva l'ordine accanto alle entità. Un solo `move-item` conferma
+la transazione; l'undo conserva l'ordine precedente e la provenienza e ripristina
+entrambi senza alterare gli RSVP. Creazione, eliminazione, rinomina e assegnazione
+riconciliano gli ID. Il controller espone ordine e ultimo spostamento; il
+pannello può mostrare la pagina effettiva dell'invitato appena spostato, anche
+quando la posizione scelta si trova oltre la pagina corrente.
+
+`GroupOrderList` è il componente Presentation condiviso per gruppi e persone.
+Durante il gesto rimuove solo dalla vista la sorgente e riserva il suo ingombro
+nella posizione proposta; gli altri elementi si spostano prima del rilascio.
+La proiezione è locale a `GroupDragContext`: non modifica reducer o entità.
+Escape e rilascio invalido la eliminano. Animazioni FLIP native di 160 ms
+muovono i contenuti, mentre i target restano sulle geometrie di layout.
+Il puntatore fermo non cambia intento per una sola riproiezione; uno scroll o
+un movimento reale riattiva il rilevamento. Il placeholder mantiene il target
+selezionato ed è trasparente. Il corpo centrale di un gruppo comunica invece
+l'inserimento gerarchico, con evidenziazione e auto-espansione dopo 650 ms.
+
+Sono conservati core, sensori, overlay, hit testing annidato, esplorazione
+profonda e autoscroll di dnd-kit. Non è stato aggiunto `@dnd-kit/sortable`:
+la proiezione riusa il sistema presente e gestisce anche cambio di contenitore,
+viste focalizzate e sorgenti smontate. Non serve sostituire i sensori o
+introdurre un secondo motore di collisione. Le animazioni native sono escluse
+con `prefers-reduced-motion`; il cambio di posizione resta immediato e leggibile.
+
+Su desktop da 1100 px il pannello membri è sticky entro la griglia. Soltanto
+l'elenco ha altezza adattiva e scorrimento proprio; ricerca e paginazione restano
+esterne. Il target dell'elenco è all'interno del contenitore scrollabile:
+dnd-kit rileva così sia lo scroller interno sia la pagina. La regione è
+raggiungibile e scrollabile da tastiera. Ricerca e cambio pagina ne azzerano
+lo scorrimento. Sotto questa larghezza rimane il flusso naturale della pagina.
+L'autoscroll dà priorità allo scroller interno prima della pagina.
+
+Il dialogo di assegnazione mostrava 1000 checkbox contemporaneamente. Ora
+visualizza 30 risultati per pagina, mantenendo selezioni, ricerca, anteprima
+e conferma atomica tra tutte le pagine. Non pone un limite agli invitati.
+Nessuna virtualizzazione o dipendenza aggiunta.
+Lo stato di drag condiviso mantiene un riferimento stabile durante il cambio
+del solo hover; la ricerca dei membri non riordina nuovamente la lista quando
+cambia soltanto la pagina. La profilazione disponibile è svolta in sviluppo.
+Il profilo CPU ha attribuito circa 42 ms alla ricreazione ripetuta di
+`GroupIcon` nel campione esaminato. Soltanto questo componente puro è
+memoizzato per tipo di icona; colori e stati continuano a dipendere dal CSS.
+Non sono congelati eventi, riferimenti ai gruppi o risposte RSVP.
+
+Dopo uno spostamento da tastiera, il focus torna alla maniglia se ancora
+visibile, altrimenti al titolo del contesto. Anche l'annullamento riporta
+il focus al titolo. I dialoghi hanno ID accessibili univoci. Token amministrativi
+comuni regolano raggi, feedback e ombra flottante; i controlli mantengono
+44 px e rispettano il movimento ridotto. La palette pubblica è invariata.
+
+`npm run test:groups-ui` esegue dodici flussi browser aggiuntivi, separati dagli
+82 test di `npm run validate` (70 precedenti più 12 sull'ordine): estrazione in entrambi i sensi anche ai bordi
+dell'area estesa, distinzione interno/fratello, invalidità e annullamento,
+tastiera/focus/RSVP, autoscroll, selezioni su 1000 invitati, nove viewport,
+touch, navigazione su 40 livelli, riordinamento prima/dopo il rilascio, cancel,
+undo, navigazione, ordine degli invitati e alternative accessibili.
+Una prova con 998 persone nello stesso gruppo verifica anche il confine tra
+pagine, la visibilità del risultato e l'annullamento. I cambi di pagina e
+ricerca non animano elementi provenienti da finestre di risultati diverse.
+Richiede un'installazione Playwright già
+disponibile. `WEDDING_PLAYWRIGHT_MODULE` può indicare il modulo locale;
+`WEDDING_BROWSER_PATH` un eseguibile Chromium/Edge. Lo script non scarica
+browser, non aggiunge dipendenze e non entra nella build pubblica.
+I test iniettano fixture tramite la Composition soltanto nel browser di prova;
+non modificano i dati dimostrativi dell'applicazione.
+
+Il collaudo emulato non certifica WCAG né sostituisce Android/iOS, tastiera
+virtuale, safe area reali o screen reader. Non sono state introdotte API,
+persistenza, autenticazione o fase 1.5. I contratti applicativi sono estesi
+soltanto per ordine, ancora di inserimento e metadati dell'ultimo spostamento.
 
 ### Riutilizzo per altre coppie
 

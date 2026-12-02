@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dropInstruction, resolveDropTarget, siblingSlots } from "./dropTargets.ts";
 
-test("leading, intermediate and trailing group gaps have stable identities without storing an order", () => {
+test("leading, intermediate and trailing slot identities remain stable independently of list order", () => {
   const slots = siblingSlots("family", ["a", "b"]);
   assert.deepEqual(slots.map(slot => slot.before), ["a", "b", null]);
   assert.equal(slots[1].id, siblingSlots("family", ["new", "b"])[1].id);
@@ -38,9 +38,11 @@ test("an invalid nested target cannot fall through to a valid ancestor", () => {
   assert.equal(resolveDropTarget([], targets), null);
 });
 
-test("feedback distinguishes insertion, sibling placement and extraction without implying a stored order", () => {
-  assert.equal(dropInstruction({ destination: "a", label: "Famiglia A", intent: "inside" }), "Dentro Famiglia A");
-  assert.equal(dropInstruction({ destination: "a", label: "Famiglia A", intent: "beside" }), "In Famiglia A, insieme agli altri gruppi");
-  assert.equal(dropInstruction({ destination: "a", label: "Famiglia A", intent: "outside" }), "Estrai in Famiglia A");
-  assert.equal(dropInstruction({ destination: null, label: "Tutti i gruppi", intent: "beside" }), "Fuori dai gruppi");
+test("feedback distinguishes insertion, manual positioning and extraction", () => {
+  assert.equal(dropInstruction({ destination: "a", label: "Famiglia A", intent: "inside" }), "Sposta in Famiglia A");
+  assert.equal(dropInstruction({ destination: "a", label: "Famiglia A", intent: "beside" }), "Sposta tra i gruppi di Famiglia A");
+  assert.equal(dropInstruction({ destination: "a", label: "Famiglia A", intent: "outside" }), "Sposta fuori dal gruppo, in Famiglia A");
+  assert.equal(dropInstruction({ destination: null, label: "Tutti i gruppi", intent: "beside" }), "Sposta fuori dal gruppo · livello principale");
+  assert.equal(dropInstruction({ destination: null, label: "Tutti i gruppi", intent: "beside", itemKind: "group" }), "Posiziona tra i gruppi principali");
+  assert.equal(dropInstruction({ destination: "a", label: "Famiglia A", intent: "beside", itemKind: "guest" }), "Posiziona tra gli invitati di Famiglia A");
 });

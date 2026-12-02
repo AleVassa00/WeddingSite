@@ -21,12 +21,13 @@
   min-height: 46px;
   padding: 0.65rem 1rem;
   border: 1px solid var(--admin-champagne);
-  border-radius: 8px;
+  border-radius: var(--admin-radius-control);
   background: transparent;
   color: var(--admin-accent);
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 600;
+  transition: background-color var(--admin-duration-feedback) var(--admin-ease-feedback), border-color var(--admin-duration-feedback) var(--admin-ease-feedback);
 }
 
 .admin-button-primary {
@@ -49,6 +50,10 @@
 
 .admin-button:enabled:active {
   border-color: var(--admin-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-button { transition: none; }
 }
 
 .admin-button:disabled {

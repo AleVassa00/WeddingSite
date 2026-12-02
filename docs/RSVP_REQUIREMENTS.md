@@ -25,6 +25,34 @@ disponibile in sviluppo. I requisiti funzionali seguenti sono destinati alle fas
 - L’appartenenza organizzativa è distinta dalle autorizzazioni dei collegamenti
   RSVP, inclusa l’eventuale associazione futura a più collegamenti.
 
+## Ordinamento organizzativo — decisione della fase 1.4.3
+
+- È approvato l'ordinamento manuale dei gruppi principali, dei gruppi contenuti
+  e degli invitati all'interno di un gruppo. Sostituisce il precedente vincolo
+  che lo escludeva dalla fase 1.4.3.
+- Ogni contenitore ha due ordini indipendenti: gruppi e persone. Le posizioni
+  sono relative al contenitore, non globali.
+- La pagina Invitati e il pannello degli invitati senza gruppo restano alfabetici.
+  Non simulano un ordine manuale destinato a scomparire dopo il rilascio.
+- Durante il trascinamento la disposizione è soltanto un'anteprima locale.
+  Un rilascio valido conferma appartenenza e posizione attraverso una sola
+  operazione. Un rilascio invalido o Escape non modifica i dati.
+- L'ultimo riordinamento o trasferimento può essere annullato, ripristinando
+  appartenenza e ordine precedenti.
+- Creazione e nuovi ingressi aggiungono in fondo alla rispettiva lista.
+  Eliminazione ed estrazione rimuovono l'ID senza alterare l'ordine dei superstiti.
+- L'ordine resta disponibile navigando tra le sezioni amministrative.
+  Tutto lo stato rimane in memoria e si azzera al ricaricamento: nessun database,
+  localStorage, sessionStorage o altra persistenza è introdotto.
+- Il Domain rappresenta le posizioni tramite liste di ID per contenitore e tipo
+  (`OrganizationOrder`); l'indice dell'ID è la posizione contigua da zero.
+  È serializzabile e adattabile alla futura persistenza, senza implementarla ora.
+- La gerarchia conserva Adjacency List, `parentGroupId`, `groupId`, ID stabili,
+  appartenenza unica e facoltativa, profondità senza limite prestabilito,
+  prevenzione dei cicli, discendenti e stato RSVP.
+- Ordine e organizzazione non modificano autorizzazioni, collegamenti o altri
+  requisiti RSVP concordati. Non viene anticipata la fase 1.5.
+
 ## Inviti e collegamenti
 
 - Gli sposi possono generare collegamenti privati per singole persone o gruppi.

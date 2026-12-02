@@ -1,6 +1,7 @@
 import type { Guest } from "../guests/types.ts";
 import { GroupRuleError } from "./types.ts";
-import type { Group, GroupDraft, OrganizationItem } from "./types.ts";
+import type { Group, GroupDraft, OrganizationItem, OrganizationOrder } from "./types.ts";
+import { orderItems } from "./ordering.ts";
 
 export const groupNameMaxLength = 120;
 
@@ -9,7 +10,7 @@ export function normalizeGroupName(name: string): string {
 }
 
 // Derived adjacency index. Both validation and traversal are iterative, O(groups + guests).
-export function indexOrganization(groups: readonly Group[], guests: readonly Guest[] = []) {
+export function indexOrganization(groups: readonly Group[], guests: readonly Guest[] = [], ordering: OrganizationOrder = []) {
   const byId = new Map<string, Group>();
   const children = new Map<string | null, Group[]>();
   for (const group of groups) {
@@ -24,6 +25,8 @@ export function indexOrganization(groups: readonly Group[], guests: readonly Gue
       throw new GroupRuleError("missing-group", "Il gruppo padre non esiste più.");
     }
   }
+  const orderedLists = new Map(ordering.map(list => [list.containerId, list]));
+  for (const [container, list] of children) children.set(container, orderItems(list, orderedLists.get(container)?.groupIds));
   const order = [...(children.get(null) ?? [])];
   for (let cursor = 0; cursor < order.length; cursor++) {
     for (const child of children.get(order[cursor].id) ?? []) order.push(child);
@@ -39,6 +42,7 @@ export function indexOrganization(groups: readonly Group[], guests: readonly Gue
     members.push(guest);
     direct.set(guest.groupId, members);
   }
+  for (const [container, list] of direct) direct.set(container, orderItems(list, orderedLists.get(container)?.guestIds));
   const totals = new Map(groups.map(group => [group.id, direct.get(group.id)?.length ?? 0]));
   for (let cursor = order.length - 1; cursor >= 0; cursor--) {
     const group = order[cursor];

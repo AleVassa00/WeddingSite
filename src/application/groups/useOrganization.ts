@@ -25,13 +25,13 @@ export function useOrganization(dependencies: OrganizationDependencies): { guest
   const assignGuests = useCallback((ids: readonly string[], groupId: string | null) => {
     dispatch({ type: "assign-guests", ids, groupId });
   }, []);
-  const moveItem = useCallback((item: OrganizationItem, destination: string | null) => {
-    dispatch({ type: "move-item", item, destination });
+  const moveItem = useCallback((item: OrganizationItem, destination: string | null, beforeId?: string | null) => {
+    dispatch({ type: "move-item", item, destination, beforeId });
   }, []);
   const undoMove = useCallback(() => dispatch({ type: "undo-move" }), []);
 
   return {
     guests: { guests: state.guests, outcome: state.outcome, saveGuest, deleteGuest },
-    groups: { groups: state.groups, guests: state.guests, outcome: state.groupOutcome, saveGroup, deleteGroup, assignGuests, moveItem, undoMove, canUndoMove: state.lastMove !== null },
+    groups: { groups: state.groups, guests: state.guests, order: state.order, outcome: state.groupOutcome, saveGroup, deleteGroup, assignGuests, moveItem, undoMove, canUndoMove: state.lastMove !== null, lastMove: state.lastMove },
   };
 }

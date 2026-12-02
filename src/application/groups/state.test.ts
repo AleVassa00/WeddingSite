@@ -128,7 +128,7 @@ test("a move and undo restore membership without changing ID, RSVP or guest stat
   const initial = createOrganizationState(groups, guests);
   const moved = reduceOrganization(initial, { type: "move-item", item: { kind: "guest", id: "one" }, destination: "root" });
   assert.equal(moved.groupOutcome?.kind, "moved");
-  assert.deepEqual(moved.lastMove, { item: { kind: "guest", id: "one" }, from: "child", to: "root" });
+  assert.deepEqual(moved.lastMove, { item: { kind: "guest", id: "one" }, from: "child", to: "root", order: initial.order });
   assert.deepEqual(getGuestStatistics(moved.guests), getGuestStatistics(initial.guests));
   const undone = reduceOrganization(moved, { type: "undo-move" });
   assert.deepEqual(undone.guests, initial.guests); assert.equal(undone.groups, initial.groups);
