@@ -1,7 +1,12 @@
 # WeddingSite — Veronica & Maurizio
 
 Partecipazione digitale con apertura della busta, informazioni sul matrimonio,
-regali e saluti.
+RSVP introduttivo, regali e saluti, con un pannello amministrativo dimostrativo
+disponibile soltanto in sviluppo.
+
+Per riprendere il lavoro in una nuova conversazione, partire da
+[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): la fase 1.4.3 è conclusa
+a livello implementativo; la prossima è la 1.5, Gestione degli inviti personalizzati.
 
 ## Installazione e avvio
 
@@ -37,6 +42,12 @@ npm run preview
 reducer Application, gerarchie dei gruppi e confini architetturali, e build.
 `preview` serve localmente il risultato della build. Per la pubblicazione
 statica è sufficiente servire il contenuto di `dist/`.
+
+La suite browser amministrativa si esegue separatamente con
+`npm run test:groups-ui`. Richiede Playwright e un browser già disponibili;
+le variabili opzionali `WEDDING_PLAYWRIGHT_MODULE` e `WEDDING_BROWSER_PATH`
+sono descritte in [ARCHITECTURE.md](ARCHITECTURE.md#consolidamento-ux-e-collaudo--fase-143).
+Non fa parte di `validate` e non scarica browser automaticamente.
 
 ## Configurazione
 
@@ -82,6 +93,10 @@ rinominare e spostare raggruppamenti gerarchici, assegnare o spostare invitati
 e cancellare soltanto gruppi vuoti dopo conferma. I box si espandono al tap;
 si può trascinare dalla maniglia, su smartphone con pressione prolungata, oppure
 usare il menu a tre puntini. È disponibile l’annullamento dell’ultimo spostamento.
+L'ordine manuale riguarda gruppi e persone nei gruppi; Invitati e persone senza
+gruppo restano alfabetici. La vista focalizzata offre ritorno compatto, conteggi
+e azioni contestuali. Le conferme degli spostamenti usano una snackbar flottante,
+con Annulla disponibile finché l'operazione rimane reversibile.
 Le appartenenze organizzative
 non generano collegamenti e non modificano le risposte RSVP. Le altre pagine di gestione
 sono segnaposto. Le notifiche sono raggiungibili dalla campanella nell’header.

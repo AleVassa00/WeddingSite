@@ -1,8 +1,13 @@
 # Requisiti funzionali RSVP e gestionale
 
-Questo documento raccoglie le decisioni per le successive fasi di WeddingSite.
-La fase 1.2 realizza la separazione delle aree frontend e un pannello dimostrativo
-disponibile in sviluppo. I requisiti funzionali seguenti sono destinati alle fasi future.
+Questo documento è il riferimento dei requisiti funzionali approvati e delle
+decisioni ancora aperte. Le sezioni funzionali, eccetto «Decisioni aperte»,
+descrivono requisiti approvati: non implicano che siano già tutti implementati.
+Invitati, gruppi e ordinamento sono implementati nel frontend dimostrativo fino
+alla fase 1.4.3; inviti personalizzati e compilazione RSVP restano da realizzare.
+Stato, roadmap e verifiche residue sono in
+[DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md); i dettagli tecnici in
+[ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## Invitati
 
@@ -112,7 +117,9 @@ Comprenderà statistiche, riepiloghi e strumenti per anomalie e duplicati.
 
 ## Decisioni aperte
 
-Questi punti richiedono una decisione nelle fasi successive.
+Questi punti richiedono una decisione nelle fasi successive e non costituiscono
+soluzioni già approvate. In particolare, la separazione tra organizzazione e
+autorizzazioni è approvata; le regole operative delle sovrapposizioni restano aperte.
 
 - Modalità di modifica delle risposte già inviate.
 - Recupero dell’autorizzazione alla modifica.
@@ -126,14 +133,17 @@ Questi punti richiedono una decisione nelle fasi successive.
 - Politiche di conservazione dei dati.
 - Conferma definitiva della scadenza RSVP, attualmente proposta per il 31 luglio 2027.
 
-## Stato della fase 1.2
+## Stato implementativo al termine della fase 1.4.3
 
-La sezione RSVP della partecipazione mantiene il pulsante disabilitato.
-Il pannello ha sette sezioni navigabili e una dashboard di esempio con 120
-invitati, 72 presenti, 12 assenti e 36 persone in attesa. Le risposte ricevute
-sono 84, pari al 70%. Le attività mostrate sono dimostrative e prive di nominativi.
-Le altre pagine dichiarano la futura disponibilità delle funzioni.
+La sezione RSVP pubblica conserva il pulsante disabilitato: non esiste ancora
+un modulo di compilazione. Il pannello, disponibile soltanto in sviluppo,
+implementa CRUD degli invitati, gruppi gerarchici, assegnazioni, ordine manuale
+e annullamento dell'ultimo spostamento. La Dashboard deriva i contatori dalla
+lista condivisa; le attività recenti sono ancora illustrative.
 
-Questa fase non introduce CRUD, backend, database, API, autenticazione, token,
-inviti personalizzati, accompagnatori, notifiche effettive, raccolta fotografica
-o persistenza. I dati dimostrativi rimangono in memoria nel codice di sviluppo.
+Inviti, Risposte RSVP, Notifiche e Impostazioni sono pagine segnaposto.
+Non sono implementati collegamenti personalizzati, token, accompagnatori,
+notifiche effettive, backend, API, database o autenticazione. I dati sono
+dimostrativi, restano in memoria e si ripristinano al refresh. La prossima fase
+è la 1.5 — Gestione degli inviti personalizzati; il suo dettaglio operativo va
+definito senza trasformare le decisioni aperte in requisiti impliciti.

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { GroupsController, GroupOutcome } from "../../application/groups/contracts";
-import { groupPath, indexOrganization } from "../../domain/groups/groups";
+import { descendantIds, groupPath, indexOrganization } from "../../domain/groups/groups";
 import { selectGuests } from "../../domain/guests/guests";
 import type { Group, OrganizationItem } from "../../domain/groups/types";
 import { GroupFormDialog } from "../components/GroupFormDialog";
@@ -12,6 +12,7 @@ import type { GroupBoxActions } from "../components/groups/GroupBox";
 import { GroupDragContext, GroupDropNavigation, useGroupDragState, useGroupDropTarget } from "../components/groups/GroupDragContext";
 import { GroupOrderList } from "../components/groups/GroupOrderList";
 import { GroupGuestRow } from "../components/groups/GroupGuestRow";
+import { GroupOperationSnackbar } from "../components/groups/GroupOperationSnackbar";
 import type { Guest } from "../../domain/guests/types";
 import type { OrganizationIndex } from "../../domain/groups/groups";
 
@@ -33,6 +34,7 @@ export function AdminGroups({ controller }: { readonly controller: GroupsControl
   const current = context !== null ? index.byId.get(context) ?? null : null;
   const currentId = current?.id ?? null;
   const path = groupPath(index, currentId);
+  const containedGroups = currentId === null ? 0 : descendantIds(index, currentId).size;
   const children = index.children.get(currentId) ?? [];
   const changedOutcome = outcome !== modal?.initialOutcome ? outcome : null;
   const activeModal = changedOutcome && changedOutcome.kind !== "error" ? null : modal;
@@ -44,13 +46,29 @@ export function AdminGroups({ controller }: { readonly controller: GroupsControl
       if (id === null && trayTop !== undefined) {
         const tray = document.querySelector<HTMLElement>(".admin-drop-tray-floating");
         if (tray) window.scrollBy({ top: tray.getBoundingClientRect().top - trayTop, behavior: "instant" });
-      } else contextRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      } else {
+        const heading = contextRef.current;
+        const columns = document.querySelector<HTMLElement>(".admin-groups-columns");
+        const main = document.getElementById("admin-content");
+        if (heading && columns && main) {
+          // The drag surface reserves its former height. Clamp against actual
+          // content instead, so releasing that reservation cannot clamp scrollY.
+          const naturalBottom = columns.getBoundingClientRect().bottom + window.scrollY + parseFloat(getComputedStyle(main).paddingBottom);
+          const maximum = Math.max(0, Math.floor(naturalBottom - window.innerHeight));
+          const desired = heading.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(heading).scrollMarginTop);
+          window.scrollTo({ top: Math.max(0, Math.min(desired, maximum)), behavior: "instant" });
+        }
+      }
     });
   }, []);
 
   function navigate(id: string | null) {
     setContext(id); setExpanded(new Set());
-    requestAnimationFrame(() => contextRef.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      if (id === null) window.scrollTo({ top: 0, behavior: "instant" });
+      else contextRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      contextRef.current?.focus({ preventScroll: true });
+    });
   }
   function form(group: Group | null, parentId: string | null) {
     setModal({ mode: "form", group, parentId, initialOutcome: outcome });
@@ -68,30 +86,36 @@ export function AdminGroups({ controller }: { readonly controller: GroupsControl
     delete: group => setModal({ mode: "delete", group, initialOutcome: outcome }),
   };
 
+  const Heading = current ? "h1" : "h2";
+  function undo() {
+    controller.undoMove();
+    requestAnimationFrame(() => contextRef.current?.focus({ preventScroll: true }));
+  }
   return <>
-    <div className="admin-page-heading admin-guests-heading admin-groups-heading">
+    <GroupDragContext index={index} guests={guests} onMove={controller.moveItem} onExpand={expand} onFocus={focusDuringDrag}>
+    <GroupOperationSnackbar outcome={outcome} lastMove={controller.lastMove} canUndo={controller.canUndoMove} index={index} guests={guests} onUndo={undo} />
+    {!current && <><div className="admin-page-heading admin-guests-heading admin-groups-heading">
       <div><h1>Gruppi</h1><p>Le persone del vostro invito, organizzate come preferite.</p></div>
     </div>
     <div className="admin-groups-overview" aria-label="Organizzazione degli invitati">
       <span><strong>{index.totalGroups}</strong> gruppi</span><span><strong>{index.groupedGuests}</strong> invitati organizzati</span>
       <button type="button" onClick={() => { navigate(null); requestAnimationFrame(() => membersRef.current?.scrollIntoView({ block: "start", behavior: "instant" })); }}><strong>{index.ungroupedGuests}</strong> senza gruppo ↓</button>
-    </div>
-    {outcome && <div className="admin-group-feedback-row"><p role={outcome.kind === "error" ? "alert" : "status"}>{outcome.message}</p>
-      {controller.canUndoMove && <button type="button" className="admin-row-action" onClick={() => {
-        controller.undoMove();
-        requestAnimationFrame(() => contextRef.current?.focus({ preventScroll: true }));
-      }}>Annulla spostamento</button>}
-    </div>}
-    <GroupDragContext index={index} guests={guests} onMove={controller.moveItem} onExpand={expand} onFocus={focusDuringDrag}>
+    </div></>}
+    {outcome && outcome.kind !== "moved" && outcome.kind !== "undone" && <div className="admin-group-feedback-row"><p role={outcome.kind === "error" ? "alert" : "status"}>{outcome.message}</p></div>}
       <GroupNavigation current={current} parentName={current?.parentGroupId ? index.byId.get(current.parentGroupId)!.name : null} onNavigate={navigate} />
-      {current && <nav className="admin-group-breadcrumb" aria-label="Percorso dei gruppi">
-        {path.length > 3 && <details><summary>… {path.length - 2} gruppi</summary><ol>{path.slice(0, -2).map(group => <li key={group.id}><button type="button" onClick={() => navigate(group.id)}>{group.name}</button></li>)}</ol></details>}
-        {(path.length > 3 ? path.slice(-2) : path).map(group => <button key={group.id} type="button" onClick={() => navigate(group.id)} aria-current={group.id === currentId ? "location" : undefined}>{group.name}</button>)}
+      {current && path.length > 2 && <nav className="admin-group-breadcrumb" aria-label="Percorso dei gruppi">
+        <details><summary>Percorso · {path.length - 1} gruppi superiori</summary><ol>{path.slice(0, -1).map(group => <li key={group.id}><button type="button" onClick={() => navigate(group.id)}>{group.name}</button></li>)}</ol></details>
       </nav>}
-      <div className="admin-group-context-heading"><h2 ref={contextRef} tabIndex={-1}>{current?.name ?? "I vostri gruppi"}</h2>
+      <div className={`admin-group-context-heading${current ? " admin-group-focused-heading" : ""}`}>
+        <div className="admin-group-title"><Heading ref={contextRef} data-context-title tabIndex={-1}>{current?.name ?? "I vostri gruppi"}</Heading>
+          {current && <p className="admin-group-summary">{index.totals.get(current.id) ?? 0} {(index.totals.get(current.id) ?? 0) === 1 ? "invitato complessivo" : "invitati complessivi"}{containedGroups > 0 ? ` · ${containedGroups} ${containedGroups === 1 ? "sottogruppo" : "sottogruppi"}` : ""}</p>}
+        </div>
+        <div className="admin-group-heading-actions">
         <button type="button" className="admin-button admin-button-primary" onClick={() => form(null, currentId)}>+ Nuovo gruppo</button>
+        {current && <button type="button" className="admin-button" onClick={() => assign(currentId)}>Aggiungi invitati</button>}
+        </div>
       </div>
-      <p className="admin-drag-hint">Tocca un gruppo per esplorarlo. Per spostare, tieni premuta la maniglia oppure usa il menu •••.</p>
+      {!current && <p className="admin-drag-hint">Tocca un gruppo per esplorarlo. Per spostare, tieni premuta la maniglia oppure usa il menu •••.</p>}
       <div className="admin-groups-columns">
         <section className="admin-folder-collection" aria-label="Gruppi da esplorare">
           <GroupOrderList items={children} container={currentId} label={current?.name ?? "Tutti i gruppi"} kind="group" renderItem={group =>
@@ -158,9 +182,13 @@ function GroupNavigation({ current, parentName, onNavigate }: { readonly current
   const { active, from } = useGroupDragState();
   if (!current && (!active || from === null)) return null;
   return <div className={`admin-drop-tray-slot${current ? " admin-drop-tray-slot-focused" : ""}${active ? " admin-drop-tray-slot-active" : ""}`}>
+    {!active && current ? <nav className="admin-group-return" aria-label="Navigazione nel gruppo">
+      <button type="button" onClick={() => onNavigate(current.parentGroupId)}><span aria-hidden="true">←</span><span>{parentName ? `Torna a ${parentName}` : "Tutti i gruppi"}</span></button>
+      {current.parentGroupId !== null && <button type="button" onClick={() => onNavigate(null)}>Tutti i gruppi</button>}
+    </nav> :
     <nav className={`admin-drop-tray${active ? " admin-drop-tray-floating" : ""}`} aria-label="Navigazione e destinazioni degli spostamenti">
       <GroupDropNavigation id="drop:all" destination={null} label={active ? (from === null ? "Torna a tutti i gruppi" : "Fuori dai gruppi") : "Tutti i gruppi"} onNavigate={() => onNavigate(null)} focusDestination={active && current ? null : undefined} />
-      {current?.parentGroupId && <GroupDropNavigation id="drop:up" destination={current.parentGroupId} label={`Indietro a ${parentName}`} onNavigate={() => onNavigate(current.parentGroupId)} />}
-    </nav>
+      {current?.parentGroupId && <GroupDropNavigation id="drop:up" destination={current.parentGroupId} label="Al gruppo superiore" targetLabel={parentName ?? undefined} onNavigate={() => onNavigate(current.parentGroupId)} />}
+    </nav>}
   </div>;
 }

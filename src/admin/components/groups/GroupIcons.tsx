@@ -1,6 +1,6 @@
 import { memo } from "react";
 
-export type GroupIconKind = "folder" | "person" | "grip" | "more" | "folder-open" | "folder-plus" | "person-plus" | "edit" | "move" | "trash" | "remove" | "chevron";
+export type GroupIconKind = "folder" | "person" | "grip" | "more" | "folder-open" | "folder-plus" | "person-plus" | "edit" | "move" | "trash" | "remove" | "chevron" | "check" | "undo";
 // The drag profiler identified repeated SVG creation as the main UI hotspot.
 // Icons depend only on kind; colour and state continue to inherit from CSS.
 export const GroupIcon = memo(function GroupIcon({ kind = "folder" }: { readonly kind?: GroupIconKind }) {
@@ -17,5 +17,7 @@ export const GroupIcon = memo(function GroupIcon({ kind = "folder" }: { readonly
     {kind === "trash" && <><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14M10 10v7m4-7v7" /></>}
     {kind === "remove" && <path d="M14 4h6v16h-6M4 12h12m-8-4-4 4 4 4" />}
     {kind === "chevron" && <path d="m6 9 6 6 6-6" />}
+    {kind === "check" && <path d="m5 12 4 4L19 6" />}
+    {kind === "undo" && <path d="M4 10h10a6 6 0 0 1 0 12M4 10l5-5m-5 5 5 5" />}
   </svg>;
 });

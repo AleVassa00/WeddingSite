@@ -3,6 +3,12 @@
 WeddingSite è un frontend React con TypeScript, Vite e CSS personalizzato.
 Vite produce in `dist/` la pagina HTML e gli asset per un hosting statico.
 
+Stato di riferimento: fase 1.4.3 conclusa a livello implementativo. Il punto di
+ripresa, la roadmap e i collaudi residui sono in
+[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md); i requisiti approvati
+e le decisioni funzionali aperte rimangono in
+[docs/RSVP_REQUIREMENTS.md](docs/RSVP_REQUIREMENTS.md).
+
 ## Livelli e direzione delle dipendenze
 
 Il frontend è un monolite modulare. I livelli descrivono responsabilità,
@@ -346,8 +352,12 @@ nella posizione proposta; gli altri elementi si spostano prima del rilascio.
 La proiezione è locale a `GroupDragContext`: non modifica reducer o entità.
 Escape e rilascio invalido la eliminano. Animazioni FLIP native di 160 ms
 muovono i contenuti, mentre i target restano sulle geometrie di layout.
-Il puntatore fermo non cambia intento per una sola riproiezione; uno scroll o
-un movimento reale riattiva il rilevamento. Il placeholder mantiene il target
+Un target di riordinamento (`beside`) resta selezionato con il puntatore fermo
+durante la sola riproiezione; uno scroll o un movimento reale riattiva il
+rilevamento. I target di inserimento ed esplorazione continuano invece a
+riconoscere i controlli emersi dopo un'espansione o un cambio vista. Le zone
+esplicite annidate conservano il proprio intento rispetto al corpo del box.
+Il placeholder mantiene il target
 selezionato ed è trasparente. Il corpo centrale di un gruppo comunica invece
 l'inserimento gerarchico, con evidenziazione e auto-espansione dopo 650 ms.
 
@@ -365,6 +375,31 @@ dnd-kit rileva così sia lo scroller interno sia la pagina. La regione è
 raggiungibile e scrollabile da tastiera. Ricerca e cambio pagina ne azzerano
 lo scorrimento. Sotto questa larghezza rimane il flusso naturale della pagina.
 L'autoscroll dà priorità allo scroller interno prima della pagina.
+La rifinitura finale restringe la zona di attivazione al 9% verticale e all'8%
+orizzontale, con `acceleration: 5` e `interval: 16` del core esistente. La
+velocità cresce avvicinandosi al bordo e lo scorrimento si arresta uscendo dalla
+zona. Nel cambio vista durante il drag, lo scroll verso il titolo è limitato
+all'altezza naturale del contenuto finale: il rilascio della riserva temporanea
+non deve provocare una correzione della posizione da parte del browser.
+
+Nella vista focalizzata `AdminGroups` nasconde intestazione e statistiche
+generali. Il gruppo corrente è l'unico H1, seguito dai totali aggregati e dai
+sottogruppi; ritorno al padre, vista generale e azioni contestuali restano
+accessibili. I percorsi profondi raccolgono gli antenati in un dettaglio
+espandibile, senza ripetere il nome corrente. Durante il drag rimangono le
+destinazioni per estrarre gli elementi e navigare ai contenitori superiori.
+
+`GroupOperationSnackbar` presenta gli esiti di spostamento, riordinamento e
+annullamento senza occupare spazio nel flusso. Riutilizza i token amministrativi,
+rimane sopra la navigazione mobile e la safe area ed è nascosta durante il drag.
+L'azione Annulla non scade finché `canUndoMove` e `lastMove` la consentono;
+un'operazione successiva aggiorna l'unica azione disponibile. La conferma dopo
+l'undo scompare dopo 5 secondi, senza essere riproposta al rientro nella pagina.
+Il messaggio transitorio di gesto annullato ha priorità visiva per 2,5 secondi,
+poi torna l'eventuale undo ancora valido. Una regione live annuncia gli esiti
+senza acquisire il focus. Gli errori dei form restano contestuali. Si tratta
+di feedback di Presentation, distinto dalla futura sezione Notifiche: la
+logica applicativa di annullamento non viene modificata.
 
 Il dialogo di assegnazione mostrava 1000 checkbox contemporaneamente. Ora
 visualizza 30 risultati per pagina, mantenendo selezioni, ricerca, anteprima
@@ -384,12 +419,17 @@ il focus al titolo. I dialoghi hanno ID accessibili univoci. Token amministrativ
 comuni regolano raggi, feedback e ombra flottante; i controlli mantengono
 44 px e rispettano il movimento ridotto. La palette pubblica è invariata.
 
-`npm run test:groups-ui` esegue dodici flussi browser aggiuntivi, separati dagli
+`npm run test:groups-ui` esegue sedici flussi browser (17 voci TAP includendo
+il test contenitore), separati dagli
 82 test di `npm run validate` (70 precedenti più 12 sull'ordine): estrazione in entrambi i sensi anche ai bordi
 dell'area estesa, distinzione interno/fratello, invalidità e annullamento,
 tastiera/focus/RSVP, autoscroll, selezioni su 1000 invitati, nove viewport,
 touch, navigazione su 40 livelli, riordinamento prima/dopo il rilascio, cancel,
 undo, navigazione, ordine degli invitati e alternative accessibili.
+Le quattro verifiche finali aggiungono navigazione focalizzata e ritorno,
+snackbar e operazioni consecutive, autoscroll touch progressivo fino a una
+destinazione distante e assenza di salti al cambio vista durante il drag.
+Coprono in particolare 320, 390, 768 e 1280 px e il movimento ridotto.
 Una prova con 998 persone nello stesso gruppo verifica anche il confine tra
 pagine, la visibilità del risultato e l'annullamento. I cambi di pagina e
 ricerca non animano elementi provenienti da finestre di risultati diverse.
@@ -428,7 +468,7 @@ in sviluppo attraverso `/admin/`. Il plugin di sviluppo reindirizza `/admin`
 alla directory `/admin/`. Il pulsante RSVP della partecipazione conserva il suo
 comportamento introduttivo.
 
-Il pannello importa Manrope, Cormorant Garamond e i fogli `admin.css` e `guests.css`
+Il pannello importa Manrope, Cormorant Garamond e i fogli `admin.css`, `guests.css` e `groups.css`
 da `src/admin/styles/`.
 I selettori amministrativi e i relativi token hanno prefisso `admin-`.
 La partecipazione mantiene i propri fogli di stile e il proprio ingresso.
@@ -448,7 +488,7 @@ recenti sono presentate lungo una linea sottile.
 | Composizione e selezione della pagina | `src/admin/AdminApp.tsx` |
 | Percorsi e sottoscrizione a hashchange | `src/admin/routing.ts` |
 | Layout e navigazione | `src/admin/components/` |
-| Dashboard e pagine segnaposto | `src/admin/pages/` |
+| Dashboard, Invitati, Gruppi e pagine segnaposto | `src/admin/pages/` |
 | Nominativi dimostrativi | `src/admin/data/demoGuests.ts` |
 | Attività illustrative | `src/admin/data/demoDashboard.ts` |
 | Modello, validazione, operazioni e statistiche degli invitati | `src/domain/guests/` |

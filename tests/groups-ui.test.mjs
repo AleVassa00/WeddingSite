@@ -125,7 +125,7 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
         await release(page); assert.equal(await rootParent(page, "d"), "a"); await undo(page);
         await begin(page, group(page, "c").locator("> header .admin-drag-handle"));
         await page.mouse.move(2, 2); await release(page);
-        assert.match(await page.locator(".admin-drag-status").innerText(), /annullato/);
+        assert.match(await page.getByRole("region", { name: "Esito dell'operazione", exact: true }).innerText(), /annullato/);
         assert.equal(await rootParent(page, "c"), "a");
       });
     });
@@ -228,7 +228,7 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
           await group(page, id).locator("> header .admin-context-trigger").click();
           await page.getByRole("dialog").getByRole("button", { name: "Apri gruppo", exact: true }).click();
         }
-        assert.equal(await page.locator(".admin-group-context-heading h2").innerText(), "Livello 39");
+        assert.equal(await page.locator("[data-context-title]").innerText(), "Livello 39");
         await page.getByRole("button", { name: "Tutti i gruppi", exact: true }).click();
         await group(page, "a").locator("> header .admin-context-trigger").click();
         await page.getByRole("dialog").getByRole("button", { name: "Sposta", exact: true }).click();
@@ -305,7 +305,11 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
         assert.deepEqual(await list.locator(":scope > [data-order-entry]").evaluateAll(ns => ns.map(n => n.dataset.orderEntry)), ["b","a","empty"]);
         await undo(page);
         await group(page, "b").locator("> header .admin-drag-handle").focus();
-        await page.keyboard.press("Space"); await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Space");
+        // The keyboard sensor attaches its listeners after activation. Wait for
+        // the active preview before sending the first navigation key.
+        await page.locator("[data-drag-preview]").waitFor();
+        await page.keyboard.press("ArrowDown");
         await page.waitForTimeout(120);
         assert.deepEqual(await list.locator(":scope > [data-order-entry]").evaluateAll(ns => ns.map(n => n.dataset.orderEntry)), ["b","a","empty"]);
         await page.keyboard.press("Space"); await page.waitForTimeout(170);
@@ -321,7 +325,7 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
         await begin(page, group(page, "c").locator('[data-guest-id="p998"] .admin-drag-handle'));
         // The inner scroller must reach its new lower limit after the foreign
         // placeholder adds one row. The interim preview can select a neighbour.
-        await over(page, gap(page, "drop:guest-gap:a:end"), .5, 350);
+        await over(page, gap(page, "drop:guest-gap:a:end"), .5, 800);
         await release(page);
         const panel = page.locator(".admin-members-panel");
         assert.match(await panel.locator(".admin-pagination").innerText(), /2 \/ 50/);
@@ -332,6 +336,146 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
         assert.equal(await panel.locator('[data-guest-id="p998"]').count(), 0);
         assert.equal(await group(page, "c").locator('[data-guest-id="p998"]').count(), 1);
       }, { guestCount: 1000, crowded: true });
+    });
+    await t.test("navigazione focalizzata compatta, percorso, azioni e ritorno", async () => {
+      for (const width of [320,390,768,1280]) await withPage(width, async page => {
+        if (width === 320) await page.setViewportSize({ width, height: 568 });
+        await group(page, "a").locator("> header .admin-context-trigger").click();
+        await page.getByRole("dialog").getByRole("button", { name: "Apri gruppo", exact: true }).click();
+        assert.equal(await page.getByRole("heading", { name: "Famiglia A", level: 1, exact: true }).count(), 1);
+        assert.equal(await page.locator(".admin-groups-heading, .admin-groups-overview").count(), 0);
+        assert.match(await page.locator(".admin-group-summary").innerText(), /10 invitati complessivi · 5 sottogruppi/);
+        assert.equal(await page.locator(".admin-group-breadcrumb").count(), 0);
+        assert.equal(await page.getByRole("button", { name: "Aggiungi invitati", exact: true }).isVisible(), true);
+        await page.getByRole("button", { name: "+ Nuovo gruppo", exact: true }).click();
+        assert.match(await page.getByRole("dialog").innerText(), /Verrà creato in Famiglia A/);
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Aggiungi invitati", exact: true }).click();
+        assert.equal(await page.getByRole("dialog").getByLabel("Destinazione degli invitati").inputValue(), "a");
+        await page.keyboard.press("Escape");
+        await group(page, "c").locator("> header .admin-context-trigger").click();
+        await page.getByRole("dialog").getByRole("button", { name: "Apri gruppo", exact: true }).click();
+        assert.equal(await page.getByRole("button", { name: "Torna a Famiglia A", exact: true }).count(), 1);
+        await group(page, "d").locator("> header .admin-context-trigger").click();
+        await page.getByRole("dialog").getByRole("button", { name: "Apri gruppo", exact: true }).click();
+        assert.equal(await page.getByRole("heading", { name: "Ramo D", level: 1, exact: true }).count(), 1);
+        const path = page.getByRole("navigation", { name: "Percorso dei gruppi", exact: true });
+        assert.equal(await path.locator("details").getAttribute("open"), null);
+        assert.equal((await path.innerText()).includes("Ramo D"), false);
+        await page.getByRole("button", { name: "Torna a Nucleo C", exact: true }).click();
+        assert.equal(await page.getByRole("heading", { name: "Nucleo C", level: 1, exact: true }).count(), 1);
+        if (width === 390 || width === 1280) {
+          const title = page.locator("[data-context-title]");
+          const top = await title.evaluate(n => Math.round(n.getBoundingClientRect().top + window.scrollY));
+          await begin(page, group(page, "d").locator("> header .admin-drag-handle"));
+          assert.equal(await title.evaluate(n => Math.round(n.getBoundingClientRect().top + window.scrollY)), top);
+          await over(page, gap(page, "drop:up"));
+          await release(page);
+          assert.equal(await group(page, "d").count(), 0);
+          assert.match(await page.getByRole("region", { name: "Esito dell'operazione", exact: true }).innerText(), /Gruppo spostato/);
+          await undo(page);
+          assert.equal(await group(page, "d").count(), 1);
+        }
+        await page.getByRole("button", { name: "Tutti i gruppi", exact: true }).click();
+        assert.equal(await page.getByRole("heading", { name: "Gruppi", level: 1, exact: true }).count(), 1);
+        assert.equal(await page.locator(".admin-groups-overview").count(), 1);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        await group(page, "b").locator("> header .admin-context-trigger").click();
+        await page.getByRole("dialog").getByRole("button", { name: "Sposta", exact: true }).click();
+        await page.getByRole("dialog").getByRole("combobox").nth(1).selectOption("a");
+        await page.getByRole("button", { name: "Conferma spostamento" }).click();
+        const toast = page.getByRole("region", { name: "Esito dell'operazione", exact: true });
+        const bounds = await toast.boundingBox();
+        assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+        const bottomBar = await page.locator(".admin-bottom-navigation").boundingBox();
+        if (bottomBar) assert.ok(bounds.y + bounds.height < bottomBar.y);
+        if (width === 320) assert.equal(await toast.evaluate(n => getComputedStyle(n).transitionDuration), "0s");
+      }, { depth: 3, reducedMotion: width === 320 ? "reduce" : "no-preference" });
+    });
+    await t.test("snackbar fissa, ultimo undo, durata accessibile e conferme consecutive", async () => {
+      await withPage(390, async page => {
+        const list = page.locator('[data-order-kind="group"][data-order-root="true"]');
+        const order = () => list.locator(":scope > [data-order-entry]").evaluateAll(ns => ns.map(n => n.dataset.orderEntry));
+        const geometry = () => page.locator(".admin-groups-heading,.admin-groups-overview,.admin-group-context-heading").evaluateAll(ns => ns.map(n => Math.round(n.getBoundingClientRect().top + window.scrollY)));
+        const before = await geometry();
+        await begin(page, group(page, "b").locator("> header .admin-drag-handle"));
+        await over(page, gap(page, "drop:gap:root:before:a")); await release(page);
+        const snackbar = page.getByRole("region", { name: "Esito dell'operazione", exact: true });
+        assert.match(await snackbar.innerText(), /Ordine aggiornato/);
+        assert.deepEqual(await geometry(), before);
+        assert.equal(await page.locator(".admin-group-feedback-row").count(), 0);
+        assert.equal(await snackbar.evaluate(n => n.contains(document.activeElement)), false);
+        const box = await snackbar.boundingBox(); const bar = await page.locator(".admin-bottom-navigation").boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= 390 && box.y + box.height < bar.y);
+        await page.waitForTimeout(5400);
+        assert.equal(await page.getByRole("button", { name: "Annulla spostamento", exact: true }).isVisible(), true);
+        await begin(page, group(page, "empty").locator("> header .admin-drag-handle"));
+        assert.equal(await page.locator(".admin-group-snackbar").getAttribute("aria-hidden"), "true");
+        assert.equal(await page.getByRole("button", { name: "Annulla spostamento", exact: true }).count(), 0);
+        await over(page, gap(page, "drop:gap:root:before:a")); await release(page);
+        assert.deepEqual(await order(), ["b","empty","a"]);
+        assert.equal(await page.getByRole("button", { name: "Annulla spostamento", exact: true }).count(), 1);
+        await undo(page);
+        assert.deepEqual(await order(), ["b","a","empty"]);
+        assert.match(await snackbar.innerText(), /Spostamento annullato/);
+        const focus = await page.evaluate(() => document.activeElement.tagName);
+        await page.waitForTimeout(5400);
+        assert.equal(await page.locator(".admin-group-snackbar").getAttribute("aria-hidden"), "true");
+        assert.equal(await page.evaluate(() => document.activeElement.tagName), focus);
+      });
+    });
+    await t.test("autoscroll touch vicino ai bordi, progressivo e arrestabile", async () => {
+      await withPage(390, async (page, context) => {
+        const handle = page.locator('.admin-members-panel [data-guest-id="p20"] .admin-drag-handle');
+        await handle.evaluate(n => n.scrollIntoView({ block: "center", behavior: "instant" }));
+        await handle.click({ trial: true }); const r = await handle.boundingBox();
+        const client = await context.newCDPSession(page);
+        await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r.x + 22, y: r.y + 22 }] });
+        await page.waitForTimeout(330); await page.locator("[data-drag-preview]").waitFor();
+        const initialPreview = await page.locator("[data-drag-preview]").boundingBox();
+        await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: r.x + 42, y: r.y + 52 }] });
+        await page.waitForTimeout(35);
+        const followingPreview = await page.locator("[data-drag-preview]").boundingBox();
+        assert.ok(Math.abs(followingPreview.x - initialPreview.x - 20) <= 2);
+        assert.ok(Math.abs(followingPreview.y - initialPreview.y - 30) <= 2);
+        const samples = [];
+        for (const distance of [130,90,60,12,422]) {
+          await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 180, y: 844 - distance }] });
+          await page.waitForTimeout(45);
+          const start = await page.evaluate(() => window.scrollY); await page.waitForTimeout(300);
+          samples.push((await page.evaluate(() => window.scrollY)) - start);
+        }
+        assert.ok(Math.abs(samples[0]) <= 2 && Math.abs(samples[1]) <= 2);
+        assert.ok(samples[2] > 0 && samples[3] > samples[2] && samples[3] < 130);
+        assert.ok(Math.abs(samples[4]) <= 2);
+        await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 180, y: 12 }] });
+        await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 8000 });
+        const destination = await group(page, "a").locator("> header").boundingBox();
+        await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: destination.x + destination.width / 2, y: destination.y + destination.height / 2 }] });
+        await page.waitForTimeout(100);
+        assert.equal(await gap(page, "drop:group:a").getAttribute("data-over"), "true");
+        await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await page.waitForTimeout(150);
+        await group(page, "a").locator("> header .admin-folder-toggle").click();
+        assert.equal(await group(page, "a").locator('[data-guest-id="p20"]').count(), 1);
+        assert.match(await group(page, "a").locator('[data-guest-id="p20"]').innerText(), /Assente/);
+      }, { hasTouch: true, isMobile: true });
+    });
+    await t.test("cambio vista durante il drag: nessun salto al rilascio o alla cancellazione", async () => {
+      await withPage(390, async page => {
+        for (const id of ["a","c","d"]) await group(page, id).locator("> header .admin-folder-toggle").click();
+        await begin(page, group(page, "b").locator("> header .admin-drag-handle"));
+        const explorer = gap(page, "drop:explore:d");
+        await explorer.evaluate(n => n.scrollIntoView({ block: "center", behavior: "instant" }));
+        const rect = await explorer.boundingBox();
+        await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2, { steps: 10 });
+        await page.waitForFunction(() => document.querySelector("[data-context-title]")?.textContent === "Ramo D");
+        await page.waitForTimeout(100);
+        const top = await page.evaluate(() => window.scrollY);
+        await page.keyboard.press("Escape"); await page.waitForTimeout(140);
+        assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - top) <= 2);
+        await page.getByRole("button", { name: "Tutti i gruppi", exact: true }).click();
+        assert.deepEqual(await page.locator('[data-order-kind="group"][data-order-root="true"] > [data-order-entry]').evaluateAll(ns => ns.map(n => n.dataset.orderEntry)), ["a","b","empty"]);
+      }, { depth: 3 });
     });
   } finally { await browser.close(); await server.close(); }
 });

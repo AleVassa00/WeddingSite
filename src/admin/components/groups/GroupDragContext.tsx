@@ -12,7 +12,7 @@ import type { DropIntent, DropTarget } from "./dropTargets.ts";
 
 interface DragItem { readonly item: OrganizationItem; readonly label: string; readonly height: number }
 interface Projection { readonly item: DragItem; readonly target: DropTarget }
-const DragState = createContext<{ active: DragItem | null; allowed: ReadonlySet<string | null>; from: string | null; projection: Projection | null }>({ active: null, allowed: new Set(), from: null, projection: null });
+const DragState = createContext<{ active: DragItem | null; allowed: ReadonlySet<string | null>; from: string | null; projection: Projection | null; notice: string }>({ active: null, allowed: new Set(), from: null, projection: null, notice: "" });
 export const useGroupDragState = () => useContext(DragState);
 
 const keepPreviewVisible: Modifier = ({ transform, overlayNodeRect, windowRect }) => {
@@ -62,14 +62,19 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
       const { x, y } = args.pointerCoordinates;
       const scroll = `${window.scrollY}:${Array.from(document.querySelectorAll(".admin-members-list")).map(node => node.scrollTop).join(",")}`;
       const last = lastHit.current;
-      // Reprojection can change the DOM below a stationary finger. Keep its
-      // intent until the finger or a scroll container actually moves.
-      if (last && last.x === x && last.y === y && last.scroll === scroll && args.droppableContainers.some(c => c.id === last.id)) return [{ id: last.id }];
+      // Only a sortable reservation pins its intent during reprojection.
+      // Inside/explore targets must still discover controls revealed below
+      // a stationary pointer by expansion or a focused-view change.
+      const previous = last && args.droppableContainers.find(container => container.id === last.id);
+      if (last && last.x === x && last.y === y && last.scroll === scroll && previous?.data.current?.intent === "beside") return [{ id: last.id }];
       const element = document.elementFromPoint(args.pointerCoordinates.x, args.pointerCoordinates.y);
       if (element?.closest(".admin-action-sheet")) return [];
       const path: string[] = [];
       const entry = element?.closest<HTMLElement>("[data-order-entry]");
-      const onRow = entry && !element?.closest(".admin-drop-gap, [data-order-placeholder]");
+      const explicit = element?.closest<HTMLElement>("[data-drop-id]");
+      // Explore controls and insertion targets inside a row retain their own
+      // intent; only the row's plain surface uses the logical row geometry.
+      const onRow = entry && !(explicit && entry.contains(explicit) && explicit.dataset.dropId !== `drop:group:${entry.dataset.orderEntry}`);
       if (onRow && entry.parentElement?.dataset.orderKind === "group") {
         path.push(`drop:group:${entry.dataset.orderEntry}`);
       } else if (onRow && entry.parentElement?.dataset.orderKind === "guest" && entry.parentElement.dataset.orderRoot !== "true") {
@@ -87,7 +92,7 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
   const from = active ? itemContainer(index, guests, active.item) : null;
   // Hover feedback must not invalidate consumers that only need the active item.
   const projection = useMemo(() => active && hovered?.valid && hovered.intent === "beside" && hovered.beforeId !== active.item.id ? { item: active, target: hovered } : null, [active, hovered]);
-  const dragState = useMemo(() => ({ active, allowed, from, projection }), [active, allowed, from, projection]);
+  const dragState = useMemo(() => ({ active, allowed, from, projection, notice }), [active, allowed, from, projection, notice]);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 280, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter, scrollBehavior: "auto" }));
@@ -110,7 +115,7 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
 
   return <DragState.Provider value={dragState}>
     <DndContext sensors={sensors} collisionDetection={collisions} measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-      autoScroll={{ threshold: { x: 0.1, y: 0.14 }, acceleration: 6, interval: 10, order: TraversalOrder.ReversedTreeOrder, layoutShiftCompensation: false }}
+      autoScroll={{ threshold: { x: 0.08, y: 0.09 }, acceleration: 5, interval: 16, order: TraversalOrder.ReversedTreeOrder, layoutShiftCompensation: false }}
       accessibility={{
         screenReaderInstructions: { draggable: "Per spostare premi Spazio o Invio sulla maniglia, usa le frecce per scegliere una destinazione e conferma con Spazio o Invio. Escape annulla. Puoi anche usare il menu Azioni." },
         announcements: {
@@ -149,7 +154,7 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
               }
             }
             if (event.activatorEvent instanceof KeyboardEvent) {
-              (handle ?? surfaceRef.current?.querySelector<HTMLElement>(".admin-group-context-heading h2"))?.focus({ preventScroll: true });
+              (handle ?? surfaceRef.current?.querySelector<HTMLElement>("[data-context-title]"))?.focus({ preventScroll: true });
             }
           });
           setNotice("");
@@ -158,7 +163,7 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
       }}>
       <div ref={surfaceRef} className={active ? "admin-group-dragging" : undefined} style={active ? { minHeight: minimumHeight } : undefined}>
         {children}
-        <p className="admin-drag-status" role="status">{active ? (hovered ? (hovered.valid ? dropInstruction(hovered) : "Qui non puoi spostare questo elemento") : "Scegli un gruppo oppure una zona di rilascio") : notice}</p>
+        <p className="admin-drag-status" role="status" hidden={!active}>{active ? (hovered ? (hovered.valid ? dropInstruction(hovered) : "Qui non puoi spostare questo elemento") : "Scegli un gruppo oppure una zona di rilascio") : ""}</p>
       </div>
       <DragOverlay dropAnimation={null} transition="none" adjustScale={false} modifiers={[keepPreviewVisible]} style={{ pointerEvents: "none" }} zIndex={1000}>
         {active && <div className="admin-drag-preview" data-drag-preview><GroupIcon kind={active.item.kind === "group" ? "folder" : "person"} /><span>{active.label}<small>In spostamento</small></span></div>}
@@ -185,9 +190,9 @@ export function GroupDragExplorer({ id, label, count, onOpen }: { readonly id: s
   </button>;
 }
 
-export function GroupDropNavigation({ destination, label, onNavigate, id, focusDestination }: { readonly destination: string | null; readonly label: string; readonly onNavigate: () => void; readonly id: string; readonly focusDestination?: string | null }) {
+export function GroupDropNavigation({ destination, label, onNavigate, id, focusDestination, targetLabel }: { readonly destination: string | null; readonly label: string; readonly onNavigate: () => void; readonly id: string; readonly focusDestination?: string | null; readonly targetLabel?: string }) {
   const { active } = useGroupDragState();
-  const { setNodeRef: setDropRef, state: dropState, isOver } = useGroupDropTarget(destination, label, 1000, id, undefined, "outside", focusDestination);
+  const { setNodeRef: setDropRef, state: dropState, isOver } = useGroupDropTarget(destination, targetLabel ?? label, 1000, id, undefined, "outside", focusDestination);
   return <button type="button" className="admin-drop-navigation" ref={setDropRef} data-drop-state={dropState} data-over={isOver} data-drop-id={id} onClick={() => { if (!active) onNavigate(); }}>
     <span aria-hidden="true">↶</span><span>{label}</span>
   </button>;
