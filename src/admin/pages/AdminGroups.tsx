@@ -23,7 +23,7 @@ type Modal = (
   | { readonly mode: "move"; readonly item: OrganizationItem }
 ) & { readonly initialOutcome: GroupOutcome | null };
 
-export function AdminGroups({ controller }: { readonly controller: GroupsController }) {
+export function AdminGroups({ controller, onCreateInvitation }: { readonly controller: GroupsController; readonly onCreateInvitation: (groupId: string) => void }) {
   const { groups, guests, outcome } = controller;
   const index = useMemo(() => indexOrganization(groups, guests, controller.order), [groups, guests, controller.order]);
   const [context, setContext] = useState<string | null>(null);
@@ -81,6 +81,7 @@ export function AdminGroups({ controller }: { readonly controller: GroupsControl
     rename: group => form(group, group.parentGroupId),
     create: id => form(null, id),
     addGuests: id => assign(id),
+    createInvitation: onCreateInvitation,
     move: item => setModal({ mode: "move", item, initialOutcome: outcome }),
     removeGuest: guest => assign(null, [guest.id]),
     delete: group => setModal({ mode: "delete", group, initialOutcome: outcome }),

@@ -4,7 +4,9 @@ Questo documento è il riferimento dei requisiti funzionali approvati e delle
 decisioni ancora aperte. Le sezioni funzionali, eccetto «Decisioni aperte»,
 descrivono requisiti approvati: non implicano che siano già tutti implementati.
 Invitati, gruppi e ordinamento sono implementati nel frontend dimostrativo fino
-alla fase 1.4.3; inviti personalizzati e compilazione RSVP restano da realizzare.
+alla fase 1.4.3; la 1.5.3 aggiunge generazione multipla, esclusività degli
+inviti attivi e trasferimenti confermati sulla base della 1.5.1–1.5.2.
+Collegamenti e compilazione RSVP restano da realizzare.
 Stato, roadmap e verifiche residue sono in
 [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md); i dettagli tecnici in
 [ARCHITECTURE.md](../ARCHITECTURE.md).
@@ -60,6 +62,34 @@ Stato, roadmap e verifiche residue sono in
 
 ## Inviti e collegamenti
 
+- La composizione permette singoli, gruppi, sottogruppi e combinazioni libere;
+  selezionare un gruppo comprende tutti i membri dei discendenti.
+- Si possono escludere singole persone; le esclusioni prevalgono sulle inclusioni.
+- Ogni invito attivo ha un ID stabile e almeno un destinatario esistente, senza duplicati.
+  La tipologia individuale/collettiva deriva dal numero di destinatari.
+- I destinatari sono un insieme esplicito di ID degli invitati, risolto alla creazione:
+  modifiche, spostamenti, riordini, cancellazioni dei gruppi o cambi di appartenenza
+  non lo aggiornano automaticamente. I gruppi sono soltanto uno strumento di selezione.
+- Composizione, autorizzazione RSVP e stato RSVP individuale sono distinti.
+  Il modello rappresenta le associazioni tramite ID, mantenendo separate quelle
+  storiche/inattive dalla composizione attiva. Ogni persona può appartenere al
+  massimo a un invito attivo: è un'invariante, senza un campo invito nell'invitato.
+- La pagina Inviti consente ricerca, consultazione dei destinatari e creazione
+  con selezione, riepilogo e conferma. Il titolo è facoltativo.
+- Crea invito nel menu dei gruppi apre lo stesso flusso con tutti i membri
+  preselezionati, senza creare dati prima della conferma.
+- Con una persona si crea un invito individuale. Con più persone il riepilogo
+  permette N inviti individuali (modalità predefinita) oppure un invito collettivo.
+  Per la generazione multipla i titoli sono automaticamente i nominativi.
+  Il numero di inviti da creare è mostrato prima della conferma.
+- Le associazioni attive esistenti sono mostrate con l'invito di appartenenza.
+  Gli sposi possono escludere o trasferire esplicitamente le persone, anche
+  risolvendo più associazioni insieme. Nessun trasferimento senza conferma.
+- Creazione e trasferimenti sono un'unica operazione atomica, con rivalidazione
+  di selezione, ID e inviti di provenienza alla conferma; nessuna creazione parziale.
+- Un invito che perde tutti i destinatari diventa inattivo conservando ID e titolo.
+  I trasferimenti non modificano identità o risposte RSVP individuali, né i gruppi.
+  Queste regole definitive della 1.5.3 sostituiscono il blocco provvisorio della 1.5.2.
 - Gli sposi possono generare collegamenti privati per singole persone o gruppi.
 - Organizzazione dei gruppi e autorizzazioni degli inviti restano concettualmente separate.
 - Spostamenti e modifiche organizzative non cambiano automaticamente le autorizzazioni
@@ -118,12 +148,14 @@ Comprenderà statistiche, riepiloghi e strumenti per anomalie e duplicati.
 ## Decisioni aperte
 
 Questi punti richiedono una decisione nelle fasi successive e non costituiscono
-soluzioni già approvate. In particolare, la separazione tra organizzazione e
-autorizzazioni è approvata; le regole operative delle sovrapposizioni restano aperte.
+soluzioni già approvate. Separazione tra organizzazione e autorizzazioni,
+esclusività degli inviti attivi e trasferimenti confermati sono ora approvate.
 
 - Modalità di modifica delle risposte già inviate.
 - Recupero dell’autorizzazione alla modifica.
-- Sovrapposizione dei collegamenti.
+- Cancellazione degli invitati associati a inviti esistenti: operazioni consentite,
+  conferme e trattamento dei destinatari, in particolare dell'ultimo destinatario.
+  Nessuna cancellazione a cascata o modifica implicita è approvata.
 - Visualizzazione dell’esito completo delle risposte degli altri componenti.
 - Limiti gestionali e tecnici per gli accompagnatori.
 - Ciclo di vita, revoca e rigenerazione dei collegamenti.
@@ -133,7 +165,7 @@ autorizzazioni è approvata; le regole operative delle sovrapposizioni restano a
 - Politiche di conservazione dei dati.
 - Conferma definitiva della scadenza RSVP, attualmente proposta per il 31 luglio 2027.
 
-## Stato implementativo al termine della fase 1.4.3
+## Stato implementativo al termine della fase 1.5.3
 
 La sezione RSVP pubblica conserva il pulsante disabilitato: non esiste ancora
 un modulo di compilazione. Il pannello, disponibile soltanto in sviluppo,
@@ -141,9 +173,19 @@ implementa CRUD degli invitati, gruppi gerarchici, assegnazioni, ordine manuale
 e annullamento dell'ultimo spostamento. La Dashboard deriva i contatori dalla
 lista condivisa; le attività recenti sono ancora illustrative.
 
-Inviti, Risposte RSVP, Notifiche e Impostazioni sono pagine segnaposto.
+Inviti implementa elenco, ricerca, consultazione dei destinatari e creazione
+guidata con selezioni miste, gruppi esplorabili, esclusioni, riepilogo e titolo
+facoltativo per l'invito singolo/collettivo, oppure nominativi automatici nella
+generazione multipla. I destinatari restano espliciti e indipendenti dai gruppi;
+esclusività attiva, trasferimenti confermati e creazione atomica sono implementati,
+con inattivazione automatica dei soli inviti svuotati. Il ciclo di vita completo
+non è implementato.
+Risposte RSVP, Notifiche e Impostazioni sono pagine segnaposto.
+La demo inizializza gli inviti vuoti. In attesa della politica di cancellazione, Application sospende
+esplicitamente la rimozione di un invitato associato, preservando tutti i dati:
+è una protezione tecnica provvisoria, non una decisione funzionale definitiva.
 Non sono implementati collegamenti personalizzati, token, accompagnatori,
 notifiche effettive, backend, API, database o autenticazione. I dati sono
-dimostrativi, restano in memoria e si ripristinano al refresh. La prossima fase
-è la 1.5 — Gestione degli inviti personalizzati; il suo dettaglio operativo va
-definito senza trasformare le decisioni aperte in requisiti impliciti.
+dimostrativi, restano in memoria e si ripristinano al refresh. La sottofase 1.5.4
+non è iniziata; richiede una consegna esplicita, senza trasformare le decisioni
+aperte in requisiti impliciti.

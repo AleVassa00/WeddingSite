@@ -20,4 +20,6 @@ export const organizationDependencies: OrganizationDependencies = {
   createGuestId,
   createInitialGroups: createDemoGroups,
   createGroupId: () => `group-${createGuestId()}`,
+  createInitialInvitations: () => [],
+  createInvitationId: () => `invitation-${createGuestId()}`,
 };

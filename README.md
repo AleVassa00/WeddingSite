@@ -5,8 +5,8 @@ RSVP introduttivo, regali e saluti, con un pannello amministrativo dimostrativo
 disponibile soltanto in sviluppo.
 
 Per riprendere il lavoro in una nuova conversazione, partire da
-[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): la fase 1.4.3 è conclusa
-a livello implementativo; la prossima è la 1.5, Gestione degli inviti personalizzati.
+[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): la fase 1.5.3 aggiunge
+generazione multipla e trasferimenti confermati tra inviti attivi.
 
 ## Installazione e avvio
 
@@ -39,7 +39,8 @@ npm run preview
 ```
 
 `validate` esegue typecheck, lint, test di IBAN, countdown, dominio degli invitati,
-reducer Application, gerarchie dei gruppi e confini architetturali, e build.
+reducer Application, gerarchie dei gruppi, composizione degli inviti e confini
+architetturali, e build.
 `preview` serve localmente il risultato della build. Per la pubblicazione
 statica è sufficiente servire il contenuto di `dist/`.
 
@@ -48,6 +49,8 @@ La suite browser amministrativa si esegue separatamente con
 le variabili opzionali `WEDDING_PLAYWRIGHT_MODULE` e `WEDDING_BROWSER_PATH`
 sono descritte in [ARCHITECTURE.md](ARCHITECTURE.md#consolidamento-ux-e-collaudo--fase-143).
 Non fa parte di `validate` e non scarica browser automaticamente.
+`npm run test:invitations-ui` esegue soltanto i flussi Inviti su desktop e
+smartphone emulato, usando le stesse variabili e senza produrre artefatti visivi.
 
 ## Configurazione
 
@@ -97,9 +100,19 @@ L'ordine manuale riguarda gruppi e persone nei gruppi; Invitati e persone senza
 gruppo restano alfabetici. La vista focalizzata offre ritorno compatto, conteggi
 e azioni contestuali. Le conferme degli spostamenti usano una snackbar flottante,
 con Annulla disponibile finché l'operazione rimane reversibile.
-Le appartenenze organizzative
-non generano collegamenti e non modificano le risposte RSVP. Le altre pagine di gestione
-sono segnaposto. Le notifiche sono raggiungibili dalla campanella nell’header.
+Inviti permette di cercare e consultare gli inviti e crearne di nuovi selezionando
+persone, gruppi e sottogruppi, con esclusioni e riepilogo prima della conferma.
+Con più destinatari il riepilogo propone un invito individuale per persona,
+con il nominativo come titolo, oppure un solo invito collettivo. Il numero di
+inviti è visibile prima della conferma. Il menu dei gruppi apre lo stesso flusso
+con il gruppo preselezionato. Ogni invitato può appartenere a un solo invito
+attivo: le associazioni esistenti si risolvono con esclusione o trasferimento,
+anche in blocco, con conferma esplicita. Creazione e trasferimenti sono atomici;
+gli inviti svuotati diventano inattivi conservando identità e titolo.
+Non sono generati collegamenti o autorizzazioni RSVP.
+Le appartenenze organizzative non modificano gli inviti creati o le risposte RSVP.
+Risposte RSVP, Notifiche e Impostazioni restano segnaposto. Le notifiche sono
+raggiungibili dalla campanella nell’header.
 L’anteprima è esclusa dalla build predefinita e risponde con 404
 in `npm run preview`. Per l’hosting statico pubblica soltanto `dist/` e consulta
 le indicazioni sul fallback in [ARCHITECTURE.md](ARCHITECTURE.md#build-e-hosting).

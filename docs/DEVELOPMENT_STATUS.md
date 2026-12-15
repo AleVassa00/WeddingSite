@@ -1,8 +1,9 @@
 # Continuità dello sviluppo — WeddingSite
 
-Aggiornato il 14 dicembre 2026. **La fase 1.4.3 è conclusa a livello
-implementativo**, come confermato dal committente. Restano i collaudi reali
-indicati sotto. **Prossima fase: 1.5 — Gestione degli inviti personalizzati.**
+Aggiornato il 15 dicembre 2026. **La fase 1.5.3 aggiunge generazione multipla,
+esclusività attiva e trasferimenti confermati atomici.** La fase 1.4.3 rimane conclusa
+a livello implementativo; restano i suoi collaudi reali indicati sotto.
+**La 1.5.4 non è iniziata e attende istruzioni esplicite.**
 
 ## Riferimenti e punto di ripresa
 
@@ -13,9 +14,9 @@ indicati sotto. **Prossima fase: 1.5 — Gestione degli inviti personalizzati.**
   non ne ridefinisce le regole.
 
 Workspace: `C:\Users\aless\Documents\Sito`. Branch corrente:
-`codex/phase-2-rsvp-frontend`. Le modifiche implementative della 1.4.3 sono
-presenti localmente e non committate: preservarle, senza sostituire i file con
-versioni remote. Non assumere che il branch remoto contenga lo stesso stato.
+`codex/phase-2-rsvp-frontend`. Preservare lo stato locale e le modifiche non
+committate, senza sostituire i file con versioni remote. Non assumere che il
+branch remoto contenga lo stesso stato. Questa sottofase non effettua commit o push.
 
 ## Fasi completate e stato attuale
 
@@ -27,10 +28,15 @@ versioni remote. Non assumere che il branch remoto contenga lo stesso stato.
 | 1.3–1.3.1 | Gestione frontend degli invitati e consolidamento dell'architettura |
 | 1.4–1.4.2 | Gruppi/sottogruppi gerarchici, box esplorabili, Drag & Drop e alternative da menu/tastiera |
 | 1.4.3, incluse rifiniture finali | Ordine manuale, consolidamento interazioni, navigazione focalizzata compatta, snackbar con undo e autoscroll corretto |
+| 1.5.1 | Inviti con destinatari espliciti, selezione mista ed esclusioni, rilevamento sovrapposizioni e integrazione nel reducer condiviso; nessuna UI o collegamento |
+| 1.5.2 | Pagina Inviti, selezione guidata e riepilogo, titolo facoltativo, creazione dal menu Gruppi e sospensione provvisoria delle sovrapposizioni |
+| 1.5.3 | Generazione multipla predefinita o collettiva, esclusività attiva, trasferimenti singoli/in blocco confermati e atomici, inattivazione degli inviti svuotati |
 
 L'amministrazione è una **demo solo in sviluppo**, esclusa dalla build pubblica.
 Invitati e gruppi condividono lo stato in memoria; il refresh ripristina le
-fixture. Inviti, Risposte RSVP, Notifiche e Impostazioni sono ancora segnaposto.
+fixture. Risposte RSVP, Notifiche e Impostazioni sono ancora segnaposto.
+Anche gli inviti vivono nello stesso stato: la factory iniziale restituisce una
+lista vuota; la pagina Inviti permette di crearli e consultarli.
 Non esistono backend, persistenza, autenticazione o autorizzazioni reali.
 
 Frase degli sposi, intestatario e IBAN restano da ricevere; testi regali e saluto
@@ -48,6 +54,16 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
 - Organizzazione dei gruppi separata dalle autorizzazioni degli inviti:
   modificare la gerarchia non deve cambiare automaticamente i permessi di
   collegamenti già distribuiti. Le regole complete sono nei requisiti.
+- Gli inviti conservano ID stabile, titolo, destinatari espliciti e stato minimo
+  attivo/inattivo, senza dipendenze
+  dinamiche dai gruppi. Selezione mista, discendenti ed esclusioni compongono
+  il risultato alla creazione. Ogni persona può appartenere al massimo a un
+  invito attivo: regola definitiva della 1.5.3, che sostituisce il blocco provvisorio.
+  Le associazioni restano modellate tramite ID; storico/inattivi non impongono
+  esclusività strutturali. Gli inviti svuotati da un trasferimento diventano inattivi.
+- Con più selezionati il riepilogo propone N inviti individuali con titoli dai
+  nominativi oppure un collettivo. Creazione e trasferimenti esplicitamente
+  confermati sono atomici e rivalidati; nessuna modifica a RSVP o gruppi.
 - Undo singolo secondo il controller esistente; snackbar temporanea distinta
   dalle future notifiche amministrative. Nessuna persistenza implicita.
 - Design pubblico, animazione e audio approvati; token/font esistenti e
@@ -59,10 +75,13 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
 
 ## Roadmap e decisioni da discutere
 
-1. **Prossima fase confermata: 1.5 — Gestione degli inviti personalizzati.**
-   Ripartire dai requisiti approvati della sezione «Inviti e collegamenti».
-   Non è ancora implementata. Ambito operativo, modello concreto, UI, routing
-   e modalità di prova richiedono la consegna della fase; non sono definiti qui.
+1. **Fase 1.5 in corso; 1.5.3 implementata.** Dominio e Application gestiscono
+   inizializzazione validata, selezione/preview, creazione multipla e trasferimenti atomici.
+   `useOrganization` espone `InvitationsController`; Composition fornisce factory
+   vuota e generatore ID. Un unico flusso UI parte da Inviti o dal menu Gruppi.
+   La gestione completa del ciclo di vita sarà affrontata successivamente;
+   la 1.5.4 attende una consegna esplicita.
+   Non sono anticipati collegamenti, condivisione, revoca o compilazione RSVP.
 2. **Ambiti successivi già previsti dai requisiti:** compilazione e gestione
    RSVP, accompagnatori, notifiche e impostazioni. Numerazione, ordine e
    perimetro delle relative fasi non sono ancora fissati.
@@ -71,14 +90,20 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
 
 Per le decisioni funzionali aperte usare esclusivamente l'elenco in
 [RSVP_REQUIREMENTS — Decisioni aperte](RSVP_REQUIREMENTS.md#decisioni-aperte):
-comprende sovrapposizione/ciclo di vita dei collegamenti, modifica delle risposte,
+comprende ciclo di vita dei collegamenti, cancellazione degli
+invitati destinatari, modifica delle risposte,
 accompagnatori, anomalie, sicurezza e conservazione dei dati. Non assumere
 soluzioni né introdurre nuovi vincoli per completare la 1.5.
 
+La cancellazione confermata di un invitato associato è provvisoriamente sospesa
+da Application con `GuestsController.deletionBlock` e gli ID degli inviti
+coinvolti. Nessun dato viene modificato. La politica definitiva e le conferme
+necessarie, incluso il caso dell'ultimo destinatario, restano aperte. Il blocco
+è ora mostrato anche nel dialogo di cancellazione dell'invitato.
+
 ## Verifiche svolte e residue
 
-Ultimo collaudo della fase implementativa, **precedente a questo aggiornamento
-documentale**:
+Collaudo storico della fase 1.4.3, non ripetuto in questa sottofase:
 
 - `npm run validate`: typecheck, lint, 82 test e build superati.
 - `npm run test:groups-ui`: 16 scenari superati (17 voci TAP con il contenitore),
@@ -92,8 +117,27 @@ trascinamento. L'emulazione non certifica l'accessibilità né sostituisce quest
 collaudi. Non risultano altre criticità implementative aperte dall'ultimo
 collaudo; le limitazioni della demo sono intenzionali.
 
-In questa consegna sono stati soltanto letti codice/documenti e aggiornati i
-documenti: nessun test rieseguito e nessun nuovo artefatto visivo generato.
+Verifica della 1.5.1: `npm run validate` superato (typecheck, lint, 106 test
+e build), inclusi 24 nuovi test di Domain, Application e confini architetturali.
+La fixture della suite browser è solo adeguata alle nuove dipendenze; browser
+e prove prestazionali della 1.4.3 non sono stati ripetuti. Nessun artefatto
+visivo o report esterno generato.
+
+Verifiche della 1.5.2: `npm run validate` superato (typecheck, lint, 112 test
+e build), con sei nuovi test mirati su selezione, preview, titolo e sospensione
+delle sovrapposizioni. `npm run test:invitations-ui` superato: sette scenari
+(otto voci TAP con il contenitore) su Chromium installato, a 1280 e 390 px con
+touch emulato. Incluse selezioni miste, sottogruppi, ricerca, paginazione,
+riepilogo, sovrapposizioni e creazione dal menu Gruppi; verificati anche focus,
+assenza di overflow, cancellazione sospesa e reset. Nessuna matrice Gruppi o
+prova prestazionale ripetuta; nessuno screenshot, registrazione o report esterno.
+
+Verifiche della 1.5.3: `npm run validate` superato con 126 test (14 nuovi),
+typecheck, lint e build. Suite Inviti: dodici scenari mirati superati (13 voci TAP
+con il contenitore) a 1280 e 390 px, anche touch emulato: generazione predefinita
+multipla, alternativa collettiva, trasferimenti confermati singoli/in blocco,
+inattivazione, titoli omonimi, RSVP e cancellazione protetta. Le prove precedenti
+estranee alla modifica non sono state ripetute. Nessun artefatto visivo o report esterno.
 
 ## Convenzioni operative
 

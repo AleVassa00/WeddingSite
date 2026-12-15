@@ -25,7 +25,7 @@ function fixture(count = 120, depth = 0, crowded = false) {
   }));
   return `import {weddingConfig} from "/src/config/wedding.config.ts";
 export const adminIdentity={couple:weddingConfig.couple,date:weddingConfig.date};
-export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(tree)},createInitialGuests:()=>${JSON.stringify(guests)},createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID()};`;
+export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(tree)},createInitialGuests:()=>${JSON.stringify(guests)},createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),createInitialInvitations:()=>[],createInvitationId:()=>crypto.randomUUID()};`;
 }
 const group = (page, id) => page.locator(`[data-group-id="${id}"]`).first();
 const gap = (page, id) => page.locator(`[data-drop-id="${id}"]`).first();

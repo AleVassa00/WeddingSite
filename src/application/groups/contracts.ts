@@ -1,12 +1,14 @@
 import type { Guest } from "../../domain/guests/types.ts";
 import type { Group, GroupDraft, GroupErrorCode, OrganizationItem, OrganizationOrder } from "../../domain/groups/types.ts";
-import type { GuestsDependencies, GuestsState } from "../guests/contracts.ts";
+import type { GuestDeletionBlock, GuestsDependencies, GuestsState } from "../guests/contracts.ts";
+import type { InvitationsDependencies, InvitationsState } from "../invitations/contracts.ts";
 
 export type GroupOutcome =
   | { readonly kind: "saved" | "removed" | "assigned" | "moved" | "undone"; readonly message: string }
   | { readonly kind: "error"; readonly code: GroupErrorCode; readonly message: string };
 
-export interface OrganizationState extends GuestsState {
+export interface OrganizationState extends GuestsState, InvitationsState {
+  readonly guestDeletionBlock: GuestDeletionBlock | null;
   readonly groups: readonly Group[];
   readonly groupOutcome: GroupOutcome | null;
   readonly order: OrganizationOrder;
@@ -27,7 +29,7 @@ export interface GroupsController {
   readonly lastMove: OrganizationState["lastMove"];
 }
 
-export interface OrganizationDependencies extends GuestsDependencies {
+export interface OrganizationDependencies extends GuestsDependencies, InvitationsDependencies {
   readonly createInitialGroups: () => readonly Group[];
   readonly createGroupId: () => string;
 }

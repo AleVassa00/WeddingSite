@@ -14,6 +14,7 @@ export interface GroupBoxActions {
   readonly rename: (group: Group) => void;
   readonly create: (parentId: string) => void;
   readonly addGuests: (id: string) => void;
+  readonly createInvitation: (id: string) => void;
   readonly move: (item: OrganizationItem) => void;
   readonly removeGuest: (guest: Guest) => void;
   readonly delete: (group: Group) => void;
@@ -51,6 +52,7 @@ export function GroupBox({ group, index, expanded, onToggle, actions, depth = 0 
         { label: "Rinomina", icon: "edit", run: () => actions.rename(group) },
         { label: "Crea gruppo al suo interno", icon: "folder-plus", run: () => actions.create(group.id) },
         { label: "Aggiungi invitati", icon: "person-plus", run: () => actions.addGuests(group.id) },
+        { label: "Crea invito", icon: "invitation", run: () => actions.createInvitation(group.id) },
         { label: "Sposta", icon: "move", run: () => actions.move(item) },
         { label: "Elimina", icon: "trash", danger: true, run: () => actions.delete(group) },
       ]} />

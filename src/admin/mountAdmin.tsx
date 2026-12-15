@@ -6,6 +6,7 @@ import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 import "./styles/admin.css";
 import "./styles/guests.css";
 import "./styles/groups.css";
+import "./styles/invitations.css";
 import { AdminApp } from "./AdminApp";
 import { adminIdentity, organizationDependencies } from "../composition/admin";
 

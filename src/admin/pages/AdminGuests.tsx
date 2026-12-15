@@ -97,7 +97,7 @@ export function AdminGuests({ controller, groups }: AdminGuestsProps) {
         </div>
       )}
       {activeModal?.mode === "delete" && (
-        <GuestDeleteDialog guest={activeModal.guest} outcome={currentOutcome} onDelete={deleteGuest} onDismiss={() => setModal(null)} />
+        <GuestDeleteDialog guest={activeModal.guest} outcome={currentOutcome} deletionBlock={controller.deletionBlock?.guestId === activeModal.guest.id ? controller.deletionBlock : null} onDelete={deleteGuest} onDismiss={() => setModal(null)} />
       )}
       {activeModal && activeModal.mode !== "delete" && (
         <GuestFormDialog guest={activeModal.guest} outcome={currentOutcome} onSave={saveGuest} onDismiss={() => setModal(null)} />

@@ -3,7 +3,7 @@
 WeddingSite è un frontend React con TypeScript, Vite e CSS personalizzato.
 Vite produce in `dist/` la pagina HTML e gli asset per un hosting statico.
 
-Stato di riferimento: fase 1.4.3 conclusa a livello implementativo. Il punto di
+Stato di riferimento: fase 1.5.3, generazione multipla e trasferimenti atomici. Il punto di
 ripresa, la roadmap e i collaudi residui sono in
 [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md); i requisiti approvati
 e le decisioni funzionali aperte rimangono in
@@ -16,8 +16,8 @@ senza imporre Controller di classe o il ciclo MVC tradizionale a React.
 
 | Livello attuale | Responsabilità |
 | --- | --- |
-| `src/domain/wedding/`, `src/domain/guests/` e `src/domain/groups/` | Tipi, invarianti, normalizzazione, validazione e operazioni pure |
-| `src/application/guests/` e `src/application/groups/` | Contratti e reducer; coordinamento di invitati e gruppi e adattatore React |
+| `src/domain/wedding/`, `src/domain/guests/`, `src/domain/groups/` e `src/domain/invitations/` | Tipi, invarianti, normalizzazione, validazione e operazioni pure |
+| `src/application/guests/`, `src/application/groups/` e `src/application/invitations/` | Contratti e reducer; coordinamento di invitati, gruppi e inviti e adattatore React |
 | `src/admin/` | Presentazione amministrativa, routing browser, moduli, dialoghi e stato locale dell'interfaccia |
 | `src/presentation/` | View, componenti e hook della partecipazione pubblica |
 | `src/shared/ui/` | `Monogram` e `Ampersand`, condivisi dalle due aree e configurati tramite props |
@@ -444,6 +444,164 @@ Il collaudo emulato non certifica WCAG né sostituisce Android/iOS, tastiera
 virtuale, safe area reali o screen reader. Non sono state introdotte API,
 persistenza, autenticazione o fase 1.5. I contratti applicativi sono estesi
 soltanto per ordine, ancora di inserimento e metadati dell'ultimo spostamento.
+
+### Composizione degli inviti — fase 1.5.1
+
+Questa sezione descrive la base della 1.5.1; l'evoluzione di UI e controlli
+applicativi della 1.5.2 è descritta subito dopo.
+
+`domain/invitations/types.ts` definisce `Invitation` con ID stabile e
+`recipientIds`: una lista serializzabile che rappresenta un insieme esplicito,
+non vuoto, senza duplicati e riferito a invitati esistenti. Non contiene
+gruppi, tipologia memorizzata, stato RSVP, token o autorizzazioni.
+`invitationKind` deriva individuale/collettivo dal numero dei destinatari.
+
+`InvitationSelection` è soltanto un input transitorio: `guestIds`, `groupIds`
+ed `excludedGuestIds`. `resolveInvitationRecipients` riusa `indexOrganization`,
+propaga la selezione nell'ordine padre-figli iterativamente e applica infine
+le esclusioni, che prevalgono anche sui singoli selezionati esplicitamente.
+Gruppi sovrapposti e selezioni ripetute non duplicano persone. Riferimenti
+mancanti, anche nelle esclusioni, sono rifiutati. La risoluzione è lineare
+rispetto a gruppi, invitati e selezione, senza limite di profondità.
+Una bozza può risolversi in zero persone; la creazione lo rifiuta.
+L'ordine degli ID segue la collezione sorgente per determinismo, senza
+attribuirgli significato organizzativo. L'invito conserva solo il risultato:
+modifiche ai gruppi, appartenenze, riordini e undo non lo ricalcolano.
+
+`findInvitationOverlaps` restituisce per ogni persona condivisa gli ID degli
+inviti coinvolti; `guestInvitationIds` fornisce le associazioni individuali.
+Sono informazioni sulla composizione: il modello ammette più associazioni
+senza decidere la politica sui futuri inviti attivi o concedere accesso RSVP.
+
+`application/invitations/` espone contratti, inizializzazione validata e reducer
+puro di creazione con esiti espliciti. `OrganizationState` aggiunge inviti ed
+esito separato; `reduceOrganization` passa al reducer le collezioni correnti,
+senza copiarle in un secondo stato. `useOrganization` espone anche
+`InvitationsController`, con creazione e sovrapposizioni derivate. Composition
+fornisce factory iniziale vuota e generatore ID, chiamato prima del dispatch.
+Tutto resta in memoria e si azzera al refresh; la pagina Inviti resta segnaposto.
+
+In attesa della decisione sulla cancellazione di invitati destinatari,
+Application sospende la cancellazione confermata e restituisce
+`guestDeletionBlock`, esposto come `GuestsController.deletionBlock`, con codice
+`invitation-deletion-policy-pending`, persona, inviti coinvolti e messaggio.
+Non modifica collezioni, destinatari o undo e azzera l'eventuale vecchio esito
+CRUD. La successiva azione sugli invitati azzera questo blocco transitorio.
+È una protezione tecnica provvisoria, non una politica definitiva: nessuna
+cancellazione a cascata, rimozione silenziosa di destinatari o riferimento orfano.
+Il suo consumo visivo resta da implementare insieme all'interfaccia; la demo
+attuale parte senza inviti e non permette ancora di crearli dall'interfaccia.
+
+I test mirati coprono invarianti, selezioni miste, esclusioni, sovrapposizioni,
+20.000 livelli, immutabilità, determinismo, integrazione, stabilità dei
+destinatari dopo modifiche organizzative e cancellazione sospesa. I confini
+ESLint si applicano ai nuovi moduli e sono verificati dai test architetturali.
+Non sono implementati modifica/eliminazione degli inviti, collegamenti,
+condivisione, revoca, autorizzazioni o compilazione pubblica.
+
+### Interfaccia e creazione degli inviti — fase 1.5.2
+
+Questa sezione documenta la 1.5.2; la 1.5.3 qui sotto sostituisce il controllo
+provvisorio delle sovrapposizioni con le regole definitive approvate.
+
+`Invitation` ammette ora un titolo facoltativo, normalizzato NFC/spazi e validato
+fino a 120 caratteri dal dominio. La UI propone `Invito N` se lasciato vuoto;
+gli inviti iniziali privi di titolo restano validi. Nessun campo di ciclo di
+vita o autorizzazione è aggiunto.
+
+`application/invitations/selection.ts` espone `previewInvitation` e
+`changeInvitationSelection`, disponibili tramite `InvitationsController`.
+La prima riusa la risoluzione di dominio, deriva tipologia, conteggi aggregati
+e stato completo/parziale/non selezionato dei gruppi con attraversamenti
+iterativi. La seconda applica selezioni/esclusioni di persone o interi
+sottoalberi al risultato risolto e restituisce una selezione esplicita di ID.
+Presentation conserva questa bozza, ricerca e pagine; non risolve autonomamente
+destinatari o sovrapposizioni.
+
+Il rilevatore della 1.5.1 confronta un candidato transitorio con gli inviti
+esistenti. La preview restituisce persona e ID degli inviti coinvolti.
+`reduceInvitations` ricontrolla alla conferma lo stato corrente e restituisce
+`overlap-blocked`, preservando tutte le collezioni. È la sospensione
+applicativa provvisoria richiesta per la 1.5.2: il dominio e l'inizializzazione
+continuano a rappresentare associazioni multiple; la politica definitiva sugli
+inviti attivi resta aperta.
+
+`AdminInvitations` presenta riepilogo con persone distinte, ricerca per titolo
+o nominativo, righe adattive e consultazione dei destinatari. Liste di inviti,
+selezione e destinatari usano pagine da 20. `InvitationCreateDialog` riusa
+`AdminDialog`, con corpo scrollabile e conferma sempre visibile. I due passaggi
+consentono selezione, riepilogo, titolo facoltativo e conferma; tornare indietro
+conserva selezione e titolo. Checkbox native indeterminate, testo e bordi
+distinguono le selezioni parziali. La navigazione dei gruppi esplora un livello
+alla volta, senza ricorsione React o limiti alla gerarchia; la ricerca dei
+gruppi è globale e mostra i percorsi. La ricerca delle persone è globale.
+
+`AdminApp` mantiene l'unico dialogo condiviso: Nuovo invito parte vuoto; Crea
+invito nel menu dei box passa soltanto l'ID del gruppo. La conferma usa lo stesso
+controller e porta a Inviti, mentre annullare non crea dati. Inviti sovrapposti
+sono indicati per persona con i titoli coinvolti e disabilitano la conferma.
+`GuestDeleteDialog` mostra anche la protezione applicativa della 1.5.1, ora
+raggiungibile nell'uso normale. Token, font e componenti esistenti sono riusati;
+`invitations.css` entra soltanto dal montaggio amministrativo.
+
+`npm run test:invitations-ui` esegue sette scenari mirati (otto voci TAP con
+il contenitore) a 1280 e 390 px, incluso touch emulato: selezioni miste,
+sottogruppi, stati parziali, ricerca, pagine, riepilogo, sovrapposizioni, menu
+Gruppi, annullamento, focus, cancellazione sospesa e reset al refresh.
+Riusa Playwright/browser installati e le variabili `WEDDING_PLAYWRIGHT_MODULE`
+e `WEDDING_BROWSER_PATH`; non scarica browser o genera screenshot, registrazioni
+o report esterni. La vecchia matrice Gruppi e le prove prestazionali non sono
+ripetute. Non sono implementati collegamenti, condivisione, revoca, persistenza
+o compilazione RSVP. La fase 1.5.3 è descritta sotto.
+
+### Generazione multipla e trasferimenti — fase 1.5.3
+
+`Invitation.status` rappresenta soltanto `active`/`inactive`; le vecchie fixture
+senza il campo sono interpretate come attive. I nuovi inviti hanno stato esplicito.
+`validateInvitations` impone almeno un destinatario per gli attivi ed esclusività
+per ID dell'invitato. Gli inattivi possono essere vuoti e non partecipano al
+rilevamento delle sovrapposizioni attive. Il modello resta una collezione di
+associazioni, senza aggiungere riferimenti agli inviti dentro `Guest`.
+
+`createInvitations` è la transazione pura di dominio condivisa anche dal precedente
+`createInvitation`: valida tutto il lotto e le autorizzazioni di trasferimento
+`{ guestId, fromInvitationId }` con conferma esplicita. Rivalida la provenienza
+attiva esatta, rifiuta richieste obsolete, ID duplicati e destinatari condivisi
+tra nuovi inviti; restituisce soltanto un risultato interamente valido.
+I vecchi inviti perdono esclusivamente i destinatari trasferiti. Se svuotati,
+diventano inattivi conservando ID, titolo e altri campi; non vengono cancellati.
+Non è un registro storico dei trasferimenti o una gestione completa del ciclo
+di vita. Invitati, gruppi, ordine, undo e RSVP non vengono modificati.
+
+Application conserva un'unica azione `create`, ora con tutti gli ID del lotto,
+modalità, selezione e conferme di provenienza. Il reducer pianifica N inviti
+individuali o uno collettivo e invoca la stessa transazione. Gli ID sono generati
+prima dell'unico dispatch nell'adattatore React; nessuna iterazione di dispatch
+o aggiornamento parziale. L'esito riporta tutti gli ID creati e gli eventuali
+trasferimenti/inattivazioni. La preview mostra conteggi, associazioni da risolvere
+e inviti che diventeranno inattivi, ma non autorizza implicitamente trasferimenti.
+
+Nel riepilogo, più persone attivano la scelta predefinita «Un invito per ciascuna
+persona» e l'alternativa collettiva; una persona conserva il flusso precedente.
+I titoli multipli sono i nominativi completi. Il limite del titolo passa da 120
+a `2 * guestNameMaxLength + 1` (161), per rispettare entrambi i campi nome/cognome
+già validi da 80 caratteri senza troncarli. Titoli omonimi sono distinti nella
+sola presentazione con il numero dell'invito, senza vincoli di unicità sui titoli.
+
+Per le associazioni esistenti, il riepilogo offre Escludi/Trasferisci per persona
+e azioni in blocco. Un'unica checkbox conferma i trasferimenti indicati prima
+del pulsante finale; cambiare selezione, modalità o intenzioni di trasferimento
+azzera il consenso. Il controller ricontrolla alla conferma la provenienza
+esatta. La pagina Inviti distingue gli inattivi e conta le persone associate
+agli attivi. Non espone revoca manuale, riattivazione o comandi sul ciclo di vita.
+Il blocco provvisorio sulla cancellazione degli invitati associati resta invariato.
+
+I test mirati coprono lotti individuali/collettivi, omonimi e nomi lunghi,
+esclusività attiva, trasferimenti parziali/completi, provenienze obsolete e
+fallimenti nell'ultimo invito senza modifiche parziali. La suite Inviti verifica
+anche generazione multipla dal menu Gruppi, risoluzioni singole/in blocco,
+consenso, inattivazione e conservazione RSVP su desktop e smartphone emulato.
+Nessun backend, storage, link, WhatsApp o nuova dipendenza introdotto.
 
 ### Riutilizzo per altre coppie
 

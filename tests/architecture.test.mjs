@@ -45,6 +45,9 @@ test("legitimate inward dependencies and React hook adapters remain allowed", as
     ["src/application/groups/useOrganization.ts", "react"],
     ["src/application/groups/state.ts", "../guests/state.ts"],
     ["src/domain/groups/groups.ts", "../guests/types.ts"],
+    ["src/domain/invitations/invitations.ts", "../groups/groups.ts"],
+    ["src/application/invitations/state.ts", "../../domain/invitations/invitations.ts"],
+    ["src/application/groups/state.ts", "../invitations/state.ts"],
     ["src/admin/components/groups/probe.ts", "@dnd-kit/core"],
     ["src/shared/ui/probe.ts", "react"],
     ["src/shared/ui/probe.ts", "@/src/domain/wedding/types"],
@@ -58,4 +61,11 @@ test("group domain and application preserve the existing architectural boundarie
   await restrictedImports("src/domain/groups/groups.ts", ["react", "@dnd-kit/core", "../../application/groups/state", "../../admin/data/demoGroups"]);
   await restrictedImports("src/application/groups/state.ts", ["react", "@dnd-kit/core", "../../composition/admin", "../../admin/pages/AdminGroups"]);
   await restrictedImports("src/application/groups/useOrganization.ts", ["@dnd-kit/core"]);
+});
+
+test("invitation domain and application preserve architectural boundaries", async () => {
+  await restrictedImports("src/domain/invitations/invitations.ts", ["react", "@dnd-kit/core", "../../application/groups/state", "../../admin/data/demoGroups", "../../composition/admin"]);
+  await restrictedImports("src/application/invitations/state.ts", ["react", "@dnd-kit/core", "../../composition/admin", "../../admin/pages/AdminGuests"]);
+  await restrictedImports("src/application/invitations/contracts.ts", ["react", "../../config/wedding.config"]);
+  await restrictedImports("src/application/invitations/selection.ts", ["react", "../../composition/admin", "../../admin/pages/AdminInvitations"]);
 });
