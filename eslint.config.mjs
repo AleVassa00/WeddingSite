@@ -42,7 +42,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/application/**/{state,contracts,selection,sharing,service}.{ts,tsx}"],
+    files: ["src/application/**/{state,contracts,selection,sharing,service,edit}.{ts,tsx}"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [outerImports, reactImports, dragUiImports] }],
       "no-restricted-globals": ["error", ...browserGlobals],

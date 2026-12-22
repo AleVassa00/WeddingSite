@@ -1,4 +1,13 @@
-import type { AttendanceStatus } from "../guests/types.ts";
+import type { AttendanceStatus, Guest } from "../guests/types.ts";
+
+// Public projection, independent of organizational membership and private response data.
+export interface RsvpRecipient extends Pick<Guest, "id" | "firstName" | "lastName"> {
+  readonly responseStatus: "pending" | "answered";
+}
+
+export function rsvpRecipientState(recipients: readonly RsvpRecipient[], guestId: string): "pending" | "answered" | "invalid" {
+  return recipients.find(person => person.id === guestId)?.responseStatus ?? "invalid";
+}
 
 export interface RsvpDraft {
   readonly attendance: Exclude<AttendanceStatus, "pending"> | null;

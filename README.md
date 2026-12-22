@@ -1,12 +1,13 @@
 # WeddingSite — Veronica & Maurizio
 
 Partecipazione digitale con apertura della busta, informazioni sul matrimonio,
-RSVP individuale dimostrativo in sviluppo, regali e saluti, con un pannello amministrativo dimostrativo
+RSVP individuale e collettivo dimostrativo in sviluppo, regali e saluti, con un pannello amministrativo dimostrativo
 disponibile soltanto in sviluppo.
 
 Per riprendere il lavoro in una nuova conversazione, partire da
-[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): la fase 1.6 integra
-la prova del modulo RSVP individuale nella partecipazione esistente.
+[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): la fase 1.8.1.1 unifica
+anagrafica e RSVP in Modifica e aggiunge il filtro alimentare. La fase 1.7.2
+sugli accompagnatori è sospesa in attesa di chiarimenti con gli sposi.
 
 ## Installazione e avvio
 
@@ -54,6 +55,9 @@ Non fa parte di `validate` e non scarica browser automaticamente.
 smartphone emulato, usando le stesse variabili e senza produrre artefatti visivi.
 `npm run test:rsvp-ui`, dopo `npm run validate`, verifica il modulo pubblico
 a 1280 e 390 px, anche in produzione, con gli stessi strumenti già installati.
+`npm run test:admin-rsvp-ui` verifica modifica unificata, salvataggio atomico,
+conferme, filtro alimentare e aggiornamento di Dashboard/Inviti a 1280 e 390 px,
+senza artefatti.
 
 ## Prova locale del modulo RSVP individuale — fase 1.6
 
@@ -67,8 +71,8 @@ mostra una conferma esplicita: nessuna risposta è registrata o inviata agli spo
 Il refresh ripristina la demo. Non usare dati reali.
 
 Per provare gli altri stati, sostituisci il valore di `invito` con
-`rsvp-demo-inactive`, `rsvp-demo-expired`, `rsvp-demo-answered`,
-`rsvp-demo-collective` oppure un valore sconosciuto. Senza parametro è mostrata
+`rsvp-demo-inactive`, `rsvp-demo-expired`, `rsvp-demo-answered`
+oppure un valore sconosciuto. Senza parametro è mostrata
 l'indicazione di aprire il proprio collegamento. Tutti questi stati impediscono
 la compilazione e non mostrano nominativi. La scadenza effettiva usa
 `weddingConfig.rsvp.deadline`, includendo l'intero giorno UTC; `rsvp-demo-expired`
@@ -79,6 +83,26 @@ risolvono questa fixture pubblica. Nessuna sincronizzazione o persistenza browse
 L'adattatore e il nominativo fittizio sono esclusi dalla build di produzione:
 con `npm run preview` il modulo non è disponibile anche usando il link demo.
 Resolver reale, registrazione, autorizzazioni e verifiche server sono futuri.
+
+## Prova locale del modulo RSVP collettivo — fase 1.7.1
+
+Con `npm run dev`, apri
+[l'invito collettivo demo](http://localhost:5173/?invito=rsvp-demo-collective).
+Adatta la porta, apri la busta e raggiungi RSVP. «Rispondi all'invito» mostra
+Giulia e Luca Esempio RSVP in attesa, Sara Esempio RSVP con risposta già presente.
+Scegli liberamente una persona in attesa e compila lo stesso modulo individuale.
+Ogni invio simulato aggiorna soltanto quella persona: puoi fermarti oppure
+selezionarne un'altra direttamente dalla lista, senza vedere dati delle risposte
+precedenti. Chi ha già risposto non è modificabile. Quando tutti hanno risposto
+compare il riepilogo completo senza altri moduli.
+
+[L'invito collettivo già completato](http://localhost:5173/?invito=rsvp-demo-completed)
+permette di verificare subito quest'ultimo stato. Tutti i dati sono fittizi:
+nessuna risposta è effettivamente registrata o comunicata; il refresh ripristina
+la fixture iniziale. La produzione resta priva di adattatore e nominativi demo.
+`npm run test:rsvp-ui` verifica entrambi i flussi, anche con invii parziali,
+destinatari già risposti, scadenza e completamento. Backend fuori ambito;
+la fase 1.7.2 sugli accompagnatori è sospesa in attesa di chiarimenti con gli sposi.
 
 ## Configurazione
 
@@ -120,7 +144,7 @@ La struttura del frontend è descritta in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Con `npm run dev` attivo, apri [http://localhost:5173/admin/](http://localhost:5173/admin/)
 usando la porta indicata da Vite. Il menu collega Dashboard, Invitati, Gruppi,
-Inviti, Risposte RSVP, Notifiche e Impostazioni. È disponibile anche l’accesso
+Inviti, Notifiche e Impostazioni. È disponibile anche l’accesso
 diretto, per esempio a `/admin/#/invitati`, con refresh e cronologia del browser.
 
 Il pannello usa nominativi inventati. Invitati consente aggiunta, modifica,
@@ -154,7 +178,7 @@ I collegamenti amministrativi aprono la partecipazione, ma non abilitano RSVP:
 la risoluzione reale dell'invito non è implementata. Riferimenti, rigenerazione e revoca sono simulati in memoria,
 senza autenticazione o garanzie di sicurezza; il refresh azzera la demo.
 Le appartenenze organizzative non modificano gli inviti creati o le risposte RSVP.
-Risposte RSVP, Notifiche e Impostazioni restano segnaposto. Le notifiche sono
+Notifiche e Impostazioni restano segnaposto. Le notifiche sono
 raggiungibili dalla campanella nell’header.
 L’anteprima è esclusa dalla build predefinita e risponde con 404
 in `npm run preview`. Per l’hosting statico pubblica soltanto `dist/` e consulta
@@ -162,3 +186,40 @@ le indicazioni sul fallback in [ARCHITECTURE.md](ARCHITECTURE.md#build-e-hosting
 
 Le decisioni funzionali e i punti ancora aperti sono raccolti in
 [docs/RSVP_REQUIREMENTS.md](docs/RSVP_REQUIREMENTS.md).
+
+## Modifica e risposte amministrative in Invitati — fase 1.8.1.1
+
+Apri [Invitati](http://localhost:5173/admin/#/invitati) con `npm run dev`, adattando
+la porta. Usa «Modifica» sulla riga della persona: il modulo unico presenta
+«Dati anagrafici» e «Partecipazione». Lo stato in lista è informativo. La colonna
+desktop «Esigenze alimentari» e la riga mobile mostrano il testo delle note dei
+presenti. I testi che occupano fino a due righe si leggono per intero senza controlli;
+solo quelli più lunghi mostrano una piccola freccia per espandere e richiudere
+il contenuto nella riga, anche da tastiera, senza aprire Modifica. Per chi
+non ha indicazioni rimane il trattino. Il filtro «Con esigenze
+alimentari» si combina con ricerca e partecipazione prima della paginazione.
+Su desktop la colonna Invitato mostra il nominativo completo con il gruppo sotto.
+Il clic su Invitato ordina per cognome, con nome secondario, e inverte la direzione
+al clic successivo. Restano ordinabili Partecipazione ed Esigenze alimentari;
+la freccia indica l'ordinamento attivo. Su smartphone un solo controllo Ordina
+conserva tutti i criteri e direzioni, incluso l'ordinamento indipendente per nome.
+Il criterio iniziale è cognome crescente, poi nome. Stato e alimentazione permettono
+rispettivamente Presenti/Assenti/In attesa e persone con/senza indicazioni prima.
+I dettagli nel modulo includono età, esigenze alimentari, data e
+provenienza quando disponibili. Ada Esempio Alfa mostra un esempio alimentare e
+un'età sconosciuta; Andrea Esempio Alfa ha 0 anni. I nominativi sono fittizi.
+
+Il selettore nel modulo propone Presente, Assente e In attesa. L'età vuota indica
+un'età non ancora nota, distinta da 0 anni. Il ritorno in attesa e la rimozione
+di informazioni note richiedono una conferma nel modulo. «Salva modifiche» salva
+anagrafica e RSVP insieme solo dopo validazione e conferme: nessun aggiornamento
+parziale. Una modifica RSVP aggiorna data e provenienza dell'ultima registrazione;
+la sola correzione del nome le conserva. Non è implementato uno storico delle modifiche.
+Dashboard, filtri, gruppi e avanzamento degli inviti leggono lo stesso stato.
+La vecchia voce Risposte RSVP è rimossa: `#/risposte` apre ora Invitati.
+
+Tutte le operazioni rimangono in memoria e si azzerano al refresh. Nessuna
+sincronizzazione con la partecipazione pubblica: l'integrazione reale è rinviata
+al backend. Non sono implementate modifica autonoma degli invitati, notifiche,
+autenticazione o persistenza. La fase 1.7.2 è intenzionalmente sospesa in attesa
+di chiarimenti con gli sposi; la 1.8.2 non è iniziata.

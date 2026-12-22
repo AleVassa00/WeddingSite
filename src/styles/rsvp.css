@@ -73,3 +73,14 @@
 .rsvp-result { display: grid; gap: 0.75rem; font: 400 var(--text-reading)/1.45 var(--font-reading); }
 .rsvp-retry { min-height: 44px; border: 0; background: transparent; padding: 0; text-decoration: underline; cursor: pointer; }
 .rsvp-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.rsvp-individual,
+.rsvp-people { display: grid; gap: 1.25rem; }
+.rsvp-people h3 { font: 500 1.75rem/1.1 var(--font-display); }
+.rsvp-recipient-list { display: grid; gap: 0.5rem; padding: 0; margin: 0; list-style: none; }
+.rsvp-recipient { display: grid; gap: 0.2rem; width: 100%; min-height: 64px; padding: 0.75rem 1rem; text-align: left; overflow-wrap: anywhere; border: 1px solid var(--rule-soft); border-radius: 6px; background: transparent; color: var(--ink); }
+.rsvp-recipient strong { font: 500 1.3rem/1.2 var(--font-reading); }
+.rsvp-recipient span { color: var(--ink-muted); font: 500 0.8125rem/1.5 var(--font-ui); }
+button.rsvp-recipient { cursor: pointer; border-color: var(--rule); background: var(--paper-bright); }
+button.rsvp-recipient[aria-pressed="true"] { border: 2px solid var(--accent-ink); background: var(--paper); }
+button.rsvp-recipient:disabled { cursor: wait; }

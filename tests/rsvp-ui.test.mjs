@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.WEDDING_PLAYWRIGHT_MODULE || "playwright");
 const reference = "rsvp-demo-individual";
 
-test("individual public RSVP on desktop and emulated smartphone", { timeout: 180000 }, async t => {
+test("individual and collective public RSVP on desktop and emulated smartphone", { timeout: 180000 }, async t => {
   const server = await createServer({ server: { host: "127.0.0.1", port: 0 } });
   await server.listen();
   let browser;
@@ -95,7 +95,7 @@ test("individual public RSVP on desktop and emulated smartphone", { timeout: 180
         assert.equal(await page.getByText("Dato da scartare", { exact: true }).count(), 0);
       }));
 
-      for (const [query, message] of [["", /collegamento personale ricevuto/], ["?invito=unknown", /collegamento non è valido/], ["?invito=demo-1", /collegamento non è valido/], ["?invito=rsvp-demo-inactive", /invito non è più attivo/], ["?invito=rsvp-demo-expired", /termine per rispondere è trascorso/], ["?invito=rsvp-demo-answered", /già stata inviata/], ["?invito=rsvp-demo-collective", /inviti collettivi/], [`?invito=${reference}&invito=other`, /collegamento non è valido/]]) {
+      for (const [query, message] of [["", /collegamento personale ricevuto/], ["?invito=unknown", /collegamento non è valido/], ["?invito=demo-1", /collegamento non è valido/], ["?invito=rsvp-demo-inactive", /invito non è più attivo/], ["?invito=rsvp-demo-expired", /termine per rispondere è trascorso/], ["?invito=rsvp-demo-answered", /già stata inviata/], [`?invito=${reference}&invito=other`, /collegamento non è valido/]]) {
         await t.test(`blocked ${query || "missing"} at ${width}px`, async () => withPage(width, async page => {
           await page.getByText(message).waitFor();
           assert.equal(await page.getByRole("button", { name: /Rispondi all.invito/ }).isDisabled(), true);
@@ -107,6 +107,90 @@ test("individual public RSVP on desktop and emulated smartphone", { timeout: 180
         await page.getByText(/termine per rispondere è trascorso/).waitFor();
         assert.equal(await page.getByText("Andrea Esempio RSVP", { exact: true }).count(), 0);
       }, undefined, { date: "2027-08-01T00:00:00Z" }));
+
+      await t.test(`collective: any pending person, partial reply, next person and completion at ${width}px`, async () => withPage(width, async page => {
+        await page.getByRole("button", { name: /Rispondi all.invito/ }).click();
+        const people = page.getByRole("list", { name: "Destinatari dell’invito", exact: true });
+        await people.waitFor();
+        assert.equal(await people.getByRole("listitem").count(), 3);
+        assert.equal(await people.getByText("In attesa di risposta", { exact: true }).count(), 2);
+        assert.equal(await people.getByText("Ha già risposto", { exact: true }).count(), 1);
+        assert.equal(await people.getByRole("button", { name: "Rispondi per Sara Esempio RSVP", exact: true }).count(), 0);
+        assert.equal(await page.getByText("Andrea Esempio RSVP", { exact: true }).count(), 0);
+        assert.equal(await page.locator("#rsvp-form").count(), 0);
+        const choose = name => people.getByRole("button", { name: `Rispondi per ${name} Esempio RSVP`, exact: true });
+        if (width < 500) await choose("Luca").tap(); else await choose("Luca").click();
+        await page.waitForFunction(() => document.activeElement === document.getElementById("rsvp-person"));
+        assert.equal(await page.locator("#rsvp-person").innerText(), "Luca Esempio RSVP");
+        assert.equal(await page.getByText(/^Dimostrazione con dati fittizi/).count(), 1);
+        assert.equal(await page.getByRole("radio", { name: "Parteciperò", exact: true }).isChecked(), false);
+        await page.getByRole("button", { name: "Simula invio risposta", exact: true }).click();
+        await page.getByText("Scegli se parteciperai o se sarai assente.", { exact: true }).waitFor();
+        await page.getByRole("radio", { name: "Parteciperò", exact: true }).check();
+        await page.getByRole("textbox", { name: "Età al giorno del matrimonio" }).fill("0");
+        await page.getByRole("textbox", { name: /Allergie, intolleranze/ }).fill("Dettaglio riservato da non mostrare agli altri");
+        await layout(page);
+        await page.getByRole("button", { name: "Simula invio risposta", exact: true }).click();
+        await page.getByRole("heading", { name: "Risposta simulata", exact: true }).waitFor();
+        assert.match(await page.locator(".rsvp-result").innerText(), /La risposta per Luca Esempio RSVP è stata simulata/);
+        assert.equal(await people.getByText("Ha già risposto", { exact: true }).count(), 2);
+        assert.equal(await people.getByText("In attesa di risposta", { exact: true }).count(), 1);
+        assert.equal(await choose("Luca").count(), 0);
+        assert.equal(await page.locator("#rsvp-form").count(), 0);
+        // A partial response is already complete in itself; nothing forces the other submission.
+        await page.locator("#regali").scrollIntoViewIfNeeded();
+        await choose("Giulia").click();
+        await page.waitForFunction(() => document.activeElement === document.getElementById("rsvp-person"));
+        assert.equal(await page.locator("#rsvp-person").innerText(), "Giulia Esempio RSVP");
+        assert.equal(await page.getByRole("radio", { name: "Parteciperò", exact: true }).isChecked(), false);
+        assert.equal(await page.locator("#rsvp textarea, #rsvp input[type=text]").count(), 0);
+        assert.equal((await page.locator("#rsvp").innerText()).includes("Dettaglio riservato da non mostrare agli altri"), false);
+        await page.getByRole("radio", { name: "Non potrò esserci", exact: true }).check();
+        await page.getByRole("button", { name: "Simula invio risposta", exact: true }).click();
+        await page.getByText("Tutte le persone di questo invito hanno già risposto.", { exact: true }).waitFor();
+        assert.equal(await people.getByText("Ha già risposto", { exact: true }).count(), 3);
+        assert.equal(await people.getByRole("button").count(), 0);
+        assert.equal(await page.locator("#rsvp-form").count(), 0);
+      }, "?invito=rsvp-demo-collective"));
+
+      await t.test(`collective draft switches without carrying private fields or errors at ${width}px`, async () => withPage(width, async page => {
+        await page.getByRole("button", { name: /Rispondi all.invito/ }).click();
+        const choose = name => page.getByRole("button", { name: `Rispondi per ${name} Esempio RSVP`, exact: true });
+        await choose("Giulia").click();
+        await page.getByRole("radio", { name: "Parteciperò", exact: true }).check();
+        await page.getByRole("textbox", { name: /Allergie, intolleranze/ }).fill("Bozza privata");
+        await page.getByRole("button", { name: "Simula invio risposta", exact: true }).click();
+        await page.locator("#rsvp-age-error").waitFor();
+        await choose("Luca").click();
+        assert.equal(await page.getByRole("radio", { name: "Parteciperò", exact: true }).isChecked(), false);
+        assert.equal(await page.getByRole("alert").count(), 0);
+        await choose("Giulia").click();
+        await page.getByRole("radio", { name: "Parteciperò", exact: true }).check();
+        assert.equal(await page.getByRole("textbox", { name: /Allergie, intolleranze/ }).inputValue(), "");
+        assert.equal(await page.getByText("In attesa di risposta", { exact: true }).count(), 2);
+      }, "?invito=rsvp-demo-collective"));
+
+      await t.test(`already completed collective is readable without a form at ${width}px`, async () => withPage(width, async page => {
+        await page.getByText("Tutte le persone di questo invito hanno già risposto.", { exact: true }).waitFor();
+        const people = page.getByRole("list", { name: "Destinatari dell’invito", exact: true });
+        assert.equal(await people.getByRole("listitem").count(), 2);
+        assert.equal(await people.getByText("Ha già risposto", { exact: true }).count(), 2);
+        assert.equal(await people.getByRole("button").count(), 0);
+        assert.equal(await page.locator("#rsvp-form").count(), 0);
+        assert.equal(await page.locator("#rsvp table").count(), 0);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
+      }, "?invito=rsvp-demo-completed"));
+
+      await t.test(`collective expiration hides all identities at ${width}px`, async () => withPage(width, async page => {
+        await page.getByRole("button", { name: /Rispondi all.invito/ }).click();
+        await page.getByRole("button", { name: "Rispondi per Giulia Esempio RSVP", exact: true }).click();
+        await page.clock.setFixedTime(new Date("2027-08-01T00:00:01Z"));
+        await page.getByRole("radio", { name: "Non potrò esserci", exact: true }).check();
+        await page.getByRole("button", { name: "Simula invio risposta", exact: true }).click();
+        await page.getByText(/termine per rispondere è trascorso/).waitFor();
+        assert.equal(await page.getByRole("list", { name: "Destinatari dell’invito", exact: true }).count(), 0);
+        assert.equal((await page.locator("#rsvp").innerText()).includes("Esempio RSVP"), false);
+      }, "?invito=rsvp-demo-collective"));
     }
 
     await t.test("resolution and submission errors allow retry; in-flight submit is disabled", async () => withPage(390, async page => {
@@ -124,8 +208,32 @@ test("individual public RSVP on desktop and emulated smartphone", { timeout: 180
       await page.route("**/src/infrastructure/rsvp/demoRsvpGateway.ts*", route => route.fulfill({ contentType: "text/javascript", body: `
 export function createDemoRsvpGateway() {
   let resolves=0, submits=0;
-  return {mode:'demo',resolve:async()=>{if(resolves++<2)throw Error('offline');return {kind:'ready',guest:{id:'one',firstName:'Andrea',lastName:'Esempio RSVP'}};},
+  return {mode:'demo',resolve:async()=>{if(resolves++<2)throw Error('offline');return {kind:'ready',recipients:[{id:'one',firstName:'Andrea',lastName:'Esempio RSVP',responseStatus:'pending'}]};},
   submit:async()=>{await new Promise(r=>setTimeout(r,300));if(submits++===0)throw Error('offline');return {kind:'simulated'};}};
+}` }));
+    } }));
+
+    await t.test("a stale collective response stays locked while another recipient can submit; switching is disabled in flight", async () => withPage(390, async page => {
+      await page.getByRole("button", { name: /Rispondi all.invito/ }).click();
+      await page.getByRole("button", { name: "Rispondi per Giulia Esempio RSVP", exact: true }).click();
+      await page.getByRole("radio", { name: "Non potrò esserci", exact: true }).check();
+      await page.getByRole("button", { name: "Simula invio risposta", exact: true }).click();
+      await page.getByText("Questa persona ha già risposto. Puoi scegliere un altro destinatario.", { exact: true }).waitFor();
+      assert.equal(await page.getByRole("button", { name: "Rispondi per Giulia Esempio RSVP", exact: true }).count(), 0);
+      await page.getByRole("button", { name: "Rispondi per Luca Esempio RSVP", exact: true }).click();
+      await page.getByRole("radio", { name: "Non potrò esserci", exact: true }).check();
+      await page.getByRole("button", { name: "Simula invio risposta", exact: true }).click();
+      assert.equal(await page.getByRole("button", { name: "Rispondi per Luca Esempio RSVP", exact: true }).isDisabled(), true);
+      assert.equal(await page.getByRole("button", { name: "Invio in corso…", exact: true }).isDisabled(), true);
+      await page.getByText("Tutte le persone di questo invito hanno già risposto.", { exact: true }).waitFor();
+    }, "?invito=rsvp-demo-collective", { setup: async page => {
+      await page.route("**/src/infrastructure/rsvp/demoRsvpGateway.ts*", route => route.fulfill({ contentType: "text/javascript", body: `
+export function createDemoRsvpGateway() {
+  let resolves=0;
+  return {mode:'demo',resolve:async()=>{resolves++;return {kind:'ready',recipients:[
+    {id:'giulia',firstName:'Giulia',lastName:'Esempio RSVP',responseStatus:resolves>2?'answered':'pending'},
+    {id:'luca',firstName:'Luca',lastName:'Esempio RSVP',responseStatus:'pending'}]};},
+    submit:async()=>{await new Promise(r=>setTimeout(r,300));return {kind:'simulated'};}};
 }` }));
     } }));
 
@@ -145,6 +253,11 @@ export function createDemoRsvpGateway() {
       assert.equal(await page.getByText("Andrea Esempio RSVP", { exact: true }).count(), 0);
       assert.equal(await page.getByRole("button", { name: /Rispondi all.invito/ }).isDisabled(), true);
     }, undefined, { base: productionBase }));
+    await t.test("production never resolves collective development identities", async () => withPage(390, async page => {
+      await page.getByText("Il modulo non è al momento disponibile. Riprova più tardi.", { exact: true }).waitFor();
+      assert.equal(await page.getByRole("list", { name: "Destinatari dell’invito", exact: true }).count(), 0);
+      assert.equal((await page.locator("#rsvp").innerText()).includes("Esempio RSVP"), false);
+    }, "?invito=rsvp-demo-collective", { base: productionBase }));
   } finally {
     await browser?.close();
     await server.close();

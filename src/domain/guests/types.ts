@@ -1,3 +1,5 @@
+import type { RsvpDetails } from "../rsvp/details.ts";
+
 export type AttendanceStatus = "pending" | "attending" | "declined";
 
 export interface GuestName {
@@ -9,6 +11,7 @@ export interface Guest extends GuestName {
   readonly id: string;
   readonly status: AttendanceStatus;
   readonly groupId: string | null;
+  readonly response?: RsvpDetails | null;
 }
 
 export interface GuestErrors {

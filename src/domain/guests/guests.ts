@@ -73,14 +73,19 @@ export interface GuestQuery {
   readonly query: string;
   readonly status: AttendanceStatus | "all";
   readonly sort: "asc" | "desc";
+  readonly dietaryOnly?: boolean;
 }
 
-export function selectGuests(guests: readonly Guest[], { query, status, sort }: GuestQuery): readonly Guest[] {
+export function hasDietaryNeeds(guest: Guest): boolean {
+  return guest.status === "attending" && Boolean(guest.response?.dietary.trim());
+}
+
+export function selectGuests(guests: readonly Guest[], { query, status, sort, dietaryOnly = false }: GuestQuery): readonly Guest[] {
   const words = searchKey(query).split(" ").filter(Boolean);
   return guests.filter(guest => {
     const matchesStatus = status === "all" || guest.status === status;
     const searchable = searchKey(`${guest.firstName} ${guest.lastName}`);
-    return matchesStatus && words.every(word => searchable.includes(word));
+    return matchesStatus && (!dietaryOnly || hasDietaryNeeds(guest)) && words.every(word => searchable.includes(word));
   }).sort((a, b) => {
     const comparison = collator.compare(a.lastName, b.lastName) || collator.compare(a.firstName, b.firstName);
     const ordered = sort === "desc" ? -comparison : comparison;

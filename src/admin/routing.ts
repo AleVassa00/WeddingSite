@@ -5,7 +5,6 @@ export const adminSections = [
   { path: "/invitati", title: "Invitati", description: "Qui potrete consultare e organizzare la lista degli invitati." },
   { path: "/gruppi", title: "Gruppi", description: "Qui potrete organizzare invitati, gruppi e sottogruppi." },
   { path: "/inviti", title: "Inviti", description: "Componete gli inviti e consultate i destinatari." },
-  { path: "/risposte", title: "Risposte RSVP", description: "Qui potrete consultare le risposte alla partecipazione." },
   { path: "/notifiche", title: "Notifiche", description: "Qui troverete gli aggiornamenti sulle risposte e sulle persone aggiunte." },
   { path: "/impostazioni", title: "Impostazioni", description: "Qui potrete configurare il sistema RSVP." },
 ] as const;
@@ -16,7 +15,7 @@ export const adminMoreSection = {
 } as const;
 
 export const adminMoreSections = adminSections.filter(section =>
-  ["/risposte", "/impostazioni"].includes(section.path),
+  ["/impostazioni"].includes(section.path),
 );
 
 export const adminSidebarSections = adminSections.filter(section => section.path !== "/notifiche");
@@ -27,7 +26,8 @@ function subscribe(onChange: () => void) {
 }
 
 function currentPath() {
-  return window.location.hash.slice(1) || "/";
+  const path = window.location.hash.slice(1) || "/";
+  return path === "/risposte" ? "/invitati" : path;
 }
 
 export function useAdminRoute() {

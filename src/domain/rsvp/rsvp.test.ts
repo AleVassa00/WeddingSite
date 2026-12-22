@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isRsvpExpired, validateRsvp } from "./rsvp.ts";
+import { isRsvpExpired, rsvpRecipientState, validateRsvp } from "./rsvp.ts";
 
 test("RSVP requires an explicit attendance choice", () => {
   assert.deepEqual(validateRsvp({ attendance: null, age: "", dietary: "" }).kind, "invalid");
@@ -36,4 +36,14 @@ test("configured deadline includes the full UTC day and fails closed on invalid 
   assert.equal(isRsvpExpired("2027-07-31", new Date("2027-08-01T00:00:00Z")), true);
   assert.equal(isRsvpExpired("invalid", new Date()), true);
   assert.equal(isRsvpExpired("2027-07-31", new Date("invalid")), true);
+});
+
+test("homonymous recipients retain independent reply states through stable IDs", () => {
+  const people = [
+    { id: "one", firstName: "Alex", lastName: "Example", responseStatus: "answered" as const },
+    { id: "two", firstName: "Alex", lastName: "Example", responseStatus: "pending" as const },
+  ];
+  assert.equal(rsvpRecipientState(people, "one"), "answered");
+  assert.equal(rsvpRecipientState(people, "two"), "pending");
+  assert.equal(rsvpRecipientState(people, "Alex Example"), "invalid");
 });

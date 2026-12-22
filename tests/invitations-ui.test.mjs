@@ -70,7 +70,7 @@ test("Inviti: flussi mirati fino alla fase 1.5.4", { timeout: 180000 }, async t 
       page.on("pageerror", error => errors.push(String(error)));
       await page.route("**/src/composition/admin.ts*", request => request.fulfill({ contentType: "text/javascript", body: `import {weddingConfig} from "/src/config/wedding.config.ts";
 export const adminIdentity={couple:weddingConfig.couple,date:weddingConfig.date};
-export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(groups)},createInitialGuests:()=>${JSON.stringify(guestFixtures)},createInitialInvitations:()=>${JSON.stringify(invitations)},createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),createInvitationId:()=>crypto.randomUUID()};` }));
+export const organizationDependencies={createResponseTimestamp:()=>new Date().toISOString(),createInitialGroups:()=>${JSON.stringify(groups)},createInitialGuests:()=>${JSON.stringify(guestFixtures)},createInitialInvitations:()=>${JSON.stringify(invitations)},createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),createInvitationId:()=>crypto.randomUUID()};` }));
       try {
         await page.goto(`${address}#${route}`);
         await page.getByRole("heading", { level: 1, name: route === "/inviti" ? "Inviti" : "Gruppi", exact: true }).waitFor();

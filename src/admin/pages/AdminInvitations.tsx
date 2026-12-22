@@ -11,6 +11,7 @@ import type { InvitationSharingController } from "../components/invitations/useI
 import { InvitationDemoNotice, InvitationLinkActions, InvitationMessageEditor } from "../components/invitations/InvitationSharing";
 import { InvitationLifecycleDialog } from "../components/invitations/InvitationLifecycleDialog";
 import { GroupActions } from "../components/groups/GroupActions";
+import { invitationResponseProgress } from "../../domain/rsvp/administrative";
 import type { InvitationOutcome } from "../../application/invitations/contracts";
 
 export function AdminInvitations({ controller, guests, sharing, onCreate }: {
@@ -53,11 +54,12 @@ export function AdminInvitations({ controller, guests, sharing, onCreate }: {
     {filtered.length ? <>
       <p className="admin-list-summary">{(currentPage - 1) * 20 + 1}–{Math.min(currentPage * 20, filtered.length)} di {filtered.length} inviti</p>
       <div className="admin-invitation-cards">
-        {filtered.slice((currentPage - 1) * 20, currentPage * 20).map(invitation => <article className="admin-invitation-card" key={invitation.id}>
+        {filtered.slice((currentPage - 1) * 20, currentPage * 20).map(invitation => { const progress = invitationResponseProgress(invitation.recipientIds, byGuest); return <article className="admin-invitation-card" key={invitation.id}>
           <span className="admin-invitation-emblem"><AdminIcon name="invitation" /></span>
           <div className="admin-invitation-card-content">
             <div className="admin-invitation-card-heading"><div><h2>{titles.get(invitation.id)}</h2>
-              <p>{invitation.recipientIds.length} {invitation.recipientIds.length === 1 ? "destinatario" : "destinatari"} <span aria-hidden="true">·</span> {isInvitationActive(invitation) ? invitationKind(invitation) === "individual" ? "Individuale" : "Collettivo" : "Inattivo"}</p></div>
+              <p>{invitation.recipientIds.length} {invitation.recipientIds.length === 1 ? "destinatario" : "destinatari"} <span aria-hidden="true">·</span> {isInvitationActive(invitation) ? invitationKind(invitation) === "individual" ? "Individuale" : "Collettivo" : "Inattivo"}</p>
+              <p className="admin-invitation-note">{progress.received} su {progress.total} hanno risposto</p></div>
               {isInvitationActive(invitation) && <GroupActions name={titles.get(invitation.id)!} actions={[
                 { label: "Rigenera collegamento", icon: "undo", run: () => setModal({ id: invitation.id, operation: "regenerate", initialOutcome: controller.outcome }) },
                 { label: "Revoca invito", icon: "remove", danger: true, run: () => setModal({ id: invitation.id, operation: "revoke", initialOutcome: controller.outcome }) },
@@ -67,7 +69,7 @@ export function AdminInvitations({ controller, guests, sharing, onCreate }: {
               <button className="admin-row-action" type="button" aria-label={`Destinatari di ${titles.get(invitation.id)}`} onClick={() => setOpenedId(invitation.id)}>Destinatari →</button>
             </div>
           </div>
-        </article>)}
+        </article>; })}
       </div>
       <InvitationPagination page={currentPage} pages={pages} onChange={setPage} label="Pagine degli inviti" />
     </> : <div className="admin-invitation-empty">

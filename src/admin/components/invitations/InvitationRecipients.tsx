@@ -4,6 +4,7 @@ import type { Guest } from "../../../domain/guests/types";
 import type { Invitation, InvitationOverlap, InvitationTransfer } from "../../../domain/invitations/types";
 import { invitationDisplayTitles } from "./display";
 import { InvitationPagination } from "./InvitationPagination";
+import { attendanceLabels } from "../../guestLabels";
 
 export function InvitationRecipients({ guests, invitations, overlaps = [], transfers = [], onTransfer, onRemove }: {
   readonly guests: readonly Guest[]; readonly invitations: readonly Invitation[];
@@ -23,7 +24,7 @@ export function InvitationRecipients({ guests, invitations, overlaps = [], trans
     </label>
     <ul className="admin-invitation-people">
       {filtered.slice((currentPage - 1) * 20, currentPage * 20).map(guest => <li key={guest.id}>
-        <span><strong>{guest.firstName} {guest.lastName}</strong>{byGuest.has(guest.id) && <small className="admin-invitation-conflict">Già in: {byGuest.get(guest.id)}</small>}
+        <span><strong>{guest.firstName} {guest.lastName}</strong><small>{attendanceLabels[guest.status]}</small>{byGuest.has(guest.id) && <small className="admin-invitation-conflict">Già in: {byGuest.get(guest.id)}</small>}
           {transfers.some(transfer => transfer.guestId === guest.id) && <small>Trasferimento previsto alla conferma</small>}</span>
         <div className="admin-invitation-person-actions">
           {onTransfer && byGuest.has(guest.id) && <button className="admin-row-action" type="button" aria-pressed={transfers.some(transfer => transfer.guestId === guest.id)} aria-label={`Trasferisci ${guest.firstName} ${guest.lastName}`} onClick={() => onTransfer(guest.id)}>

@@ -7,7 +7,10 @@ Invitati, gruppi e ordinamento sono implementati nel frontend dimostrativo fino
 alla fase 1.4.3; la 1.5.4 aggiunge collegamenti dimostrativi e condivisione
 alle funzioni di composizione, generazione multipla e trasferimento degli inviti.
 La fase 1.6 aggiunge il modulo individuale pubblico con contesto demo esclusivo
-dello sviluppo. Risoluzione reale e registrazione RSVP restano da realizzare.
+dello sviluppo; la 1.7.1 lo riusa per gli inviti collettivi, una persona alla volta.
+Risoluzione reale e registrazione RSVP restano da realizzare.
+La fase 1.8.1 aggiunge la gestione amministrativa dimostrativa dentro Invitati.
+La 1.8.1.1 unifica anagrafica e RSVP nel modulo Modifica e aggiunge il filtro alimentare.
 Stato, roadmap e verifiche residue sono in
 [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md); i dettagli tecnici in
 [ARCHITECTURE.md](../ARCHITECTURE.md).
@@ -124,12 +127,22 @@ Stato, roadmap e verifiche residue sono in
 - La compilazione inizia con una sola persona e permette di aggiungerne altre
   alla medesima compilazione.
 - Sono supportate risposte individuali, collettive e parziali.
+- Nella fase 1.7.1 gli inviti collettivi mostrano soltanto i destinatari autorizzati
+  con nome, cognome e stato «In attesa di risposta» o «Ha già risposto».
+- Si può rispondere per qualsiasi persona in attesa, una alla volta, e fermarsi
+  dopo un invio senza obbligo di completare le altre risposte nella stessa sessione.
+- La risposta è associata all'ID stabile della persona; le risposte già presenti
+  non sono sovrascrivibili. Quando tutti hanno risposto il modulo non è proposto.
 - Ciascuna persona può confermare la partecipazione o dichiarare la propria assenza.
 - Per chi partecipa si richiede l’età al giorno del matrimonio.
 - Allergie e intolleranze alimentari sono facoltative.
 - A chi non partecipa non si chiedono età o informazioni alimentari.
 
 ## Accompagnatori e persone aggiuntive
+
+**Fase 1.7.2 intenzionalmente sospesa in attesa di chiarimenti con gli sposi.**
+I requisiti approvati sotto restano documentati; i chiarimenti con gli sposi
+precederanno l'implementazione. La fase 1.8.1 non introduce accompagnatori esterni.
 
 - Si possono aggiungere persone che non figurano ancora nella lista.
 - Vanno richiesti nome, cognome, età ed eventuali allergie o intolleranze.
@@ -147,6 +160,35 @@ Stato, roadmap e verifiche residue sono in
 Il pannello consentirà la gestione di invitati, gruppi e sottogruppi,
 collegamenti degli inviti, risposte RSVP, notifiche e impostazioni.
 Comprenderà statistiche, riepiloghi e strumenti per anomalie e duplicati.
+
+### Gestione amministrativa delle risposte — decisioni della fase 1.8.1
+
+- Consultazione e gestione sono integrate in Invitati, senza pagina o voce RSVP
+  separata. Dalla 1.8.1.1 il pulsante Modifica apre un solo modulo, con sezioni
+  Dati anagrafici e Partecipazione; lo stato in lista è soltanto informativo.
+  Il modulo mostra stato e, quando disponibili, età, esigenze alimentari,
+  data e provenienza della risposta.
+- Gli sposi possono registrare presenza o assenza, correggere una risposta e
+  aggiornarne i dettagli. Il ritorno a «In attesa» richiede conferma esplicita e
+  rimuove i dettagli correnti della risposta, conservando identità e associazioni.
+- Solo per registrazioni amministrative l'età di un presente può essere sconosciuta:
+  il valore vuoto è distinto da zero. La validazione pubblica continua a richiederla.
+- Una correzione amministrativa riporta data e provenienza dell'ultima registrazione.
+  Non viene implementato un audit storico; dettagli storici non disponibili non
+  sono inventati. Le risposte di esempio possono provenire da invito o amministrazione.
+- Dashboard, filtri esistenti, gruppi e avanzamento degli inviti derivano dal medesimo
+  stato per ID dell'invitato; spostamenti e ciclo di vita degli inviti lo preservano.
+- Le note alimentari sono segnalate in modo compatto nella lista e consultabili nel
+  modulo Modifica. Una colonna desktop dedicata e un indicatore mobile identificano
+  i presenti con note non vuote. Il filtro Con esigenze alimentari è combinabile
+  con ricerca e stato, applicato prima della paginazione. Inviti mostra soltanto
+  avanzamento e stato dei destinatari, senza gestione.
+- Il salvataggio unificato deve essere atomico anche con errori di validazione,
+  possibili omonimi o conferme mancanti. Il ritorno in attesa e la cancellazione
+  di informazioni note richiedono conferma. Cambiare la bozza azzera il consenso
+  alla rimozione; la sola modifica del nome non cambia data/provenienza RSVP.
+- La demo amministrativa rimane in memoria e separata dalla demo pubblica. Nessuna
+  modifica autonoma delle risposte da parte degli invitati è abilitata.
 
 ## Sicurezza e integrità
 
@@ -166,8 +208,8 @@ Questi punti richiedono una decisione nelle fasi successive e non costituiscono
 soluzioni già approvate. Separazione tra organizzazione e autorizzazioni,
 esclusività degli inviti attivi e trasferimenti confermati sono ora approvate.
 
-- Modalità di modifica delle risposte già inviate.
-- Recupero dell’autorizzazione alla modifica.
+- Modalità di modifica autonoma delle risposte già inviate da parte degli invitati.
+- Recupero dell’autorizzazione alla modifica da parte degli invitati.
 - Cancellazione degli invitati associati a inviti esistenti: operazioni consentite,
   conferme e trattamento dei destinatari, in particolare dell'ultimo destinatario.
   Nessuna cancellazione a cascata o modifica implicita è approvata.
@@ -207,7 +249,7 @@ dimostrativi, restano in memoria e si ripristinano al refresh. La fase 1.6
 non è iniziata; richiede una consegna esplicita, senza trasformare le decisioni
 aperte in requisiti impliciti.
 
-## Stato implementativo della fase 1.6
+## Base implementativa della fase 1.6
 
 La partecipazione conserva animazione, hero, foto e sezioni approvate. Il CTA
 RSVP apre un modulo inline quando il contesto individuale è valido. Mostra nome
@@ -230,4 +272,53 @@ In produzione i dati fittizi e l'adattatore sono esclusi dagli asset; il modulo
 resta indisponibile fino al collegamento a un backend. Non sono implementati
 risoluzione reale, autorizzazioni, persistenza, RSVP collettivo, accompagnatori,
 modifica di risposte o notifiche. Le decisioni aperte restano invariate;
-non è iniziata la fase 1.7.
+la successiva 1.7.1 è descritta sotto.
+
+## Stato implementativo della fase 1.7.1
+
+La sezione RSVP presenta anche i destinatari del contesto collettivo valido:
+nomi e solo stato sintetico di risposta. Qualsiasi destinatario in attesa può
+essere selezionato. Il form individuale, la validazione e il servizio applicativo
+sono condivisi: nessuna compilazione cumulativa obbligatoria. Dopo ogni invio
+simulato lo stato della sola persona selezionata cambia e la lista permette
+subito un'altra selezione. Tutti risposti, inclusi inviti già completati
+all'apertura, rimangono consultabili senza comandi di modifica.
+
+Il servizio rivalida appartenenza dell'ID al collegamento, scadenza e stato della
+persona prima di inviare; l'adattatore ricontrolla prima di marcare la simulazione
+come completata. Le risposte sono separate dagli inviti e indicizzate per ID
+personale, senza sovrascrittura e senza modificare invitati o gruppi organizzativi.
+Età, partecipazione/assenza ed esigenze alimentari altrui non sono restituite dal
+contesto o mostrate nella lista. Non è richiesta l'identità di chi compila.
+
+Il demo collettivo contiene persone già risposte e in attesa; il refresh ne
+ripristina lo stato iniziale. Restano esclusi accompagnatori esterni, modifica
+risposte, notifiche, backend, database e autenticazione. Nessuna persistenza o
+sincronizzazione con l'amministrazione. La build pubblica esclude tutte le fixture
+e non offre registrazione reale. La fase 1.7.2 non è iniziata.
+
+## Stato implementativo della fase 1.8.1
+
+Invitati integra consultazione, registrazione, correzione e ripristino confermato
+nel dialogo della risposta. Lo stato canonico resta `Guest.status`; i metadati
+opzionali `Guest.response` conservano età, esigenze alimentari e ultima data/origine
+senza duplicare lo stato. Nessuna risposta è copiata in inviti, gruppi o Dashboard.
+Gli esempi comprendono dati completi, età nulla, zero anni e risposte prive di dettagli
+storici. I contatori e «N su M hanno risposto» si aggiornano subito dopo le modifiche.
+Il percorso legacy `#/risposte` apre Invitati e non compare nella navigazione.
+
+La partecipazione pubblica e la sua validazione restano invariate. Stato demo solo
+in memoria, senza sincronizzazione tra le due aree e senza nuovi servizi esterni.
+Accompagnatori (fase 1.7.2) sospesi in attesa di chiarimenti con gli sposi; backend,
+database, autenticazione, notifiche e fase 1.8.2 non implementati.
+
+## Rifinitura della fase 1.8.1.1
+
+Il modulo Modifica esistente riunisce i dati della persona e i tre stati RSVP.
+Il precedente flusso separato della risposta è rimosso; validazioni e mutazioni
+sono riusate attraverso una singola operazione applicativa. Nome, età o esigenze
+non validi, omonimi non confermati e rimozioni non autorizzate lasciano invariati
+tutti i dati. Età sconosciuta e zero rimangono distinti. La conferma è richiesta
+anche eliminando un'età nota o note alimentari già registrate mentre la persona resta presente.
+Partecipazione pubblica, stato in memoria e sospensione degli accompagnatori
+rimangono invariati. La fase 1.8.2 non è iniziata.

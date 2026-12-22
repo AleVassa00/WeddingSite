@@ -1,9 +1,10 @@
 # Continuità dello sviluppo — WeddingSite
 
-Aggiornato il 22 dicembre 2026. **La fase 1.6 aggiunge il modulo pubblico RSVP
-individuale e un adattatore demo esclusivamente di sviluppo.** La fase 1.4.3 rimane conclusa
+Aggiornato il 22 dicembre 2026. **La fase 1.8.1.1 unifica anagrafica e RSVP in
+Modifica e aggiunge colonna/indicatore e filtro alimentare in Invitati.** La fase 1.4.3 rimane conclusa
 a livello implementativo; restano i suoi collaudi reali indicati sotto.
-**La 1.7 non è iniziata e attende istruzioni esplicite.**
+**La 1.7.2 sugli accompagnatori è intenzionalmente sospesa in attesa di chiarimenti
+con gli sposi. La 1.8.2 non è iniziata.**
 
 ## Riferimenti e punto di ripresa
 
@@ -23,7 +24,7 @@ branch remoto contenga lo stesso stato. Questa sottofase non effettua commit o p
 | Ambito | Esito implementativo |
 | --- | --- |
 | Partecipazione pubblica e precedenti revisioni estetiche | Busta, suoni, cartoncino e dissolvenza automatica sulla foto orizzontale, countdown, location, regali e saluti; design approvato da preservare |
-| 1.1–1.1.2 | Sezione RSVP introduttiva e rifiniture estetiche della partecipazione; CTA abilitato nella 1.6 soltanto con contesto individuale valido |
+| 1.1–1.1.2 | Sezione RSVP introduttiva e rifiniture estetiche della partecipazione; CTA abilitato dalla 1.6, esteso ai collettivi nella 1.7.1 |
 | 1.2–1.2.2 | Struttura, identità visiva e navigazione mobile amministrative |
 | 1.3–1.3.1 | Gestione frontend degli invitati e consolidamento dell'architettura |
 | 1.4–1.4.2 | Gruppi/sottogruppi gerarchici, box esplorabili, Drag & Drop e alternative da menu/tastiera |
@@ -33,10 +34,16 @@ branch remoto contenga lo stesso stato. Questa sottofase non effettua commit o p
 | 1.5.3 | Generazione multipla predefinita o collettiva, esclusività attiva, trasferimenti singoli/in blocco confermati e atomici, inattivazione degli inviti svuotati |
 | 1.5.4 | Riferimenti demo separati dagli ID, link automatici e subito condivisibili anche dopo creazione da Gruppi, messaggio personalizzabile, rigenerazione e revoca confermate |
 | 1.6 | Modulo RSVP individuale inline, validazione, contesti bloccati, contratto asincrono e adattatore demo pubblico separato e solo DEV |
+| 1.7.1 | Destinatari collettivi con stato sintetico, selezione di una persona, stesso form individuale, parziali/completamento e nessuna sovrascrittura |
+| 1.7.2 | Accompagnatori intenzionalmente sospesi in attesa di chiarimenti con gli sposi |
+| 1.8.1 | Dettagli e gestione manuale in Invitati; età sconosciuta distinta da 0; reset confermato; contatori e avanzamento inviti condivisi |
+| 1.8.1.1 | Modifica unificata con salvataggio atomico; stato informativo; colonna desktop e indicatore mobile per esigenze alimentari; filtro prima della paginazione |
 
 L'amministrazione è una **demo solo in sviluppo**, esclusa dalla build pubblica.
 Invitati e gruppi condividono lo stato in memoria; il refresh ripristina le
-fixture. Risposte RSVP, Notifiche e Impostazioni sono ancora segnaposto.
+fixture. Le risposte si gestiscono dentro Invitati; la voce/pagina separata
+Risposte RSVP è rimossa e `#/risposte` apre Invitati. Notifiche e Impostazioni
+sono ancora segnaposto.
 Anche gli inviti vivono nello stesso stato: la factory iniziale restituisce una
 lista vuota; la pagina Inviti permette di crearli e consultarli.
 Non esistono backend, persistenza, autenticazione o autorizzazioni reali.
@@ -92,9 +99,9 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
    centralizzati; il testo è personalizzabile dalla UI o dalla configurazione.
    Risoluzione reale e token di produzione non sono implementati. La 1.6 aggiunge
    separatamente la prova del modulo pubblico individuale descritta sotto.
-2. **Ambiti successivi già previsti dai requisiti:** compilazione e gestione
-   RSVP, accompagnatori, notifiche e impostazioni. Numerazione, ordine e
-   perimetro delle relative fasi non sono ancora fissati.
+2. **Ambiti successivi già previsti dai requisiti:** ulteriori funzioni di gestione
+   RSVP, accompagnatori, notifiche e impostazioni. Perimetro e ordine futuri
+   restano da fissare; la 1.7.2 è sospesa in attesa di chiarimenti con gli sposi.
 3. **Integrazione futura:** backend, accesso ai dati, autenticazione e controlli
    server prima di usare dati reali. Stack e piano attuativo restano da decidere.
 
@@ -113,18 +120,77 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
    `http://localhost:5173/?invito=rsvp-demo-individual` (adattare la porta).
    Aprire la busta e raggiungere RSVP. Il nominativo è Andrea Esempio RSVP.
    Le varianti `rsvp-demo-inactive`, `rsvp-demo-expired`, `rsvp-demo-answered`,
-   `rsvp-demo-collective`, un valore sconosciuto o il parametro mancante mostrano
+   un valore sconosciuto o il parametro mancante mostrano
    stati bloccati senza nominativi. Il refresh azzera la simulazione. La variante
    scaduta non cambia la data configurata. I link amministrativi `demo-N` restano
    indipendenti e non autorizzano questa fixture pubblica; nessuno storage o
    trasferimento artificiale tra le due aree. L'adattatore è importato soltanto
    nel ramo DEV e i dati fittizi sono assenti dalla build. In preview il modulo
-   resta indisponibile anche con il link demo. La 1.7 non è avviata.
+   resta indisponibile anche con il link demo. Il collettivo è ora implementato
+   nella 1.7.1 descritta sotto.
+
+5. **Fase 1.7.1 implementata:** il contesto pubblico restituisce solo i destinatari
+   del link con ID, nominativo e `responseStatus` sintetico. Il servizio invia
+   una risposta per ID personale, rivalida appartenenza/scadenza e rifiuta chi ha
+   già risposto. L'adattatore conserva gli ID risposti in un Set separato dai
+   destinatari e non permette sovrascritture, anche con invii concorrenti.
+   `InvitationRsvp` coordina selezione e ricevuta; `RsvpPersonForm` è l'unico form
+   estratto dalla 1.6. `useRsvp`, servizio e validazione sono condivisi per
+   individuali e collettivi. Un cambio persona azzera bozza ed errori; durante
+   l'invio selezione e form sono disabilitati. Dopo la simulazione cambia solo
+   lo stato della persona interessata e si può rispondere direttamente per un'altra.
+   Non è obbligatorio completare l'invito; gli inviti completi restano consultabili
+   senza comandi di modifica. Nessun dettaglio di risposta altrui è restituito.
+
+   Prova: `http://localhost:5173/?invito=rsvp-demo-collective` con `npm run dev`,
+   adattando la porta. Giulia e Luca Esempio RSVP sono in attesa, Sara ha già
+   risposto. `?invito=rsvp-demo-completed` mostra un collettivo già completo.
+   La demo resta indipendente dal gestionale: nessuna risposta effettiva, storage,
+   notifica o sincronizzazione. Il refresh ripristina le fixture e la build
+   pubblica le esclude. Backend, accompagnatori e modifica autonoma delle risposte
+   restano fuori ambito. La 1.7.2 è sospesa in attesa di chiarimenti con gli sposi.
+
+6. **Fase 1.8.1 implementata:** `Guest.status` resta la sola fonte dello stato RSVP;
+   `Guest.response` contiene i metadati senza duplicare la partecipazione. Mutazioni
+   pure e reducer condiviso gestiscono registrazione, correzione e ripristino
+   confermato. `null` distingue l'età manualmente sconosciuta da zero; l'età resta
+   obbligatoria sul pubblico. Provenienza e data si riferiscono all'ultima
+   registrazione, senza inventare uno storico. I dati iniziali includono risposte
+   da invito, amministrative e con informazioni parziali.
+
+   Prova: `npm run dev`, poi `http://localhost:5173/admin/#/invitati`, adattando la
+   porta. Nella base 1.8.1 lo stato apriva il dialogo separato della risposta;
+   dalla 1.8.1.1 si usa invece Modifica, come descritto sotto. Le note alimentari sono segnalate senza
+   esporle per intero in lista. Inviti mostra «N su M hanno risposto» e lo stato
+   sintetico dei destinatari. Dashboard, filtri e Gruppi leggono gli stessi record.
+   Spostamenti, undo organizzativo, rigenerazioni e trasferimenti non cancellano
+   o ripristinano risposte precedenti. Nessuna voce o pagina RSVP separata.
+   Stato in memoria, nessuna sincronizzazione tra le due demo: servirà il backend.
+   La 1.8.2 non è iniziata e gli accompagnatori restano sospesi.
+
+7. **Fase 1.8.1.1 implementata:** Modifica apre l'unico modulo con Dati anagrafici
+   e Partecipazione. Consente i tre stati, età sconosciuta/zero ed esigenze
+   alimentari. Le conferme degli omonimi e delle rimozioni sono nel modulo; il
+   ritorno in attesa, lo svuotamento di dati noti e il passaggio ad assente con
+   dettagli da eliminare richiedono consenso. Ogni cambio bozza azzera il consenso
+   alla rimozione. Il salvataggio complessivo è un unico `edit-guest`, che riusa
+   le validazioni/mutazioni precedenti e non applica modifiche parziali.
+   La sola anagrafica conserva data/provenienza RSVP. Lo stato in lista è informativo,
+   senza menu o secondo flusso. Il precedente GuestResponseDialog è rimosso.
+
+   Esigenze alimentari ha una colonna desktop e un'anteprima mobile compatta.
+   La rifinitura successiva mostra il testo effettivo, senza controlli per i testi
+   brevi. Solo oltre due righe misurate nella larghezza disponibile compare una
+   piccola freccia per espandere/richiudere nella riga, senza aprire Modifica.
+   Il filtro Con esigenze alimentari si combina con ricerca/stato prima della
+   paginazione e seleziona solo presenti con note non vuote. Identità, gruppi,
+   destinatari e contatori rimangono condivisi; pubblico invariato. Nessuna nuova
+   dipendenza o persistenza, nessun avanzamento della 1.8.2.
 
 Per le decisioni funzionali aperte usare esclusivamente l'elenco in
 [RSVP_REQUIREMENTS — Decisioni aperte](RSVP_REQUIREMENTS.md#decisioni-aperte):
 comprende ciclo di vita dei collegamenti, cancellazione degli
-invitati destinatari, modifica delle risposte,
+invitati destinatari, modifica autonoma delle risposte,
 accompagnatori, anomalie, sicurezza e conservazione dei dati. Non assumere
 soluzioni né introdurre nuovi vincoli per completare la 1.5.
 
@@ -196,6 +262,73 @@ precedenti, collettivi bloccati, scadenza configurata anche durante la compilazi
 errori con retry e invio disabilitato durante l'attesa. Nessuna registrazione,
 GIF, screenshot o report esterno. Le suite amministrative e le prove prestazionali
 non sono state ripetute; dispositivi fisici e screen reader restano da collaudare.
+
+Verifiche della 1.7.1: verificata la base effettiva 1.6 con repository pulito e
+11 test RSVP mirati superati prima delle modifiche. `npm run validate` supera
+typecheck, lint, 156 test (7 nuovi su proiezioni/stati, ID stabili e omonimi,
+parziali, no overwrite, concorrenza, appartenenza, completamento e scadenza),
+build e controllo degli asset di produzione esteso anche alle fixture collettive.
+`npm run test:rsvp-ui` supera 33 scenari (34 voci TAP con il contenitore) a 1280
+e 390 px con Chromium installato e touch emulato: regressione individuale, selezione
+libera dei destinatari, invio parziale e completamento, cambio persona senza
+trasferire dati o errori, persone già risposte, contesto divenuto obsoleto,
+blocchi durante l'invio, scadenza e produzione senza dati demo. Nessuna registrazione,
+screenshot o report esterno. Le suite amministrative non sono ripetute; dispositivi
+fisici, screen reader e funzionalità reali server restano da collaudare/implementare.
+
+Verifiche della 1.8.1: `npm run validate` supera typecheck, lint, 166 test (10 nuovi
+su registrazione/correzione, età nulla/zero, validazione pubblica preservata,
+ripristino confermato, contatori e conservazione delle associazioni), build e
+controllo degli asset senza fixture pubbliche/amministrative. Le risorse pubbliche
+JS/CSS mantengono gli stessi nomi generati della build 1.7.1: i cambi runtime
+riguardano solo il gestionale. `npm run test:admin-rsvp-ui` supera nove scenari
+(dieci voci TAP con il contenitore) a 1280 e 390 px con Chromium installato e touch
+emulato, inclusa la composizione reale: dettagli alimentari, origine/data, dati
+storici parziali, età sconosciuta/zero, errori, conferma/annullamento, reset al refresh,
+focus, filtri, Dashboard e avanzamento Inviti. Superata anche la regressione
+`npm run test:invitations-ui`: venti scenari (21 voci TAP con il contenitore)
+su desktop e smartphone emulato, inclusi generazione, trasferimenti e condivisione
+intercettata, senza invii. La matrice Gruppi e la suite browser pubblica non sono
+ripetute. Nessuna registrazione, GIF, screenshot o report esterno. Smartphone
+fisici e screen reader restano da collaudare.
+
+Verifiche pertinenti della 1.8.1.1: typecheck e lint superati. Eseguiti 54 test
+mirati tra dominio Invitati/RSVP, reducer Invitati/risposte, modifica atomica e
+confini architetturali (7 nuovi casi per salvataggio unificato e filtro). Build e
+test di esclusione delle fixture amministrative superati; JS/CSS pubblici mantengono
+gli stessi nomi generati. `test:admin-rsvp-ui` aggiornato al flusso unificato:
+11 scenari (12 voci TAP con il contenitore) a 1280 e 390 px con Chromium e touch
+emulato, inclusi errori senza aggiornamenti parziali, conferme annullate/azzerate,
+omonimi, età sconosciuta/zero, metadati preservati, contatori, aggiunta e filtro
+prima della paginazione su 47 persone. La suite validate completa e le matrici
+estranee alla modifica non sono ripetute. Nessun artefatto visivo o report esterno.
+
+Verifica mirata dell'anteprima alimentare: typecheck e lint dei componenti/test
+interessati; due scenari browser a 1280 e 390 px in
+`tests/dietary-preview-ui.test.mjs`. Verificati testo breve/lungo, limite di due
+righe, contenuto completo con ritorni a capo, espansione touch/tastiera,
+riduzione, assenza di controlli sui testi brevi, comparsa/scomparsa della freccia
+al cambio di larghezza, trattino, assenza di overflow e filtro invariato. Nessuna modifica
+alla logica applicativa o artefatto visivo; nessuna suite generale ripetuta.
+
+Rifinitura ordinamento Invitati: logica condivisa in `admin/guests/sorting.ts`,
+senza ulteriori modifiche a Domain. La revisione successiva riunisce nome/cognome
+nella colonna Invitato, con nominativo completo e gruppo sottostante; il modello
+mantiene i due campi distinti. Tre intestazioni native ordinabili con frecce e
+`aria-sort`: Invitato (cognome, poi nome), Partecipazione ed Esigenze alimentari.
+Il controllo Ordina mobile è sincronizzato con le intestazioni. Predefinito
+cognome/nome crescenti; nelle parità l'ID garantisce stabilità. Partecipazione
+segue Presenti/Assenti/In attesa, invertibile; alimentazione raggruppa con/senza
+indicazioni. Filtri prima dell'ordine, paginazione dopo, nessun dato modificato.
+Verifiche mirate: sei test unitari dell'ordine, quattro scenari browser dedicati,
+due sulle anteprime alimentari e regressione Invitati; desktop 1280/960 e mobile
+390 px, anche tastiera e cambio di layout. Typecheck e lint mirato superati.
+Nessuna suite generale o artefatto visivo; nessun avanzamento della 1.8.2.
+
+Verifica mirata della colonna Invitato riunita: typecheck, lint e sei scenari
+browser per ordinamento/anteprime a 1280/960 e 390 px, anche tastiera, filtri,
+paginazione e passaggio desktop/mobile. Nessuna modifica al dominio, al modello
+o alle operazioni di gestione. Il controllo mobile conserva gli otto ordinamenti.
 
 ## Convenzioni operative
 

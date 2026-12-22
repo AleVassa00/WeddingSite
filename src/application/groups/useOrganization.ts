@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useReducer } from "react";
 import type { GuestName } from "../../domain/guests/types";
 import type { GroupDraft, OrganizationItem } from "../../domain/groups/types";
-import type { GuestsController } from "../guests/contracts";
+import type { GuestEditConfirmations, GuestEditDraft, GuestsController } from "../guests/contracts";
 import type { GroupsController, OrganizationDependencies } from "./contracts";
 import { findInvitationOverlaps } from "../../domain/invitations/invitations";
 import type { InvitationSelection } from "../../domain/invitations/types";
@@ -10,9 +10,10 @@ import { changeInvitationSelection, excludeInvitationGuests, previewInvitation }
 import type { InvitationCreationOptions, InvitationSelectionTarget } from "../invitations/selection";
 import { activeInvitationReference } from "../../domain/invitations/links";
 import { createOrganizationState, reduceOrganization } from "./state";
+import type { RsvpDraft } from "../../domain/rsvp/rsvp";
 
 export function useOrganization(dependencies: OrganizationDependencies): { guests: GuestsController; groups: GroupsController; invitations: InvitationsController } {
-  const { createGuestId, createGroupId, createInvitationId } = dependencies;
+  const { createGuestId, createGroupId, createInvitationId, createResponseTimestamp } = dependencies;
   const [state, dispatch] = useReducer(reduceOrganization, dependencies,
     initial => createOrganizationState(initial.createInitialGroups(), initial.createInitialGuests(), initial.createInitialInvitations()));
   const overlaps = useMemo(() => findInvitationOverlaps(state.invitations), [state.invitations]);
@@ -48,9 +49,16 @@ export function useOrganization(dependencies: OrganizationDependencies): { guest
     dispatch({ type: "move-item", item, destination, beforeId });
   }, []);
   const undoMove = useCallback(() => dispatch({ type: "undo-move" }), []);
+  const saveResponse = useCallback((guestId: string, draft: RsvpDraft) => {
+    dispatch({ type: "save-response", guestId, draft, recordedAt: createResponseTimestamp() });
+  }, [createResponseTimestamp]);
+  const resetResponse = useCallback((guestId: string, confirmed: boolean) => dispatch({ type: "reset-response", guestId, confirmed }), []);
+  const editGuest = useCallback((guestId: string, draft: GuestEditDraft, confirmations: GuestEditConfirmations) => {
+    dispatch({ type: "edit-guest", guestId, draft, confirmations, recordedAt: createResponseTimestamp() });
+  }, [createResponseTimestamp]);
 
   return {
-    guests: { guests: state.guests, outcome: state.outcome, deletionBlock: state.guestDeletionBlock, saveGuest, deleteGuest },
+    guests: { guests: state.guests, outcome: state.outcome, deletionBlock: state.guestDeletionBlock, saveGuest, deleteGuest, responseOutcome: state.responseOutcome, saveResponse, resetResponse, editOutcome: state.editOutcome, editGuest },
     invitations: { invitations: state.invitations, outcome: state.invitationOutcome, overlaps, createInvitation, preview, changeSelection, excludeGuests, referenceFor, regenerateLink, revokeInvitation },
     groups: { groups: state.groups, guests: state.guests, order: state.order, outcome: state.groupOutcome, saveGroup, deleteGroup, assignGuests, moveItem, undoMove, canUndoMove: state.lastMove !== null, lastMove: state.lastMove },
   };

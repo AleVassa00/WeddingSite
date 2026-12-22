@@ -3,7 +3,9 @@
 WeddingSite è un frontend React con TypeScript, Vite e CSS personalizzato.
 Vite produce in `dist/` la pagina HTML e gli asset per un hosting statico.
 
-Stato di riferimento: fase 1.6, modulo RSVP individuale pubblico con adattatore demo solo in sviluppo. Il punto di
+Stato di riferimento: fase 1.8.1.1, modifica unificata di anagrafica e RSVP in Invitati,
+con RSVP pubblico individuale/collettivo dimostrativo preservato. La fase 1.7.2
+è sospesa in attesa di chiarimenti con gli sposi. Il punto di
 ripresa, la roadmap e i collaudi residui sono in
 [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md); i requisiti approvati
 e le decisioni funzionali aperte rimangono in
@@ -35,7 +37,7 @@ La partecipazione conserva la propria organizzazione: `WeddingInvitationView`
 compone le sezioni usando la configurazione centralizzata. Gli hook che gestiscono
 animazioni, DOM e audio restano adattatori di presentazione. Questa fase non
 riorganizza l'intera area pubblica. Infrastructure contiene soltanto l'adattatore
-RSVP demo della 1.6; non esistono repository o client HTTP reali.
+RSVP demo delle fasi 1.6 e 1.7.1; non esistono repository o client HTTP reali.
 
 ### Contratti e composizione del modulo Invitati
 
@@ -723,7 +725,7 @@ recenti sono presentate lungo una linea sottile.
 | Requisiti e decisioni aperte | `docs/RSVP_REQUIREMENTS.md` |
 
 La navigazione usa gli hash nativi e `useSyncExternalStore`, con link come
-`/admin/#/invitati` e `/admin/#/risposte`. Accesso diretto, refresh e cronologia
+`/admin/#/invitati` e `/admin/#/inviti`. Accesso diretto, refresh e cronologia
 restano sul documento amministrativo. Le pagine amministrative condividono questo
 documento, quindi non servono dipendenze di routing o fallback per le sottopagine.
 I percorsi sconosciuti mostrano una pagina di indisponibilità con ritorno alla
@@ -732,9 +734,9 @@ contenuto e sposta il focus sul contenuto al cambio di pagina.
 
 Sotto i 900 px la sidebar è nascosta e `AdminBottomNavigation` mostra una barra
 fissa flottante con Home, Invitati, Gruppi, Inviti e Altro. La selezione deriva
-dalla route. `AdminMore`, sul percorso `/admin/#/altro`, raccoglie Risposte RSVP,
-Impostazioni e il collegamento alla partecipazione. Altro rimane
-selezionato anche nelle due sottosezioni amministrative.
+dalla route. `AdminMore`, sul percorso `/admin/#/altro`, raccoglie Impostazioni
+e il collegamento alla partecipazione. Altro rimane selezionato anche nelle
+Impostazioni. Le risposte sono integrate in Invitati dalla fase 1.8.1.
 
 Su mobile l’header conserva il monogramma e l’identità degli sposi, con una
 campanella per le notifiche. La stessa campanella è usata su desktop ed è
@@ -746,6 +748,9 @@ accompagnate da etichette o da un nome accessibile. L’HTML amministrativo usa
 contenuti sono gestiti con CSS, senza modifiche allo scroll.
 
 ### Invitati e statistiche condivise
+
+La fase 1.8.1 aggiunge i dettagli e la gestione delle risposte descritti sotto;
+`Guest.status` continua a essere l'unica fonte della partecipazione.
 
 `AdminApp` mantiene l’istanza di `useOrganization` durante i cambi di route.
 Il reducer puro, collegato a React dall'hook, applica operazioni alla lista corrente e conserva
@@ -786,6 +791,143 @@ i contatori e la percentuale dalla lista, gestendo anche lo zero.
 Le attività recenti rimangono esempi statici dichiarati, separati dalle operazioni
 temporanee della lista. I requisiti e le decisioni aperte in
 `docs/RSVP_REQUIREMENTS.md` restano il riferimento per le fasi successive.
+
+### Risposte amministrative integrate — fase 1.8.1
+
+Il record canonico di ogni invitato conserva `status` e i metadati facoltativi
+`response: RsvpDetails | null`. Il tipo dei dettagli è in `domain/rsvp/details.ts`:
+età `number | null`, testo alimentare, `recordedAt` ISO e `source` (`invitation`
+o `administrative`). Non contiene un secondo stato di partecipazione. L'identità
+è l'ID stabile del proprietario del record; non si introducono liste parallele
+di risposte o riferimenti duplicati in inviti/gruppi/Dashboard. I record storici
+senza dettagli restano consultabili con informazioni mancanti dichiarate.
+Questa rappresentazione in memoria non impone lo schema del futuro database.
+
+`domain/rsvp/administrative.ts` espone mutazioni pure per registrare/correggere e
+ripristinare. Riusa la validazione pubblica per scelta, età intera non negativa e
+limite del testo alimentare; soltanto la registrazione amministrativa permette
+età vuota, memorizzata come `null`, mai come zero. L'assenza elimina informazioni
+alimentari/età correnti. Il reset richiede `confirmed: true`, imposta `pending`
+e rimuove i metadati, conservando identità, nome e appartenenza. Una correzione
+riporta data e provenienza dell'ultima registrazione amministrativa: non è un
+audit storico e non ricostruisce informazioni non disponibili. La scadenza
+pubblica non impedisce agli sposi di gestire le risposte; il modulo pubblico
+conserva i propri vincoli ed esclude la modifica autonoma.
+
+`OrganizationAction` aggiunge `save-response` e `reset-response`. Il reducer
+aggiorna l'unica collezione di invitati ed espone `responseOutcome` per il feedback,
+senza collezioni nei risultati salvati. Non modifica gruppi, ordine, destinatari,
+link o il precedente undo organizzativo. L'undo continua ad applicarsi ai dati
+correnti e non ripristina una risposta precedente. I normali spostamenti, rename,
+trasferimenti, revoca e rigenerazione preservano i dettagli. `GuestsController`
+espone le due operazioni e l'esito; `useOrganization` genera il timestamp prima
+del dispatch tramite `createResponseTimestamp`, fornito da Composition, mantenendo
+il reducer deterministico. La gestione rimane sincrona e solo in memoria.
+
+La 1.8.1 introduceva un dialogo separato della risposta; la 1.8.1.1 lo sostituisce
+con il modulo Modifica unificato descritto sotto. CSS, pulsanti e tipografia
+amministrativi sono riusati, con textarea a 16 px.
+
+Dashboard, filtri e box Gruppi leggono sempre `Guest.status`. Inviti deriva il
+riepilogo attraverso `invitationResponseProgress` usando gli ID dei destinatari
+e la stessa mappa degli invitati, senza contatori memorizzati. Il dialogo
+destinatari mostra lo stato sintetico ma non è una seconda gestione RSVP.
+La voce/pagina segnaposto Risposte RSVP è rimossa dalla navigazione; il vecchio
+hash `#/risposte` è un alias di Invitati. Altro raccoglie ora Impostazioni e
+il collegamento alla partecipazione; Notifiche rimane un segnaposto.
+
+Le fixture amministrative conservano i 120 nominativi e le distribuzioni originali,
+aggiungendo dettagli fittizi completi/parziali, età sconosciuta e zero. Non sono
+sincronizzate con il gateway pubblico. Il suo contratto continua a proiettare
+solo ID, nome/cognome e stato sintetico: i dettagli amministrativi non entrano
+nell'esperienza pubblica o negli asset di produzione. Non si aggiungono dipendenze.
+I test verificano mutazioni, contatori, filtri, associazioni e conservazione dei
+dettagli; `test:admin-rsvp-ui` usa Playwright/browser già installati senza artefatti.
+
+La 1.7.2 relativa agli accompagnatori è intenzionalmente sospesa in attesa di
+chiarimenti con gli sposi. Non sono implementati accompagnatori, notifiche,
+autenticazione, database, backend o fase 1.8.2.
+
+### Modifica unificata e filtro alimentare — fase 1.8.1.1
+
+`GuestFormDialog` rimane il solo modulo di aggiunta/modifica anagrafica e, per
+gli invitati esistenti, include la sezione Partecipazione con i tre stati, età
+e note quando presenti. Conserva la conferma degli omonimi e usa la stessa bozza
+per il salvataggio complessivo. Il precedente `GuestResponseDialog` è rimosso:
+lo stato in tabella non è interattivo e non esiste un secondo flusso di modifica.
+Data e provenienza salvate restano consultabili nel modulo. Solo bozza, errori
+visibili e conferme sono stato locale della UI.
+
+`application/guests/edit.ts` coordina `updateGuest`, `recordAdministrativeResponse`
+e `resetAdministrativeResponse`, senza duplicare le validazioni. Calcola tutte
+le modifiche in collezioni transitorie e pubblica il risultato solo se l'intera
+operazione riesce. `edit-guest` effettua un unico dispatch e aggiorna la sola
+collezione canonica, con un esito dedicato senza ulteriori raccolte di invitati.
+Errori in una sezione, omonimi o consenso mancante non applicano l'altra metà
+del salvataggio. La verifica viene ripetuta sullo stato corrente del reducer.
+
+La regola pura `responseRemovalMessage` individua ritorno in attesa e rimozione
+di età nota o note alimentari registrate, anche passando ad Assente o svuotando i campi di un presente.
+La UI usa lo stesso messaggio e richiede una checkbox; un cambio della bozza
+azzera il consenso. Il reducer rifiuta l'operazione non confermata anche se
+invocata fuori dalla UI. Le mutazioni RSVP precedenti restano riutilizzabili,
+senza aggiungere nuovi moduli di compilazione.
+
+Se la risposta normalizzata non cambia, data/provenienza e dettagli originali
+restano intatti: una correzione del nome non registra una risposta amministrativa.
+Zero ed età sconosciuta restano distinti. I salvataggi esclusivamente RSVP
+preservano l'undo organizzativo; una modifica anagrafica lo invalida come il CRUD
+precedente. Identità, gruppi, ordine e destinatari non vengono modificati.
+
+`hasDietaryNeeds` è il criterio comune per badge e filtro: presente con testo
+alimentare non vuoto dopo trim. `GuestQuery.dietaryOnly` è opzionale e viene
+applicato da `selectGuests` con ricerca/stato prima di ordinamento e paginazione;
+gli altri consumatori mantengono il comportamento precedente. La tabella desktop
+ha la colonna Esigenze alimentari; su mobile il contenuto entra nella riga e le
+celle vuote sono nascoste. Il badge iniziale è sostituito dal testo effettivo:
+`DietaryPreview` misura le righe effettive nella larghezza disponibile tramite
+un elemento di misura non visibile, `ResizeObserver` e il caricamento dei font.
+I testi brevi non hanno controlli. Solo se superano due righe compare una piccola
+freccia con area di tocco di 44 px, nome accessibile e `aria-expanded`/`aria-controls`;
+il pulsante permette espansione e riduzione inline con touch o tastiera, senza
+aprire Modifica. La misura usa l'intera colonna per evitare che la freccia stessa
+produca falsi troncamenti. Ridimensionando la colonna, il controllo scompare se
+il testo torna a rientrare in due righe. Il testo completo
+conserva i ritorni a capo. Le persone senza indicazioni mantengono il trattino
+desktop. La checkbox del filtro riporta alla prima pagina; criteri e stato
+applicativo restano invariati.
+
+Typecheck, lint, test mirati e suite browser Invitati verificano atomicità,
+conferme, conservazione dei metadati, filtri e paginazione su desktop/mobile.
+La build pubblica mantiene gli asset precedenti e l'esclusione amministrativa.
+Non sono aggiunte dipendenze, persistenza o modifiche alla partecipazione pubblica.
+La 1.8.2 non è iniziata; gli accompagnatori restano sospesi.
+
+L'ulteriore rifinitura dell'ordinamento rimane esclusivamente amministrativa:
+`admin/guests/sorting.ts` riusa `selectGuests` per i filtri esistenti e applica
+l'ordine della vista prima della paginazione, senza modificare Domain o gli altri
+consumatori della selezione. `AdminGuests` conserva un solo stato `{ key, direction }`
+condiviso tra intestazioni desktop e controllo compatto mobile. Un secondo clic
+sulla stessa intestazione inverte la direzione; una nuova colonna parte crescente.
+Ogni cambio di ordine riporta alla prima pagina, conservando ricerca e filtri.
+
+Nome e cognome restano campi distinti del modello ma sono riuniti nella colonna
+Invitato, con nominativo completo e gruppo sottostante su desktop e mobile.
+Invitato ordina per cognome con nome secondario e inverte la direzione al secondo
+clic. I pulsanti nativi delle tre
+intestazioni supportano Enter/Spazio, frecce neutre/attive e `aria-sort` sulla sola
+colonna attiva. Nel layout mobile i pulsanti nascosti non sono raggiungibili da
+tastiera e rimangono le etichette statiche delle colonne. Il select mobile offre
+tutti gli otto ordinamenti, incluso quello indipendente per nome, e mantiene lo
+stato anche cambiando larghezza. La colonna unificata riflette anche un ordine
+per nome selezionato da mobile; il suo clic passa al criterio cognome.
+
+Predefinito: cognome crescente, nome crescente e ID come spareggio deterministico.
+Nome/cognome usano il collator italiano; la direzione riguarda il criterio primario,
+con cognome, nome e ID crescenti nelle parità. Per partecipazione, crescente indica
+Presenti → Assenti → In attesa; decrescente inverte i gruppi. Per esigenze alimentari
+crescente mette prima i presenti con note effettive, decrescente quelli senza.
+Nessun ordine viene memorizzato negli invitati o nei gruppi organizzativi.
 
 ### Build e hosting
 
@@ -838,9 +980,10 @@ alla pagina, così l'invito può essere servito anche da una sottocartella.
 
 ## Sezione RSVP
 
-### Modulo individuale — fase 1.6
+### Base del modulo individuale — fase 1.6
 
-La sezione esistente ospita `IndividualRsvp`, senza modificare busta, hero,
+La sezione esistente ospita il modulo RSVP (ora composto da `InvitationRsvp`
+e `RsvpPersonForm` nella 1.7.1), senza modificare busta, hero,
 fotografie o altre sezioni. Il CTA apre direttamente il form inline e porta
 il focus sul nominativo non modificabile. Nessuna scelta di presenza iniziale;
 età intera non negativa (0 incluso) obbligatoria per i presenti, testo alimentare
@@ -861,6 +1004,8 @@ con ID, nome e cognome, senza copiare la lista amministrativa o risposte private
 Gli altri contesti non contengono nominativi. Il gateway asincrono risolve un
 riferimento e invia una risposta associata al riferimento, con `AbortSignal`.
 La ricevuta distingue `simulated` da `recorded`; soltanto la prima è implementata.
+Nella 1.7.1 il contesto usa una lista di destinatari e l'invio include l'ID
+della singola persona, come descritto sotto.
 `service.ts` gestisce riferimento mancante, scadenza, rivalidazione del contesto
 prima dell'invio e validazione del payload. `useRsvp` è l'adattatore React:
 caricamento, abort/risultati obsoleti, errori con retry, invio disabilitato e
@@ -878,7 +1023,8 @@ Non viene simulato un backend né introdotta persistenza o sincronizzazione brow
 L'ingresso legge una sola query `invito` all'apertura del documento; parametri
 duplicati sono invalidi. `rsvp-demo-individual` risolve Andrea Esempio RSVP;
 `rsvp-demo-inactive`, `rsvp-demo-expired`, `rsvp-demo-answered` e
-`rsvp-demo-collective` permettono di provare gli stati bloccati. Gli altri valori,
+il precedente stato collettivo bloccato permettevano di provare l'indisponibilità.
+Nella 1.7.1 `rsvp-demo-collective` è invece compilabile. Gli altri valori,
 compresi i riferimenti amministrativi `demo-N`, sono invalidi. Il riferimento
 scaduto simula uno stato e non sostituisce la data della configurazione.
 Il solo flag di simulazione completata vive nell'istanza del gateway e si azzera
@@ -886,11 +1032,56 @@ al refresh; non sono conservate informazioni alimentari o una risposta persisten
 Revoca e rigenerazione amministrative non hanno effetti su questo adattatore.
 
 Risoluzione reale, autorizzazioni, persistenza, validazione server e gestione
-della concorrenza spettano alla fase backend. Collettivi, accompagnatori,
+della concorrenza spettano alla fase backend. Accompagnatori,
 modifica risposte e notifiche restano fuori ambito. `npm run validate` include
 test puri, integrazione del servizio/adattatore e controllo degli asset dopo
 la build. `npm run test:rsvp-ui` usa browser installati separatamente, verifica
 desktop/smartphone emulato e preview di produzione, senza artefatti visivi.
+
+### Inviti collettivi, una persona alla volta — fase 1.7.1
+
+`RsvpContext.ready.recipients` sostituisce il precedente singolo `guest` con una
+lista di proiezioni `RsvpRecipient`: `Pick<Guest, id | firstName | lastName>` più
+`responseStatus: pending | answered`. Non contiene età, dati alimentari o l'esito
+presente/assente. Non è una seconda lista gestionale né un'estensione di `Guest`:
+è il contratto pubblico del resolver, ristretto ai destinatari espliciti del link.
+Gruppi organizzativi, inviti e risposte restano separati. La tipologia individuale
+o collettiva deriva dal numero di destinatari, senza un nuovo campo memorizzato.
+
+`RsvpService.submit` e `RsvpGateway.submit` ricevono il `guestId` stabile oltre al
+riferimento. Il servizio risolve nuovamente il contesto e riusa la funzione pura
+`rsvpRecipientState` prima della validazione esistente: persona estranea o già
+risposta non viene inviata al gateway. Il gateway ricontrolla i medesimi vincoli
+e, dopo l'attesa, il blocco contro la sovrascrittura. L'acknowledgement distingue
+simulazione/registrazione; il servizio lo correla al `guestId` nella ricevuta.
+Il demo conserva un `Set` degli ID già risposti separato dai destinatari, senza
+trattenere risposte private. La verifica del Set e l'aggiornamento sono sincroni
+dopo l'ultimo confine asincrono: due invii concorrenti per la stessa persona non
+producono due simulazioni. Non è una transazione server né una garanzia reale.
+
+`useRsvp` è l'unico adattatore React per entrambi i casi: selezione ammessa solo
+per persone in attesa, blocco di selezione e submit durante un invio, errori/retry,
+proiezione dello stato aggiornato per ID dopo la ricevuta e invalidazione a scadenza.
+Una risposta divenuta già presente tra selezione e invio aggiorna la riga senza
+bloccare le altre persone. Non si applica uno stato “risposto” all'intero invito.
+
+`InvitationRsvp` coordina CTA, lista e ricevuta. I destinatari in attesa sono
+pulsanti ampi, quelli già risposti mostrano solo nome e stato. La lista rimane
+nella sezione e permette direttamente una nuova selezione dopo ogni simulazione;
+gli inviti completi mostrano solo il riepilogo. `RsvpPersonForm` è l'unico form,
+estratto dalla 1.6 con gli stessi campi, validazione e stile: viene montato con
+chiave `guestId` per azzerare bozza, errori e campi privati passando a un'altra
+persona. Il focus va al nominativo e poi alla conferma; la selezione collettiva
+mantiene anche istruzioni e stato accessibili. Nessuna tabella amministrativa.
+
+`rsvp-demo-collective` contiene Giulia e Luca in attesa e Sara già risposta.
+`rsvp-demo-completed` è completo all'apertura. La fixture individuale rimane
+indipendente e conserva il proprio flusso. Tutte le fixture rimangono nel ramo DEV,
+senza storage, liste amministrative, nuovi servizi o collegamenti reali.
+Il refresh ripristina i dati iniziali. Le verifiche coprono parziali, completamento,
+IDs estranei/omonimi, no overwrite, concorrenza, riservatezza delle proiezioni,
+scadenza e regressioni individuali, oltre all'esclusione degli asset demo dalla build.
+La 1.7.2 non è implementata.
 
 ### Base introduttiva precedente alla fase 1.6
 

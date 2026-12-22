@@ -11,8 +11,15 @@ import type { InvitationsAction } from "../invitations/state.ts";
 import { createGuestsState, reduceGuests } from "../guests/state.ts";
 import type { GuestsAction } from "../guests/state.ts";
 import type { OrganizationState } from "./contracts.ts";
+import { recordAdministrativeResponse, resetAdministrativeResponse } from "../../domain/rsvp/administrative.ts";
+import type { RsvpDraft } from "../../domain/rsvp/rsvp.ts";
+import type { GuestEditConfirmations, GuestEditDraft } from "../guests/contracts.ts";
+import { applyGuestEdit } from "../guests/edit.ts";
 
 export type OrganizationAction =
+  | { readonly type: "edit-guest"; readonly guestId: string; readonly draft: GuestEditDraft; readonly confirmations: GuestEditConfirmations; readonly recordedAt: string }
+  | { readonly type: "save-response"; readonly guestId: string; readonly draft: RsvpDraft; readonly recordedAt: string }
+  | { readonly type: "reset-response"; readonly guestId: string; readonly confirmed: boolean }
   | { readonly type: "guest"; readonly action: GuestsAction }
   | { readonly type: "invitation"; readonly action: InvitationsAction }
   | { readonly type: "save-group"; readonly id: string; readonly input: GroupDraft; readonly editing: boolean }
@@ -24,10 +31,23 @@ export type OrganizationAction =
 export function createOrganizationState(groups: readonly Group[], guests: readonly Guest[], invitations: readonly Invitation[] = []): OrganizationState {
   indexOrganization(groups, guests);
   return { ...createGuestsState(guests), ...createInvitationsState(invitations, guests), guestDeletionBlock: null,
-    groups, order: normalizeOrganizationOrder(groups, guests), groupOutcome: null, lastMove: null };
+    groups, order: normalizeOrganizationOrder(groups, guests), groupOutcome: null, lastMove: null, responseOutcome: null, editOutcome: null };
 }
 
 export function reduceOrganization(state: OrganizationState, action: OrganizationAction): OrganizationState {
+  if (action.type === "edit-guest") {
+    const result = applyGuestEdit(state.guests, action.guestId, action.draft, action.confirmations, action.recordedAt);
+    return { ...state, guests: result.guests, outcome: null, guestDeletionBlock: null, editOutcome: result.outcome, lastMove: result.nameChanged ? null : state.lastMove };
+  }
+  if (action.type === "save-response" || action.type === "reset-response") {
+    const result = action.type === "save-response"
+      ? recordAdministrativeResponse(state.guests, action.guestId, action.draft, action.recordedAt)
+      : resetAdministrativeResponse(state.guests, action.guestId, action.confirmed);
+    if (result.kind === "saved" || result.kind === "reset") {
+      return { ...state, guests: result.guests, responseOutcome: { kind: result.kind, guestId: result.guestId } };
+    }
+    return { ...state, responseOutcome: result };
+  }
   if (action.type === "invitation") {
     return { ...state, ...reduceInvitations(state, action.action, state.groups, state.guests) };
   }
@@ -35,14 +55,14 @@ export function reduceOrganization(state: OrganizationState, action: Organizatio
     if (action.action.type === "remove" && action.action.confirmed) {
       const invitationIds = guestInvitationIds(state.invitations, action.action.id);
       if (invitationIds.length) {
-        return { ...state, outcome: null, guestDeletionBlock: {
+        return { ...state, outcome: null, editOutcome: null, guestDeletionBlock: {
           code: "invitation-deletion-policy-pending", guestId: action.action.id, invitationIds,
           message: "Cancellazione sospesa: l’invitato è destinatario di inviti esistenti. La politica di cancellazione deve essere approvata; nessun dato è stato modificato.",
         } };
       }
     }
     const next = reduceGuests(state, action.action);
-    return { ...state, ...next, guestDeletionBlock: null, order: next.guests === state.guests ? state.order : normalizeOrganizationOrder(state.groups, next.guests, state.order), lastMove: next.guests === state.guests ? state.lastMove : null };
+    return { ...state, ...next, editOutcome: null, guestDeletionBlock: null, order: next.guests === state.guests ? state.order : normalizeOrganizationOrder(state.groups, next.guests, state.order), lastMove: next.guests === state.guests ? state.lastMove : null };
   }
   try {
     if (action.type === "move-item") {

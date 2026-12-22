@@ -16,6 +16,7 @@ export const adminIdentity: AdminIdentity = {
 };
 
 export const organizationDependencies: OrganizationDependencies = {
+  createResponseTimestamp: () => new Date().toISOString(),
   createInitialGuests: () => withDemoMembership(createDemoGuests()),
   createGuestId,
   createInitialGroups: createDemoGroups,

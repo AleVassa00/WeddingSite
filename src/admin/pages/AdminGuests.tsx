@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { selectGuests } from "../../domain/guests/guests";
 import type { GuestQuery } from "../../domain/guests/guests";
+import { defaultGuestSort, guestSortOptions, nextGuestSort, selectAdminGuests } from "../guests/sorting";
+import type { GuestSort, GuestSortKey } from "../guests/sorting";
 import type { Guest, GuestMutation } from "../../domain/guests/types";
-import type { GuestsController } from "../../application/guests/contracts";
+import type { GuestEditOutcome, GuestsController } from "../../application/guests/contracts";
 import type { Group } from "../../domain/groups/types";
 import { GuestList } from "../components/GuestList";
 import { GuestFormDialog } from "../components/GuestFormDialog";
@@ -15,7 +16,7 @@ interface AdminGuestsProps {
 
 type GuestModal =
   | { mode: "add"; guest: null; initialOutcome: GuestMutation | null }
-  | { mode: "edit" | "delete"; guest: Guest; initialOutcome: GuestMutation | null };
+  | { mode: "edit" | "delete"; guest: Guest; initialOutcome: GuestMutation | null; initialEditOutcome: GuestEditOutcome | null };
 
 const pageSize = 20;
 
@@ -23,25 +24,31 @@ export function AdminGuests({ controller, groups }: AdminGuestsProps) {
   const { guests, outcome, saveGuest, deleteGuest } = controller;
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<GuestQuery["status"]>("all");
-  const [sort, setSort] = useState<GuestQuery["sort"]>("asc");
+  const [sort, setSort] = useState<GuestSort>(defaultGuestSort);
   const [page, setPage] = useState(1);
+  const [dietaryOnly, setDietaryOnly] = useState(false);
   const [modal, setModal] = useState<GuestModal | null>(null);
-  const selected = useMemo(() => selectGuests(guests, { query, status, sort }), [guests, query, status, sort]);
+  const selected = useMemo(() => selectAdminGuests(guests, { query, status, dietaryOnly }, sort), [guests, query, status, sort, dietaryOnly]);
   const totalPages = Math.max(1, Math.ceil(selected.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const pageStart = (currentPage - 1) * pageSize;
   const shown = selected.slice(pageStart, pageStart + pageSize);
   const currentOutcome = outcome !== modal?.initialOutcome ? outcome : null;
-  const completed = currentOutcome?.kind === "saved" || currentOutcome?.kind === "removed";
+  const currentEditOutcome = modal?.mode === "edit" && controller.editOutcome !== modal.initialEditOutcome ? controller.editOutcome : null;
+  const completed = modal?.mode === "edit" ? currentEditOutcome?.kind === "saved" : currentOutcome?.kind === "saved" || currentOutcome?.kind === "removed";
   const activeModal = completed ? null : modal;
 
   function openModal(mode: "edit" | "delete", guest: Guest) {
-    setModal({ mode, guest, initialOutcome: outcome });
+    setModal({ mode, guest, initialOutcome: outcome, initialEditOutcome: controller.editOutcome });
+  }
+  function changeSort(key: GuestSortKey) {
+    setSort(previous => nextGuestSort(previous, key)); setPage(1);
   }
 
   let feedback = "";
   if (outcome?.kind === "saved") feedback = `Salvato ${outcome.guest.firstName} ${outcome.guest.lastName} nella lista dimostrativa.`;
   if (outcome?.kind === "removed") feedback = `Eliminato ${outcome.guest.firstName} ${outcome.guest.lastName} dalla lista dimostrativa.`;
+  if (controller.editOutcome?.kind === "saved") feedback = `Modifiche salvate per ${controller.editOutcome.guest.firstName} ${controller.editOutcome.guest.lastName} nella lista dimostrativa.`;
 
   return (
     <>
@@ -70,10 +77,17 @@ export function AdminGuests({ controller, groups }: AdminGuestsProps) {
             <option value="pending">In attesa</option>
           </select>
         </label>
-        <label className="admin-field" htmlFor="guest-sort">Ordina per cognome
-          <select id="guest-sort" value={sort} onChange={event => { setSort(event.target.value as GuestQuery["sort"]); setPage(1); }}>
-            <option value="asc">A–Z</option><option value="desc">Z–A</option>
+        <label className="admin-field admin-guest-sort-mobile" htmlFor="guest-sort">Ordina
+          <select id="guest-sort" value={`${sort.key}:${sort.direction}`} onChange={event => {
+            const option = guestSortOptions.find(item => item.value === event.target.value);
+            if (option) { setSort(option.sort); setPage(1); }
+          }}>
+            {guestSortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
+        </label>
+        <label className="admin-dietary-filter">
+          <input type="checkbox" checked={dietaryOnly} onChange={event => { setDietaryOnly(event.target.checked); setPage(1); }} />
+          Con esigenze alimentari
         </label>
       </div>
       {selected.length > 0 ? (
@@ -81,7 +95,7 @@ export function AdminGuests({ controller, groups }: AdminGuestsProps) {
           <p className="admin-list-summary" aria-live="polite">
             {pageStart + 1}–{Math.min(pageStart + pageSize, selected.length)} di {selected.length} invitati
           </p>
-          <GuestList guests={shown} groupNames={new Map(groups.map(group => [group.id, group.name]))} onEdit={guest => openModal("edit", guest)} onDelete={guest => openModal("delete", guest)} />
+          <GuestList guests={shown} groupNames={new Map(groups.map(group => [group.id, group.name]))} sort={sort} onSort={changeSort} onEdit={guest => openModal("edit", guest)} onDelete={guest => openModal("delete", guest)} />
           {totalPages > 1 && (
             <nav className="admin-pagination" aria-label="Pagine degli invitati">
               <button className="admin-button" type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Precedente</button>
@@ -100,7 +114,7 @@ export function AdminGuests({ controller, groups }: AdminGuestsProps) {
         <GuestDeleteDialog guest={activeModal.guest} outcome={currentOutcome} deletionBlock={controller.deletionBlock?.guestId === activeModal.guest.id ? controller.deletionBlock : null} onDelete={deleteGuest} onDismiss={() => setModal(null)} />
       )}
       {activeModal && activeModal.mode !== "delete" && (
-        <GuestFormDialog guest={activeModal.guest} outcome={currentOutcome} onSave={saveGuest} onDismiss={() => setModal(null)} />
+        <GuestFormDialog guest={activeModal.guest} outcome={currentOutcome} editOutcome={currentEditOutcome} onSave={saveGuest} onEdit={controller.editGuest} onDismiss={() => setModal(null)} />
       )}
     </>
   );

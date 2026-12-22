@@ -1,6 +1,6 @@
 import type { RsvpContent } from "@/src/domain/wedding/types";
 import type { RsvpService } from "../../application/rsvp/contracts";
-import { IndividualRsvp } from "./IndividualRsvp";
+import { InvitationRsvp } from "./InvitationRsvp";
 
 interface RsvpSectionProps {
   readonly content: RsvpContent;
@@ -28,7 +28,7 @@ export function RsvpSection({ content, service, reference }: RsvpSectionProps) {
             {content.intro} {content.deadlinePrefix}{" "}
             <time dateTime={content.deadline}>{deadline}</time>.
           </p>
-          <IndividualRsvp service={service} reference={reference} actionLabel={content.actionLabel} />
+          <InvitationRsvp service={service} reference={reference} actionLabel={content.actionLabel} />
         </div>
       </div>
     </section>
