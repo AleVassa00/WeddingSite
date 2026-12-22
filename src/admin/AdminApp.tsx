@@ -12,20 +12,23 @@ import { AdminGuests } from "./pages/AdminGuests";
 import { AdminGroups } from "./pages/AdminGroups";
 import { AdminInvitations } from "./pages/AdminInvitations";
 import { InvitationCreateDialog } from "./components/invitations/InvitationCreateDialog";
+import type { InvitationSharingConfig } from "../application/invitations/sharing";
+import { useInvitationSharing } from "./components/invitations/useInvitationSharing";
+import { InvitationFeedback } from "./components/invitations/InvitationSharing";
 
 interface AdminAppProps {
   readonly identity: AdminIdentity;
   readonly organizationDependencies: OrganizationDependencies;
+  readonly sharingConfig: InvitationSharingConfig;
 }
 
-export function AdminApp({ identity, organizationDependencies }: AdminAppProps) {
+export function AdminApp({ identity, organizationDependencies, sharingConfig }: AdminAppProps) {
   const path = useAdminRoute();
   const { guests, groups, invitations } = useOrganization(organizationDependencies);
-  const [invitationDraft, setInvitationDraft] = useState<{ readonly groupId: string | null } | null>(null);
-  const invitationCreated = useCallback(() => {
-    setInvitationDraft(null);
-    window.location.hash = "/inviti";
-    requestAnimationFrame(() => document.getElementById("admin-content")?.focus());
+  const sharing = useInvitationSharing(invitations, sharingConfig);
+  const [invitationDraft, setInvitationDraft] = useState<{ readonly groupId: string | null; readonly createdIds?: readonly string[] } | null>(null);
+  const invitationCreated = useCallback((ids: readonly string[]) => {
+    setInvitationDraft(previous => previous ? { ...previous, createdIds: ids } : previous);
   }, []);
   const section = path === adminMoreSection.path
     ? adminMoreSection
@@ -50,7 +53,7 @@ export function AdminApp({ identity, organizationDependencies }: AdminAppProps) 
       ) : section?.path === "/gruppi" ? (
         <AdminGroups controller={groups} onCreateInvitation={groupId => setInvitationDraft({ groupId })} />
       ) : section?.path === "/inviti" ? (
-        <AdminInvitations controller={invitations} guests={guests.guests} onCreate={() => setInvitationDraft({ groupId: null })} />
+        <AdminInvitations controller={invitations} guests={guests.guests} sharing={sharing} onCreate={() => setInvitationDraft({ groupId: null })} />
       ) : section?.path === adminMoreSection.path ? (
         <AdminMore />
       ) : (
@@ -60,7 +63,8 @@ export function AdminApp({ identity, organizationDependencies }: AdminAppProps) 
         />
       )}
       {invitationDraft && <InvitationCreateDialog controller={invitations} guests={guests.guests} groups={groups.groups} order={groups.order}
-        initialGroupId={invitationDraft.groupId} onDismiss={() => setInvitationDraft(null)} onCreated={invitationCreated} />}
+        initialGroupId={invitationDraft.groupId} createdIds={invitationDraft.createdIds} sharing={sharing} onDismiss={() => setInvitationDraft(null)} onCreated={invitationCreated} />}
+      <InvitationFeedback feedback={sharing.feedback} outcome={invitations.outcome} />
     </AdminLayout>
   );
 }

@@ -1,9 +1,9 @@
 # Continuità dello sviluppo — WeddingSite
 
-Aggiornato il 15 dicembre 2026. **La fase 1.5.3 aggiunge generazione multipla,
-esclusività attiva e trasferimenti confermati atomici.** La fase 1.4.3 rimane conclusa
+Aggiornato il 20 dicembre 2026. **La fase 1.5.4 aggiunge collegamenti dimostrativi,
+copia/WhatsApp, rigenerazione e revoca confermate in memoria.** La fase 1.4.3 rimane conclusa
 a livello implementativo; restano i suoi collaudi reali indicati sotto.
-**La 1.5.4 non è iniziata e attende istruzioni esplicite.**
+**La 1.6 non è iniziata e attende istruzioni esplicite.**
 
 ## Riferimenti e punto di ripresa
 
@@ -31,6 +31,7 @@ branch remoto contenga lo stesso stato. Questa sottofase non effettua commit o p
 | 1.5.1 | Inviti con destinatari espliciti, selezione mista ed esclusioni, rilevamento sovrapposizioni e integrazione nel reducer condiviso; nessuna UI o collegamento |
 | 1.5.2 | Pagina Inviti, selezione guidata e riepilogo, titolo facoltativo, creazione dal menu Gruppi e sospensione provvisoria delle sovrapposizioni |
 | 1.5.3 | Generazione multipla predefinita o collettiva, esclusività attiva, trasferimenti singoli/in blocco confermati e atomici, inattivazione degli inviti svuotati |
+| 1.5.4 | Riferimenti demo separati dagli ID, link automatici e subito condivisibili anche dopo creazione da Gruppi, messaggio personalizzabile, rigenerazione e revoca confermate |
 
 L'amministrazione è una **demo solo in sviluppo**, esclusa dalla build pubblica.
 Invitati e gruppi condividono lo stato in memoria; il refresh ripristina le
@@ -64,6 +65,11 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
 - Con più selezionati il riepilogo propone N inviti individuali con titoli dai
   nominativi oppure un collettivo. Creazione e trasferimenti esplicitamente
   confermati sono atomici e rivalidati; nessuna modifica a RSVP o gruppi.
+- Ogni attivo ha un collegamento dimostrativo separato dall'ID. La rigenerazione
+  cambia solo il riferimento; la revoca conserva i destinatari storici, rende
+  inattivo l'invito e libera l'associazione attiva. Copia e WhatsApp non attestano
+  un invio. La risoluzione pubblica non è implementata e la demo non offre
+  controlli di sicurezza effettivi. Stato e riferimenti si azzerano al refresh.
 - Undo singolo secondo il controller esistente; snackbar temporanea distinta
   dalle future notifiche amministrative. Nessuna persistenza implicita.
 - Design pubblico, animazione e audio approvati; token/font esistenti e
@@ -75,13 +81,14 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
 
 ## Roadmap e decisioni da discutere
 
-1. **Fase 1.5 in corso; 1.5.3 implementata.** Dominio e Application gestiscono
-   inizializzazione validata, selezione/preview, creazione multipla e trasferimenti atomici.
+1. **Fase 1.5.4 implementata.** Dominio e Application gestiscono anche link
+   dimostrativi automatici, rigenerazione e revoca confermate.
    `useOrganization` espone `InvitationsController`; Composition fornisce factory
    vuota e generatore ID. Un unico flusso UI parte da Inviti o dal menu Gruppi.
-   La gestione completa del ciclo di vita sarà affrontata successivamente;
-   la 1.5.4 attende una consegna esplicita.
-   Non sono anticipati collegamenti, condivisione, revoca o compilazione RSVP.
+   Il dialogo conserva la pagina di origine e offre subito i link appena creati,
+   anche in lotti paginati e per destinatario. URL, messaggi e identità sono
+   centralizzati; il testo è personalizzabile dalla UI o dalla configurazione.
+   Risoluzione pubblica, token reali e RSVP non sono implementati; la 1.6 attende istruzioni.
 2. **Ambiti successivi già previsti dai requisiti:** compilazione e gestione
    RSVP, accompagnatori, notifiche e impostazioni. Numerazione, ordine e
    perimetro delle relative fasi non sono ancora fissati.
@@ -138,6 +145,17 @@ con il contenitore) a 1280 e 390 px, anche touch emulato: generazione predefinit
 multipla, alternativa collettiva, trasferimenti confermati singoli/in blocco,
 inattivazione, titoli omonimi, RSVP e cancellazione protetta. Le prove precedenti
 estranee alla modifica non sono state ripetute. Nessun artefatto visivo o report esterno.
+
+Verifiche della 1.5.4: `npm run validate` superato con 137 test (11 nuovi),
+typecheck, lint e build. Suite Inviti: venti scenari mirati superati (21 voci TAP
+con il contenitore) a 1280 e 390 px, incluso touch emulato. Verificati anche
+creazione e condivisione immediata da Gruppi, lotto paginato di 25 inviti,
+messaggio personalizzato, rigenerazione/revoca con annullamento e conferma,
+nuove associazioni dopo revoca, fallback copia e riferimento cambiato durante
+una copia in attesa. WhatsApp è intercettato nella suite e gli appunti simulati:
+si verificano apertura e contenuto del messaggio, senza invii o accesso agli
+appunti reali. L'app nativa e i dispositivi fisici restano da collaudare.
+Nessuna registrazione, GIF, screenshot o report esterno generato.
 
 ## Convenzioni operative
 

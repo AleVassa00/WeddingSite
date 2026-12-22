@@ -13,6 +13,9 @@ import { GroupIcon } from "../groups/GroupIcons";
 import { InvitationPagination } from "./InvitationPagination";
 import { InvitationRecipients } from "./InvitationRecipients";
 import { invitationDisplayTitles, invitationSearchKey } from "./display";
+import type { InvitationSharingController } from "./useInvitationSharing";
+import { InvitationCreatedLinks } from "./InvitationCreatedLinks";
+import { InvitationFeedback } from "./InvitationSharing";
 
 function SelectionCheckbox({ label, state, disabled, onChange }: {
   readonly label: string; readonly state: "all" | "some" | "none"; readonly disabled?: boolean; readonly onChange: (checked: boolean) => void;
@@ -25,10 +28,11 @@ function SelectionCheckbox({ label, state, disabled, onChange }: {
 
 type PickerRow = { readonly kind: "group"; readonly group: Group } | { readonly kind: "guest"; readonly guest: Guest };
 
-export function InvitationCreateDialog({ controller, guests, groups, order, initialGroupId, onDismiss, onCreated }: {
+export function InvitationCreateDialog({ controller, guests, groups, order, initialGroupId, createdIds, sharing, onDismiss, onCreated }: {
   readonly controller: InvitationsController; readonly guests: readonly Guest[]; readonly groups: readonly Group[];
   readonly order: OrganizationOrder; readonly initialGroupId: string | null;
-  readonly onDismiss: () => void; readonly onCreated: () => void;
+  readonly createdIds?: readonly string[]; readonly sharing: InvitationSharingController;
+  readonly onDismiss: () => void; readonly onCreated: (ids: readonly string[]) => void;
 }) {
   const [selection, setSelection] = useState<InvitationSelection>(() => ({ ...emptyInvitationSelection, groupIds: initialGroupId === null ? [] : [initialGroupId] }));
   const [step, setStep] = useState<"select" | "review">("select");
@@ -54,10 +58,10 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
   const currentId = current?.id ?? null;
   const path = groupPath(index, current?.id ?? null);
   const changedOutcome = submission && controller.outcome !== submission.initialOutcome ? controller.outcome : null;
-  const completed = changedOutcome?.kind === "created";
+  const completedIds = changedOutcome?.kind === "created" ? changedOutcome.invitationIds : null;
   const submitting = submission !== null && controller.outcome === submission.initialOutcome;
-  useEffect(() => { if (completed) onCreated(); }, [completed, onCreated]);
-  useEffect(() => { headingRef.current?.focus(); bodyRef.current?.scrollTo({ top: 0 }); }, [step]);
+  useEffect(() => { if (completedIds && !createdIds) onCreated(completedIds); }, [completedIds, createdIds, onCreated]);
+  useEffect(() => { headingRef.current?.focus(); bodyRef.current?.scrollTo({ top: 0 }); }, [step, createdIds]);
 
   const rows: readonly PickerRow[] = (() => {
     if (tab === "people") return selectGuests(guests, { query, status: "all", sort: "asc" }).map(guest => ({ kind: "guest", guest }));
@@ -96,6 +100,16 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
     bodyRef.current?.scrollTo({ top: 0 });
     requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: true }));
   }
+  if (createdIds) return <AdminDialog title={createdIds.length === 1 ? "Invito creato" : "Inviti creati"} className="admin-invitation-dialog" onDismiss={onDismiss}>
+    <div className="admin-invitation-body" ref={bodyRef}>
+      <h3 ref={headingRef} tabIndex={-1}>{createdIds.length === 1 ? "Il collegamento è pronto" : `${createdIds.length} collegamenti pronti`}</h3>
+      <InvitationCreatedLinks ids={createdIds} controller={controller} guests={guests} sharing={sharing} />
+    </div>
+    <footer className="admin-invitation-footer">
+      <InvitationFeedback feedback={sharing.feedback} outcome={controller.outcome} />
+      <div className="admin-dialog-actions"><button className="admin-button admin-button-primary" type="button" onClick={onDismiss}>Fine</button></div>
+    </footer>
+  </AdminDialog>;
   return <AdminDialog title="Nuovo invito" className="admin-invitation-dialog" onDismiss={onDismiss}>
     <ol className="admin-invitation-steps" aria-label="Passaggi di creazione">
       <li aria-current={step === "select" ? "step" : undefined}>1 · Destinatari</li>

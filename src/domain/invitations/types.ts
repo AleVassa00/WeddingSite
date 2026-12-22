@@ -32,7 +32,18 @@ export interface InvitationDraft {
   readonly title?: string;
 }
 
-export type InvitationErrorCode = "duplicate-id" | "empty-recipients" | "invalid-guest" | "duplicate-recipient" | "missing-group" | "invalid-organization" | "invalid-title" | "active-overlap" | "invalid-batch" | "transfer-required" | "transfer-confirmation-required" | "transfer-changed";
+export interface InvitationLink {
+  readonly invitationId: string;
+  readonly reference: string;
+}
+
+// In-memory demo sequence, deliberately not an access token generator.
+export interface InvitationLinkState {
+  readonly links: readonly InvitationLink[];
+  readonly nextReferenceNumber: number;
+}
+
+export type InvitationErrorCode = "duplicate-id" | "empty-recipients" | "invalid-guest" | "duplicate-recipient" | "missing-group" | "invalid-organization" | "invalid-title" | "active-overlap" | "invalid-batch" | "transfer-required" | "transfer-confirmation-required" | "transfer-changed" | "invalid-link" | "missing-invitation" | "inactive-invitation" | "confirmation-required";
 
 export class InvitationRuleError extends Error {
   readonly code: InvitationErrorCode;

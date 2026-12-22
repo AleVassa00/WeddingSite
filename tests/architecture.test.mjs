@@ -68,4 +68,6 @@ test("invitation domain and application preserve architectural boundaries", asyn
   await restrictedImports("src/application/invitations/state.ts", ["react", "@dnd-kit/core", "../../composition/admin", "../../admin/pages/AdminGuests"]);
   await restrictedImports("src/application/invitations/contracts.ts", ["react", "../../config/wedding.config"]);
   await restrictedImports("src/application/invitations/selection.ts", ["react", "../../composition/admin", "../../admin/pages/AdminInvitations"]);
+  await restrictedImports("src/domain/invitations/links.ts", ["react", "../../application/invitations/sharing", "../../config/invitation-sharing.config"]);
+  await restrictedImports("src/application/invitations/sharing.ts", ["react", "../../composition/invitationSharing", "../../config/invitation-sharing.config"]);
 });

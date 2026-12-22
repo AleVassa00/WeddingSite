@@ -3,7 +3,7 @@
 WeddingSite è un frontend React con TypeScript, Vite e CSS personalizzato.
 Vite produce in `dist/` la pagina HTML e gli asset per un hosting statico.
 
-Stato di riferimento: fase 1.5.3, generazione multipla e trasferimenti atomici. Il punto di
+Stato di riferimento: fase 1.5.4, gestione e condivisione dei collegamenti dimostrativi. Il punto di
 ripresa, la roadmap e i collaudi residui sono in
 [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md); i requisiti approvati
 e le decisioni funzionali aperte rimangono in
@@ -556,6 +556,9 @@ o compilazione RSVP. La fase 1.5.3 è descritta sotto.
 
 ### Generazione multipla e trasferimenti — fase 1.5.3
 
+Questa sezione documenta la base della 1.5.3; collegamenti e revoca dimostrativa
+sono aggiunti dalla 1.5.4 descritta sotto.
+
 `Invitation.status` rappresenta soltanto `active`/`inactive`; le vecchie fixture
 senza il campo sono interpretate come attive. I nuovi inviti hanno stato esplicito.
 `validateInvitations` impone almeno un destinatario per gli attivi ed esclusività
@@ -602,6 +605,68 @@ fallimenti nell'ultimo invito senza modifiche parziali. La suite Inviti verifica
 anche generazione multipla dal menu Gruppi, risoluzioni singole/in blocco,
 consenso, inattivazione e conservazione RSVP su desktop e smartphone emulato.
 Nessun backend, storage, link, WhatsApp o nuova dipendenza introdotto.
+
+### Collegamenti dimostrativi e condivisione — fase 1.5.4
+
+`InvitationLink` conserva `invitationId` e `reference`, separati dall'identità
+stabile e dalla composizione dell'invito. `InvitationLinkState` contiene i
+collegamenti e un contatore puro `nextReferenceNumber`. `ensureInvitationLinks`
+assegna automaticamente `demo-1`, `demo-2`, ecc. agli attivi senza riferimento,
+sia nell'inizializzazione sia nella stessa operazione atomica di creazione del
+lotto. Un fallimento conserva inviti, trasferimenti e collegamenti precedenti.
+Il contatore impedisce il riuso dei riferimenti durante la stessa anteprima;
+si azzera con lo stato in memoria e non genera token o unicità tra sessioni.
+
+`domain/invitations/links.ts` verifica associazioni, unicità dei riferimenti e
+presenza di un collegamento per ogni attivo. La rigenerazione richiede conferma
+e cambia soltanto il riferimento, mantenendo la collezione degli inviti.
+La revoca confermata imposta `inactive` e conserva ID, titolo e destinatari
+presenti al momento della revoca. Questi diventano disponibili per altri inviti
+attivi. I riferimenti storici restano nel modello, ma `activeInvitationReference`
+non li rende condivisibili. Trasferimenti parziali conservano il riferimento
+della sorgente; trasferimenti che la svuotano la rendono inattiva come prima.
+RSVP, invitati, gruppi e ordinamento non cambiano. Resta il blocco provvisorio
+sulla cancellazione degli invitati associati, anche a inviti revocati.
+
+Application aggiunge le azioni confermate `regenerate-link` e `revoke`, con esiti
+separati. Il dominio conserva regole pure, mentre `useOrganization` espone
+le operazioni e il riferimento attivo senza copie di invitati o gruppi.
+`application/invitations/sharing.ts` centralizza URL e messaggio: formato
+`<base-pubblica>/?invito=demo-N`, compatibile con sottocartelle e ancore esistenti.
+Non include nominativi o ID amministrativi nel riferimento. La chiave query
+`invito` è riservata alla futura risoluzione pubblica; oggi viene ignorata dalla
+partecipazione. Nessun resolver pubblico o controllo di accesso viene simulato.
+
+`composition/invitationSharing.ts` deriva la base dall'URL amministrativo (o
+dall'override in `config/invitation-sharing.config.ts`) e i nomi da `weddingConfig`.
+Il testo introduttivo personalizzabile è condiviso in memoria tra le viste.
+Nomi e link sono sempre aggiunti dal builder. WhatsApp usa il link di apertura
+con il solo parametro `text`, senza destinatario o numero di telefono: scelta
+del contatto e invio rimangono agli sposi. Non sono memorizzati stati di invio,
+ricezione o apertura.
+
+`InvitationLinkActions` e `InvitationMessageEditor` sono riusati in elenco e
+nell'esito della creazione. Il medesimo dialogo passa al riepilogo dei collegamenti
+appena creati, paginati per 20 e associati ai destinatari. Non cambia route;
+Fine chiude l'anteprima senza obbligare a cercare gli inviti. Copia/WhatsApp sono
+immediati; rigenerazione e revoca usano il menu esistente e un dialogo di conferma.
+La copia usa Clipboard API; in caso di assenza o rifiuto mostra un campo
+selezionabile. Una copia in attesa rileva riferimenti sostituiti o resi inattivi.
+Feedback temporanei e messaggi contestuali restano distinti dalle notifiche.
+
+La UI dichiara che i link sono dimostrativi, si azzerano al refresh e aprono
+soltanto la partecipazione generica. Revoca e rigenerazione non bloccano accessi
+reali. Tutti i nuovi moduli entrano solo dall'ingresso amministrativo: configurazione,
+dati dimostrativi e controlli gestionali restano esclusi dalla build pubblica.
+Non sono aggiunti backend, persistenza, autenticazione, dipendenze o RSVP pubblico.
+La fase 1.6 attende istruzioni.
+
+La verifica della 1.5.4 comprende undici test mirati di dominio/Application e
+venti scenari browser nella suite Inviti (21 voci TAP con il contenitore),
+inclusi copia negata, copia in attesa durante una rigenerazione, condivisione
+immediata da Gruppi e lotto di 25 collegamenti. WhatsApp e appunti sono
+intercettati/simulati in test: nessun messaggio viene inviato. Non è un collaudo
+dell'app nativa WhatsApp o dei dispositivi fisici.
 
 ### Riutilizzo per altre coppie
 

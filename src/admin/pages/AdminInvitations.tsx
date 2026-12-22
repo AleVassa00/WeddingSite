@@ -7,13 +7,20 @@ import { AdminIcon } from "../components/AdminIcon";
 import { invitationDisplayTitles, invitationSearchKey } from "../components/invitations/display";
 import { InvitationRecipients } from "../components/invitations/InvitationRecipients";
 import { InvitationPagination } from "../components/invitations/InvitationPagination";
+import type { InvitationSharingController } from "../components/invitations/useInvitationSharing";
+import { InvitationDemoNotice, InvitationLinkActions, InvitationMessageEditor } from "../components/invitations/InvitationSharing";
+import { InvitationLifecycleDialog } from "../components/invitations/InvitationLifecycleDialog";
+import { GroupActions } from "../components/groups/GroupActions";
+import type { InvitationOutcome } from "../../application/invitations/contracts";
 
-export function AdminInvitations({ controller, guests, onCreate }: {
+export function AdminInvitations({ controller, guests, sharing, onCreate }: {
   readonly controller: InvitationsController; readonly guests: readonly Guest[]; readonly onCreate: () => void;
+  readonly sharing: InvitationSharingController;
 }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [openedId, setOpenedId] = useState<string | null>(null);
+  const [modal, setModal] = useState<{ readonly id: string; readonly operation: "regenerate" | "revoke"; readonly initialOutcome: InvitationOutcome | null } | null>(null);
   const byGuest = useMemo(() => new Map(guests.map(guest => [guest.id, guest])), [guests]);
   const active = controller.invitations.filter(isInvitationActive);
   const titles = invitationDisplayTitles(controller.invitations);
@@ -28,6 +35,7 @@ export function AdminInvitations({ controller, guests, onCreate }: {
   const pages = Math.max(1, Math.ceil(filtered.length / 20));
   const currentPage = Math.min(page, pages);
   const opened = controller.invitations.find(invitation => invitation.id === openedId);
+  const changing = controller.invitations.find(invitation => invitation.id === modal?.id);
   return <>
     <div className="admin-page-heading admin-guests-heading">
       <div><h1>Inviti</h1><p>Le persone che desiderate riunire, invito per invito.</p></div>
@@ -37,7 +45,8 @@ export function AdminInvitations({ controller, guests, onCreate }: {
       <p><strong>{controller.invitations.length}</strong> {controller.invitations.length === 1 ? "invito creato" : "inviti creati"}</p><p><strong>{associated.size}</strong> {associated.size === 1 ? "invitato associato" : "invitati associati"}</p>
       <p><strong>{active.length}</strong> {active.length === 1 ? "invito attivo" : "inviti attivi"}</p>
     </div>
-    {controller.outcome?.kind === "created" && <p className="admin-invitation-success" role="status">{controller.outcome.message} Potete consultare i destinatari qui sotto.</p>}
+    <InvitationDemoNotice />
+    <InvitationMessageEditor sharing={sharing} sampleId={active[0]?.id} />
     <label className="admin-field admin-invitation-search">Cerca inviti o destinatari
       <input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
     </label>
@@ -46,10 +55,18 @@ export function AdminInvitations({ controller, guests, onCreate }: {
       <div className="admin-invitation-cards">
         {filtered.slice((currentPage - 1) * 20, currentPage * 20).map(invitation => <article className="admin-invitation-card" key={invitation.id}>
           <span className="admin-invitation-emblem"><AdminIcon name="invitation" /></span>
-          <div><h2>{titles.get(invitation.id)}</h2>
-            <p>{invitation.recipientIds.length} {invitation.recipientIds.length === 1 ? "destinatario" : "destinatari"} <span aria-hidden="true">·</span> {isInvitationActive(invitation) ? invitationKind(invitation) === "individual" ? "Individuale" : "Collettivo" : "Inattivo"}</p>
+          <div className="admin-invitation-card-content">
+            <div className="admin-invitation-card-heading"><div><h2>{titles.get(invitation.id)}</h2>
+              <p>{invitation.recipientIds.length} {invitation.recipientIds.length === 1 ? "destinatario" : "destinatari"} <span aria-hidden="true">·</span> {isInvitationActive(invitation) ? invitationKind(invitation) === "individual" ? "Individuale" : "Collettivo" : "Inattivo"}</p></div>
+              {isInvitationActive(invitation) && <GroupActions name={titles.get(invitation.id)!} actions={[
+                { label: "Rigenera collegamento", icon: "undo", run: () => setModal({ id: invitation.id, operation: "regenerate", initialOutcome: controller.outcome }) },
+                { label: "Revoca invito", icon: "remove", danger: true, run: () => setModal({ id: invitation.id, operation: "revoke", initialOutcome: controller.outcome }) },
+              ]} />}
+            </div>
+            <div className="admin-invitation-card-footer"><InvitationLinkActions id={invitation.id} title={titles.get(invitation.id)!} sharing={sharing} />
+              <button className="admin-row-action" type="button" aria-label={`Destinatari di ${titles.get(invitation.id)}`} onClick={() => setOpenedId(invitation.id)}>Destinatari →</button>
+            </div>
           </div>
-          <button className="admin-button" type="button" aria-label={`Destinatari di ${titles.get(invitation.id)}`} onClick={() => setOpenedId(invitation.id)}>Destinatari →</button>
         </article>)}
       </div>
       <InvitationPagination page={currentPage} pages={pages} onChange={setPage} label="Pagine degli inviti" />
@@ -64,5 +81,7 @@ export function AdminInvitations({ controller, guests, onCreate }: {
       {!isInvitationActive(opened) && !opened.recipientIds.length && <p className="admin-invitation-note">Tutti i destinatari sono stati trasferiti. L’invito è inattivo e conserva la propria identità.</p>}
       <InvitationRecipients guests={guests.filter(guest => opened.recipientIds.includes(guest.id))} invitations={controller.invitations} />
     </AdminDialog>}
+    {modal && changing && <InvitationLifecycleDialog invitation={changing} title={titles.get(changing.id)!} operation={modal.operation}
+      controller={controller} initialOutcome={modal.initialOutcome} onBeforeConfirm={sharing.clearFeedback} onDismiss={() => setModal(null)} />}
   </>;
 }

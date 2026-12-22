@@ -8,6 +8,7 @@ import type { InvitationSelection } from "../../domain/invitations/types";
 import type { InvitationsController } from "../invitations/contracts";
 import { changeInvitationSelection, excludeInvitationGuests, previewInvitation } from "../invitations/selection";
 import type { InvitationCreationOptions, InvitationSelectionTarget } from "../invitations/selection";
+import { activeInvitationReference } from "../../domain/invitations/links";
 import { createOrganizationState, reduceOrganization } from "./state";
 
 export function useOrganization(dependencies: OrganizationDependencies): { guests: GuestsController; groups: GroupsController; invitations: InvitationsController } {
@@ -24,6 +25,9 @@ export function useOrganization(dependencies: OrganizationDependencies): { guest
   const changeSelection = useCallback((selection: InvitationSelection, target: InvitationSelectionTarget, checked: boolean) =>
     changeInvitationSelection(state.groups, state.guests, selection, target, checked), [state.groups, state.guests]);
   const excludeGuests = useCallback((selection: InvitationSelection, ids: readonly string[]) => excludeInvitationGuests(state.groups, state.guests, selection, ids), [state.groups, state.guests]);
+  const referenceFor = useCallback((id: string) => activeInvitationReference(state.invitations, state.linkState, id), [state.invitations, state.linkState]);
+  const regenerateLink = useCallback((id: string, confirmed: boolean) => dispatch({ type: "invitation", action: { type: "regenerate-link", id, confirmed } }), []);
+  const revokeInvitation = useCallback((id: string, confirmed: boolean) => dispatch({ type: "invitation", action: { type: "revoke", id, confirmed } }), []);
 
   const saveGuest = useCallback((input: GuestName, id: string | null, duplicateConfirmed: boolean) => {
     dispatch({ type: "guest", action: { type: "save", input, id: id ?? createGuestId(), editing: id !== null, duplicateConfirmed } });
@@ -47,7 +51,7 @@ export function useOrganization(dependencies: OrganizationDependencies): { guest
 
   return {
     guests: { guests: state.guests, outcome: state.outcome, deletionBlock: state.guestDeletionBlock, saveGuest, deleteGuest },
-    invitations: { invitations: state.invitations, outcome: state.invitationOutcome, overlaps, createInvitation, preview, changeSelection, excludeGuests },
+    invitations: { invitations: state.invitations, outcome: state.invitationOutcome, overlaps, createInvitation, preview, changeSelection, excludeGuests, referenceFor, regenerateLink, revokeInvitation },
     groups: { groups: state.groups, guests: state.guests, order: state.order, outcome: state.groupOutcome, saveGroup, deleteGroup, assignGuests, moveItem, undoMove, canUndoMove: state.lastMove !== null, lastMove: state.lastMove },
   };
 }

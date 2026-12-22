@@ -5,8 +5,8 @@ RSVP introduttivo, regali e saluti, con un pannello amministrativo dimostrativo
 disponibile soltanto in sviluppo.
 
 Per riprendere il lavoro in una nuova conversazione, partire da
-[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): la fase 1.5.3 aggiunge
-generazione multipla e trasferimenti confermati tra inviti attivi.
+[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): la fase 1.5.4 aggiunge
+collegamenti dimostrativi, copia, WhatsApp, rigenerazione e revoca in memoria.
 
 ## Installazione e avvio
 
@@ -74,6 +74,12 @@ Gli effetti sonori della busta sono attivi per impostazione iniziale. Imposta
 disattivare anche il caricamento delle clip. Le registrazioni e i dettagli
 della licenza sono descritti in [ARCHITECTURE.md](ARCHITECTURE.md#effetti-sonori).
 
+La configurazione amministrativa dei collegamenti è in
+`src/config/invitation-sharing.config.ts`: testo iniziale del messaggio e URL
+pubblico opzionale. Senza override l'URL è derivato dalla pagina amministrativa,
+conservando host, porta ed eventuale sottocartella. Il messaggio è personalizzabile
+anche dalla UI; nomi degli sposi e collegamento vengono aggiunti automaticamente.
+
 La variante sperimentale dissolve carta e cornice al termine dell’apertura e mantiene
 il testo sopra la foto impostata in `hero.revealPhoto` dentro `wedding.config.ts`.
 I WebP orizzontali derivano da `immagini/tramonto orizzontale.png`.
@@ -109,7 +115,16 @@ con il gruppo preselezionato. Ogni invitato può appartenere a un solo invito
 attivo: le associazioni esistenti si risolvono con esclusione o trasferimento,
 anche in blocco, con conferma esplicita. Creazione e trasferimenti sono atomici;
 gli inviti svuotati diventano inattivi conservando identità e titolo.
-Non sono generati collegamenti o autorizzazioni RSVP.
+Ogni invito attivo riceve automaticamente un collegamento dimostrativo. Copia e
+WhatsApp sono disponibili nell'elenco e subito dopo la creazione, nel medesimo
+dialogo e senza lasciare Gruppi o Inviti. Nei lotti ciascun collegamento è
+associato ai destinatari, con paginazione. Rigenerazione e revoca richiedono
+conferma dal menu contestuale. La revoca conserva i destinatari storici e libera
+l'associazione attiva; non modifica gli RSVP. Copiare o aprire WhatsApp non
+registra un invio o una ricezione.
+I collegamenti aprono la partecipazione generica: la risoluzione dell'invito
+non è implementata. Riferimenti, rigenerazione e revoca sono simulati in memoria,
+senza autenticazione o garanzie di sicurezza; il refresh azzera la demo.
 Le appartenenze organizzative non modificano gli inviti creati o le risposte RSVP.
 Risposte RSVP, Notifiche e Impostazioni restano segnaposto. Le notifiche sono
 raggiungibili dalla campanella nell’header.

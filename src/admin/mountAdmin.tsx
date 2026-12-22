@@ -9,6 +9,7 @@ import "./styles/groups.css";
 import "./styles/invitations.css";
 import { AdminApp } from "./AdminApp";
 import { adminIdentity, organizationDependencies } from "../composition/admin";
+import { createInvitationSharingConfig } from "../composition/invitationSharing";
 
 export function mountAdmin() {
   const root = document.getElementById("admin-root");
@@ -16,7 +17,7 @@ export function mountAdmin() {
 
   createRoot(root).render(
     <StrictMode>
-      <AdminApp identity={adminIdentity} organizationDependencies={organizationDependencies} />
+      <AdminApp identity={adminIdentity} organizationDependencies={organizationDependencies} sharingConfig={createInvitationSharingConfig(window.location.href)} />
     </StrictMode>,
   );
 }

@@ -4,9 +4,9 @@ Questo documento è il riferimento dei requisiti funzionali approvati e delle
 decisioni ancora aperte. Le sezioni funzionali, eccetto «Decisioni aperte»,
 descrivono requisiti approvati: non implicano che siano già tutti implementati.
 Invitati, gruppi e ordinamento sono implementati nel frontend dimostrativo fino
-alla fase 1.4.3; la 1.5.3 aggiunge generazione multipla, esclusività degli
-inviti attivi e trasferimenti confermati sulla base della 1.5.1–1.5.2.
-Collegamenti e compilazione RSVP restano da realizzare.
+alla fase 1.4.3; la 1.5.4 aggiunge collegamenti dimostrativi e condivisione
+alle funzioni di composizione, generazione multipla e trasferimento degli inviti.
+Risoluzione pubblica e compilazione RSVP restano da realizzare.
 Stato, roadmap e verifiche residue sono in
 [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md); i dettagli tecnici in
 [ARCHITECTURE.md](../ARCHITECTURE.md).
@@ -96,6 +96,20 @@ Stato, roadmap e verifiche residue sono in
   dei collegamenti già distribuiti.
 - La partecipazione conserva la stessa identità visiva per tutti i collegamenti.
 - I collegamenti sono facilmente condivisibili tramite WhatsApp.
+- Ogni invito attivo riceve automaticamente un collegamento. Il riferimento
+  del link è distinto dall'ID stabile dell'invito; nella 1.5.4 è solo dimostrativo.
+- Copia e WhatsApp sono disponibili nell'elenco e subito dopo la creazione,
+  anche multipla, da Inviti o Gruppi senza navigazione obbligatoria.
+- Il messaggio WhatsApp è personalizzabile e include sempre i nomi degli sposi
+  e il link. Gli sposi scelgono destinatario e invio in WhatsApp; nessun numero
+  di telefono è richiesto agli invitati. Copia e apertura non attestano un invio
+  o una ricezione.
+- Rigenerazione e revoca sono nel menu e richiedono conferma. La prima sostituisce
+  il riferimento conservando ID, destinatari e RSVP. La seconda rende inattivo
+  l'invito, conserva i destinatari storici e libera il vincolo di associazione attiva.
+- Gli inattivi non consentono copia o condivisione. Queste operazioni della
+  1.5.4 sono simulate in memoria, non controlli di sicurezza; i link non risolvono
+  ancora un invito e il refresh azzera la demo.
 - L’accesso tramite collegamento non verifica in modo assoluto l’identità di chi lo usa.
 
 ## Compilazione RSVP
@@ -158,14 +172,15 @@ esclusività degli inviti attivi e trasferimenti confermati sono ora approvate.
   Nessuna cancellazione a cascata o modifica implicita è approvata.
 - Visualizzazione dell’esito completo delle risposte degli altri componenti.
 - Limiti gestionali e tecnici per gli accompagnatori.
-- Ciclo di vita, revoca e rigenerazione dei collegamenti.
+- Ulteriori regole del ciclo di vita, oltre alla revoca e rigenerazione
+  dimostrative definite nella 1.5.4; funzionamento reale e autorizzazioni lato server.
 - Gestione definitiva delle anomalie.
 - Tecnologia backend e database.
 - Autenticazione amministrativa.
 - Politiche di conservazione dei dati.
 - Conferma definitiva della scadenza RSVP, attualmente proposta per il 31 luglio 2027.
 
-## Stato implementativo al termine della fase 1.5.3
+## Stato implementativo al termine della fase 1.5.4
 
 La sezione RSVP pubblica conserva il pulsante disabilitato: non esiste ancora
 un modulo di compilazione. Il pannello, disponibile soltanto in sviluppo,
@@ -178,14 +193,15 @@ guidata con selezioni miste, gruppi esplorabili, esclusioni, riepilogo e titolo
 facoltativo per l'invito singolo/collettivo, oppure nominativi automatici nella
 generazione multipla. I destinatari restano espliciti e indipendenti dai gruppi;
 esclusività attiva, trasferimenti confermati e creazione atomica sono implementati,
-con inattivazione automatica dei soli inviti svuotati. Il ciclo di vita completo
-non è implementato.
+con inattivazione automatica degli inviti svuotati. Sono presenti anche collegamenti
+dimostrativi automatici, copia, apertura WhatsApp, rigenerazione e revoca confermate.
+Il ciclo di vita completo e i controlli reali non sono implementati.
 Risposte RSVP, Notifiche e Impostazioni sono pagine segnaposto.
 La demo inizializza gli inviti vuoti. In attesa della politica di cancellazione, Application sospende
 esplicitamente la rimozione di un invitato associato, preservando tutti i dati:
 è una protezione tecnica provvisoria, non una decisione funzionale definitiva.
-Non sono implementati collegamenti personalizzati, token, accompagnatori,
+Non sono implementati risoluzione pubblica degli inviti, token di produzione, accompagnatori,
 notifiche effettive, backend, API, database o autenticazione. I dati sono
-dimostrativi, restano in memoria e si ripristinano al refresh. La sottofase 1.5.4
+dimostrativi, restano in memoria e si ripristinano al refresh. La fase 1.6
 non è iniziata; richiede una consegna esplicita, senza trasformare le decisioni
 aperte in requisiti impliciti.

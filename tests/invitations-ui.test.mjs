@@ -1,7 +1,8 @@
-/* global document, window */
+/* global document, window, navigator */
 import assert from "node:assert/strict";
 import test from "node:test";
 import process from "node:process";
+import { URL } from "node:url";
 import { createRequire } from "node:module";
 import { createServer } from "vite";
 
@@ -26,6 +27,23 @@ const selection = (dialog, i) => dialog.getByRole("checkbox", { name: `Seleziona
 async function count(dialog, expected) {
   assert.match(await dialog.locator(".admin-invitation-footer > p").innerText(), new RegExp(`^${expected} destinatari?`));
 }
+async function finishCreation(page) {
+  const completed = page.getByRole("dialog", { name: /^Invito creato$|^Inviti creati$/ });
+  await completed.waitFor();
+  await completed.getByRole("button", { name: "Fine", exact: true }).click();
+  // Tests that inspect the catalogue navigate explicitly; creation no longer redirects.
+  await page.evaluate(() => window.location.hash = "/inviti");
+  await page.getByRole("heading", { level: 1, name: "Inviti", exact: true }).waitFor();
+}
+async function mockClipboard(page, fail = false) {
+  await page.evaluate(fails => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async value => {
+      if (fails) throw new Error("Clipboard denied");
+      window.__copiedLink = value;
+    } } });
+  }, fail);
+}
+async function copiedLink(page) { return page.evaluate(() => window.__copiedLink); }
 async function layout(page, dialog) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "nessun overflow orizzontale");
   const box = await dialog.boundingBox();
@@ -36,7 +54,7 @@ async function layout(page, dialog) {
   assert.ok(footer.y + footer.height <= viewport.height, "conferma sempre visibile");
 }
 
-test("Inviti: flussi mirati della fase 1.5.3", { timeout: 180000 }, async t => {
+test("Inviti: flussi mirati fino alla fase 1.5.4", { timeout: 180000 }, async t => {
   const server = await createServer({ server: { host: "127.0.0.1", port: 0 } });
   await server.listen();
   let browser;
@@ -44,7 +62,7 @@ test("Inviti: flussi mirati della fase 1.5.3", { timeout: 180000 }, async t => {
     browser = await chromium.launch({ headless: true, env: { ...process.env, CHROME_LOG_FILE: process.platform === "win32" ? "NUL" : "/dev/null" },
       ...(process.env.WEDDING_BROWSER_PATH ? { executablePath: process.env.WEDDING_BROWSER_PATH } : {}) });
     const address = `http://127.0.0.1:${server.httpServer.address().port}/admin/`;
-    async function withPage(width, run, invitations = [], route = "/inviti") {
+    async function withPage(width, run, invitations = [], route = "/inviti", guestFixtures = guests) {
       const context = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, ...(width < 500 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : {}) });
       const page = await context.newPage();
       page.setDefaultTimeout(8000);
@@ -52,7 +70,7 @@ test("Inviti: flussi mirati della fase 1.5.3", { timeout: 180000 }, async t => {
       page.on("pageerror", error => errors.push(String(error)));
       await page.route("**/src/composition/admin.ts*", request => request.fulfill({ contentType: "text/javascript", body: `import {weddingConfig} from "/src/config/wedding.config.ts";
 export const adminIdentity={couple:weddingConfig.couple,date:weddingConfig.date};
-export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(groups)},createInitialGuests:()=>${JSON.stringify(guests)},createInitialInvitations:()=>${JSON.stringify(invitations)},createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),createInvitationId:()=>crypto.randomUUID()};` }));
+export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(groups)},createInitialGuests:()=>${JSON.stringify(guestFixtures)},createInitialInvitations:()=>${JSON.stringify(invitations)},createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),createInvitationId:()=>crypto.randomUUID()};` }));
       try {
         await page.goto(`${address}#${route}`);
         await page.getByRole("heading", { level: 1, name: route === "/inviti" ? "Inviti" : "Gruppi", exact: true }).waitFor();
@@ -109,7 +127,7 @@ export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(
         assert.equal(await dialog.getByRole("textbox", { name: /Titolo dell’invito/ }).inputValue(), "Le nostre famiglie");
         await layout(page, dialog);
         await dialog.getByRole("button", { name: "Crea invito", exact: true }).click();
-        await dialog.waitFor({ state: "detached" });
+        await finishCreation(page);
         await page.getByRole("heading", { name: "Le nostre famiglie", exact: true }).waitFor();
         assert.match(await page.locator(".admin-invitation-card").innerText(), /3 destinatari.*Collettivo/s);
         assert.match(await page.getByLabel("Riepilogo inviti").innerText(), /3 invitati associati/);
@@ -149,7 +167,7 @@ export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(
         await count(dialog, 2);
         assert.equal(await dialog.getByRole("button", { name: "Crea invito", exact: true }).isEnabled(), true);
         await dialog.getByRole("button", { name: "Crea invito", exact: true }).click();
-        await dialog.waitFor({ state: "detached" });
+        await finishCreation(page);
         assert.equal(await page.locator(".admin-invitation-card").count(), 2);
         await page.getByRole("button", { name: "Destinatari di Primo invito", exact: true }).click();
         assert.equal(await page.getByRole("dialog").locator("li").count(), 1);
@@ -172,7 +190,7 @@ export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(
         assert.equal(await dialog.getByRole("radio", { name: /Un invito per ciascuna persona/ }).isChecked(), true);
         assert.match(await dialog.innerText(), /Verranno creati 3 inviti individuali/);
         await dialog.getByRole("button", { name: "Crea 3 inviti", exact: true }).click();
-        await dialog.waitFor({ state: "detached" });
+        await finishCreation(page);
         await page.getByRole("heading", { name: guestName(1), exact: true }).waitFor();
         assert.equal(await page.locator(".admin-invitation-card").count(), 3);
         for (const card of await page.locator(".admin-invitation-card").all()) assert.match(await card.innerText(), /1 destinatario.*Individuale/s);
@@ -214,7 +232,7 @@ export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(
           await dialog.getByRole("checkbox", { name: /Confermo il trasferimento/ }).check();
           await layout(page, dialog);
           await dialog.getByRole("button", { name: mode === "individuals" ? "Crea 4 inviti" : "Crea invito", exact: true }).click();
-          await dialog.waitFor({ state: "detached" });
+          await finishCreation(page);
           assert.equal(await page.locator(".admin-invitation-card").count(), mode === "individuals" ? 6 : 3);
           const previous = page.locator(".admin-invitation-card").filter({ has: page.getByRole("heading", { name: "Famiglia precedente", exact: true }) });
           assert.match(await previous.innerText(), /0 destinatari.*Inattivo/s);
@@ -249,6 +267,152 @@ export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(
       }, [{ id: "family", title: "Invito esistente", recipientIds: ["p0", "p1"] }]));
     }
 
+    for (const width of [1280, 390]) {
+      await t.test(`collegamenti subito disponibili da Gruppi e WhatsApp personalizzabile a ${width}px`, async () => withPage(width, async (page, context) => {
+        await mockClipboard(page);
+        await context.route("https://wa.me/**", route => route.fulfill({ contentType: "text/html", body: "<p>Anteprima WhatsApp di prova</p>" }));
+        const menu = page.locator('[data-group-id="a"] > header').getByRole("button", { name: "Azioni per Famiglia A", exact: true });
+        if (width < 500) await menu.tap(); else await menu.click();
+        await page.getByRole("button", { name: "Crea invito", exact: true }).click();
+        const form = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
+        await form.getByRole("button", { name: "Rivedi selezione" }).click();
+        await form.getByRole("button", { name: "Crea 3 inviti", exact: true }).click();
+        const completed = page.getByRole("dialog", { name: "Inviti creati", exact: true });
+        await completed.waitFor();
+        assert.equal(new URL(page.url()).hash, "#/gruppi");
+        await layout(page, completed);
+        assert.equal(await completed.locator(".admin-created-link").count(), 3);
+        const references = new Set();
+        for (const id of [0, 1, 2]) {
+          const item = completed.locator(".admin-created-link").filter({ has: page.getByRole("heading", { name: guestName(id), exact: true }) });
+          assert.match(await item.innerText(), new RegExp(guestName(id)));
+          await item.getByRole("button", { name: `Copia collegamento di ${guestName(id)}`, exact: true }).click();
+          const url = new URL(await copiedLink(page));
+          assert.equal(url.pathname, "/"); assert.match(url.searchParams.get("invito"), /^demo-\d+$/);
+          references.add(url.href);
+        }
+        assert.equal(references.size, 3);
+        assert.match(await completed.getByRole("status").innerText(), /Collegamento copiato/);
+        await completed.locator("summary").filter({ hasText: "Messaggio WhatsApp" }).click();
+        await completed.getByRole("textbox", { name: "Testo personalizzato" }).fill("Vi aspettiamo! ♥ & a presto");
+        const whatsapp = completed.getByRole("link", { name: `Condividi ${guestName(0)} tramite WhatsApp`, exact: true });
+        const href = new URL(await whatsapp.getAttribute("href"));
+        const message = href.searchParams.get("text");
+        assert.match(message, /Vi aspettiamo! ♥ & a presto/);
+        assert.match(message, /Veronica e Maurizio/);
+        assert.match(message, /\?invito=demo-1/);
+        assert.deepEqual([...href.searchParams.keys()], ["text"]);
+        const popupPromise = page.waitForEvent("popup");
+        await whatsapp.click();
+        const popup = await popupPromise;
+        await popup.waitForURL(/wa\.me/u);
+        assert.equal(new URL(popup.url()).searchParams.get("text"), message);
+        await popup.close();
+        assert.equal(await completed.locator(".admin-created-link").count(), 3);
+        assert.doesNotMatch(await completed.innerText(), /inviato|ricevuto/iu);
+        await completed.getByRole("button", { name: "Fine", exact: true }).click();
+        assert.equal(new URL(page.url()).hash, "#/gruppi");
+        await page.evaluate(() => window.location.hash = "/inviti");
+        await page.getByRole("heading", { name: "Inviti", level: 1, exact: true }).waitFor();
+        assert.equal(await page.locator(".admin-invitation-card").count(), 3);
+      }, [], "/gruppi"));
+
+      await t.test(`rigenerazione e revoca confermate, storico e nuova associazione a ${width}px`, async () => withPage(width, async page => {
+        await mockClipboard(page);
+        const card = page.locator(".admin-invitation-card").filter({ has: page.getByRole("heading", { name: "Famiglia", exact: true }) });
+        await card.getByRole("button", { name: "Copia collegamento di Famiglia", exact: true }).click();
+        const before = await copiedLink(page);
+        async function operation(label) {
+          await card.getByRole("button", { name: "Azioni per Famiglia", exact: true }).click();
+          await page.getByRole("button", { name: label, exact: true }).click();
+          return page.getByRole("dialog", { name: label, exact: true });
+        }
+        let dialog = await operation("Rigenera collegamento");
+        await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
+        await card.getByRole("button", { name: "Copia collegamento di Famiglia", exact: true }).click();
+        assert.equal(await copiedLink(page), before);
+        dialog = await operation("Rigenera collegamento");
+        assert.match(await dialog.innerText(), /Operazione simulata in memoria/);
+        await dialog.getByRole("button", { name: "Rigenera collegamento", exact: true }).click();
+        await dialog.waitFor({ state: "detached" });
+        await card.getByRole("button", { name: "Copia collegamento di Famiglia", exact: true }).click();
+        const after = await copiedLink(page);
+        assert.notEqual(after, before);
+        assert.match(await card.innerText(), /2 destinatari/);
+        assert.match(new URL(await card.getByRole("link", { name: "Condividi Famiglia tramite WhatsApp", exact: true }).getAttribute("href")).searchParams.get("text"), new RegExp(after.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+        dialog = await operation("Revoca invito");
+        await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
+        assert.equal(await card.getByRole("link").count(), 1);
+        dialog = await operation("Revoca invito");
+        await dialog.getByRole("button", { name: "Revoca invito", exact: true }).click();
+        await dialog.waitFor({ state: "detached" });
+        assert.match(await card.innerText(), /2 destinatari.*Inattivo/s);
+        assert.equal(await card.getByRole("link").count(), 0);
+        assert.equal(await card.getByRole("button", { name: /Copia collegamento|Azioni per/ }).count(), 0);
+        await card.getByRole("button", { name: "Destinatari di Famiglia", exact: true }).click();
+        const historical = page.getByRole("dialog", { name: "Famiglia", exact: true });
+        assert.equal(await historical.locator("li").count(), 2);
+        await historical.getByRole("button", { name: "Chiudi", exact: true }).click();
+        await page.getByRole("button", { name: "Nuovo invito", exact: true }).click();
+        const form = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
+        await selection(form, 0).check(); await selection(form, 1).check();
+        await form.getByRole("button", { name: "Rivedi selezione" }).click();
+        assert.equal(await form.getByRole("button", { name: "Crea 2 inviti", exact: true }).isEnabled(), true);
+        await form.getByRole("button", { name: "Crea 2 inviti", exact: true }).click();
+        const completed = page.getByRole("dialog", { name: "Inviti creati", exact: true });
+        await completed.waitFor();
+        await completed.getByRole("button", { name: `Copia collegamento di ${guestName(0)}`, exact: true }).click();
+        assert.notEqual(await copiedLink(page), after);
+        await completed.getByRole("button", { name: "Fine", exact: true }).click();
+        await page.evaluate(() => window.location.hash = "/invitati");
+        await page.getByRole("searchbox", { name: "Cerca per nome o cognome" }).fill("Ospite 01");
+        assert.match(await page.locator('[data-guest-id="p1"]').innerText(), /Presente/);
+      }, [{ id: "family", title: "Famiglia", recipientIds: ["p0", "p1"] }, { id: "other", title: "Altro", recipientIds: ["p2"] }]));
+
+      await t.test(`copia negata con selezione manuale del collegamento a ${width}px`, async () => withPage(width, async page => {
+        await mockClipboard(page, true);
+        await page.getByRole("button", { name: "Copia collegamento di Invito di prova", exact: true }).click();
+        const field = page.getByRole("textbox", { name: "Collegamento dimostrativo di Invito di prova", exact: true });
+        await field.waitFor();
+        assert.match(await field.inputValue(), /\?invito=demo-1/);
+        assert.equal(await field.evaluate(input => input.readOnly && input.selectionStart === 0 && input.selectionEnd === input.value.length), true);
+        assert.match(await page.getByRole("alert").innerText(), /Copia automatica non disponibile/);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
+      }, [{ id: "one", title: "Invito di prova", recipientIds: ["p0"] }]));
+    }
+
+    await t.test("lotto di 25 inviti condivisibili per destinatario senza lasciare Gruppi", async () => withPage(390, async page => {
+      await mockClipboard(page);
+      await page.locator('[data-group-id="a"] > header').getByRole("button", { name: "Azioni per Famiglia A", exact: true }).click();
+      await page.getByRole("button", { name: "Crea invito", exact: true }).click();
+      const form = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
+      await count(form, 25);
+      await form.getByRole("button", { name: "Rivedi selezione" }).click();
+      await form.getByRole("button", { name: "Crea 25 inviti", exact: true }).click();
+      const completed = page.getByRole("dialog", { name: "Inviti creati", exact: true });
+      await completed.waitFor();
+      assert.equal(await completed.locator(".admin-created-link").count(), 20);
+      await completed.getByRole("navigation", { name: "Pagine dei collegamenti appena creati" }).getByRole("button", { name: "Successiva" }).click();
+      assert.equal(await completed.locator(".admin-created-link").count(), 5);
+      await completed.getByRole("button", { name: `Copia collegamento di ${guestName(24)}`, exact: true }).click();
+      assert.equal(new URL(await copiedLink(page)).searchParams.get("invito"), "demo-25");
+      assert.equal(new URL(page.url()).hash, "#/gruppi");
+      await layout(page, completed);
+    }, [], "/gruppi", guests.map((guest, position) => ({ ...guest, groupId: position < 25 ? "a" : null }))));
+
+    await t.test("una copia in attesa non conferma un riferimento sostituito nel frattempo", async () => withPage(1280, async page => {
+      await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => new Promise(resolve => { window.__finishCopy = resolve; }) } }));
+      await page.getByRole("button", { name: "Copia collegamento di Invito di prova", exact: true }).click();
+      await page.getByRole("button", { name: "Azioni per Invito di prova", exact: true }).click();
+      await page.getByRole("button", { name: "Rigenera collegamento", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Rigenera collegamento", exact: true });
+      await dialog.getByRole("button", { name: "Rigenera collegamento", exact: true }).click();
+      await dialog.waitFor({ state: "detached" });
+      await page.evaluate(() => window.__finishCopy());
+      await page.getByRole("alert").waitFor();
+      assert.match(await page.getByRole("alert").innerText(), /riferimento è cambiato/);
+    }, [{ id: "one", title: "Invito di prova", recipientIds: ["p0"] }]));
+
     await t.test("inviti omonimi distinguibili e trasferimento della sola persona confermata", async () => withPage(390, async page => {
       await page.getByRole("button", { name: "Nuovo invito", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
@@ -260,7 +424,7 @@ export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(
       await dialog.getByRole("button", { name: `Escludi ${guestName(1)}`, exact: true }).click();
       await dialog.getByRole("checkbox", { name: /Confermo il trasferimento/ }).check();
       await dialog.getByRole("button", { name: "Crea invito", exact: true }).click();
-      await dialog.waitFor({ state: "detached" });
+      await finishCreation(page);
       const first = page.locator(".admin-invitation-card").filter({ has: page.getByRole("heading", { name: "Omonimo · invito 1", exact: true }) });
       const second = page.locator(".admin-invitation-card").filter({ has: page.getByRole("heading", { name: "Omonimo · invito 2", exact: true }) });
       assert.match(await first.innerText(), /0 destinatari.*Inattivo/s);
@@ -282,7 +446,7 @@ export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(
       await dialog.getByRole("button", { name: "Rivedi selezione" }).click();
       assert.match(await dialog.locator("footer").innerText(), /1 destinatario · Individuale/);
       await dialog.getByRole("button", { name: "Crea invito", exact: true }).click();
-      await dialog.waitFor({ state: "detached" });
+      await finishCreation(page);
       await page.getByRole("searchbox").fill("Invito 25");
       assert.match(await page.locator(".admin-invitation-card").innerText(), /Individuale/);
     }, Array.from({ length: 24 }, (_, i) => ({ id: `invitation${i}`, title: `Esempio ${i}`, recipientIds: [`p${i + 10}`] }))));
