@@ -1,12 +1,12 @@
 # WeddingSite — Veronica & Maurizio
 
 Partecipazione digitale con apertura della busta, informazioni sul matrimonio,
-RSVP introduttivo, regali e saluti, con un pannello amministrativo dimostrativo
+RSVP individuale dimostrativo in sviluppo, regali e saluti, con un pannello amministrativo dimostrativo
 disponibile soltanto in sviluppo.
 
 Per riprendere il lavoro in una nuova conversazione, partire da
-[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): la fase 1.5.4 aggiunge
-collegamenti dimostrativi, copia, WhatsApp, rigenerazione e revoca in memoria.
+[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): la fase 1.6 integra
+la prova del modulo RSVP individuale nella partecipazione esistente.
 
 ## Installazione e avvio
 
@@ -40,7 +40,8 @@ npm run preview
 
 `validate` esegue typecheck, lint, test di IBAN, countdown, dominio degli invitati,
 reducer Application, gerarchie dei gruppi, composizione degli inviti e confini
-architetturali, e build.
+architetturali, validazione RSVP e adattatore demo, build e controllo dell'assenza
+di fixture RSVP/amministrative negli asset di produzione.
 `preview` serve localmente il risultato della build. Per la pubblicazione
 statica è sufficiente servire il contenuto di `dist/`.
 
@@ -51,6 +52,33 @@ sono descritte in [ARCHITECTURE.md](ARCHITECTURE.md#consolidamento-ux-e-collaudo
 Non fa parte di `validate` e non scarica browser automaticamente.
 `npm run test:invitations-ui` esegue soltanto i flussi Inviti su desktop e
 smartphone emulato, usando le stesse variabili e senza produrre artefatti visivi.
+`npm run test:rsvp-ui`, dopo `npm run validate`, verifica il modulo pubblico
+a 1280 e 390 px, anche in produzione, con gli stessi strumenti già installati.
+
+## Prova locale del modulo RSVP individuale — fase 1.6
+
+Con `npm run dev`, apri
+[l'invito individuale demo](http://localhost:5173/?invito=rsvp-demo-individual).
+Adatta la porta a quella indicata da Vite. Apri la busta, raggiungi la sezione
+RSVP e premi «Rispondi all'invito». Il nominativo fittizio è Andrea Esempio RSVP.
+Scegli partecipazione o assenza; per la partecipazione l'età è obbligatoria
+(anche 0), le esigenze alimentari sono facoltative. «Simula invio risposta»
+mostra una conferma esplicita: nessuna risposta è registrata o inviata agli sposi.
+Il refresh ripristina la demo. Non usare dati reali.
+
+Per provare gli altri stati, sostituisci il valore di `invito` con
+`rsvp-demo-inactive`, `rsvp-demo-expired`, `rsvp-demo-answered`,
+`rsvp-demo-collective` oppure un valore sconosciuto. Senza parametro è mostrata
+l'indicazione di aprire il proprio collegamento. Tutti questi stati impediscono
+la compilazione e non mostrano nominativi. La scadenza effettiva usa
+`weddingConfig.rsvp.deadline`, includendo l'intero giorno UTC; `rsvp-demo-expired`
+simula lo stato scaduto senza cambiare la configurazione.
+
+I collegamenti creati nel gestionale (`demo-N`) restano indipendenti e non
+risolvono questa fixture pubblica. Nessuna sincronizzazione o persistenza browser.
+L'adattatore e il nominativo fittizio sono esclusi dalla build di produzione:
+con `npm run preview` il modulo non è disponibile anche usando il link demo.
+Resolver reale, registrazione, autorizzazioni e verifiche server sono futuri.
 
 ## Configurazione
 
@@ -122,8 +150,8 @@ associato ai destinatari, con paginazione. Rigenerazione e revoca richiedono
 conferma dal menu contestuale. La revoca conserva i destinatari storici e libera
 l'associazione attiva; non modifica gli RSVP. Copiare o aprire WhatsApp non
 registra un invio o una ricezione.
-I collegamenti aprono la partecipazione generica: la risoluzione dell'invito
-non è implementata. Riferimenti, rigenerazione e revoca sono simulati in memoria,
+I collegamenti amministrativi aprono la partecipazione, ma non abilitano RSVP:
+la risoluzione reale dell'invito non è implementata. Riferimenti, rigenerazione e revoca sono simulati in memoria,
 senza autenticazione o garanzie di sicurezza; il refresh azzera la demo.
 Le appartenenze organizzative non modificano gli inviti creati o le risposte RSVP.
 Risposte RSVP, Notifiche e Impostazioni restano segnaposto. Le notifiche sono

@@ -96,13 +96,13 @@ export function AdminGroups({ controller, onCreateInvitation }: { readonly contr
     <GroupDragContext index={index} guests={guests} onMove={controller.moveItem} onExpand={expand} onFocus={focusDuringDrag}>
     <GroupOperationSnackbar outcome={outcome} lastMove={controller.lastMove} canUndo={controller.canUndoMove} index={index} guests={guests} onUndo={undo} />
     {!current && <><div className="admin-page-heading admin-guests-heading admin-groups-heading">
-      <div><h1>Gruppi</h1><p>Le persone del vostro invito, organizzate come preferite.</p></div>
+      <div><h1>Gruppi</h1><p>Organizzate le persone in gruppi e sottogruppi. Per generare gli inviti, usate «Crea inviti».</p></div>
     </div>
     <div className="admin-groups-overview" aria-label="Organizzazione degli invitati">
       <span><strong>{index.totalGroups}</strong> gruppi</span><span><strong>{index.groupedGuests}</strong> invitati organizzati</span>
       <button type="button" onClick={() => { navigate(null); requestAnimationFrame(() => membersRef.current?.scrollIntoView({ block: "start", behavior: "instant" })); }}><strong>{index.ungroupedGuests}</strong> senza gruppo ↓</button>
     </div></>}
-    {outcome && outcome.kind !== "moved" && outcome.kind !== "undone" && <div className="admin-group-feedback-row"><p role={outcome.kind === "error" ? "alert" : "status"}>{outcome.message}</p></div>}
+    {outcome && outcome.kind !== "moved" && outcome.kind !== "undone" && <div className="admin-group-feedback-row"><p role={outcome.kind === "error" ? "alert" : "status"}>{outcome.kind === "assigned" ? "Persone organizzate. Gli inviti restano invariati." : outcome.message}</p></div>}
       <GroupNavigation current={current} parentName={current?.parentGroupId ? index.byId.get(current.parentGroupId)!.name : null} onNavigate={navigate} />
       {current && path.length > 2 && <nav className="admin-group-breadcrumb" aria-label="Percorso dei gruppi">
         <details><summary>Percorso · {path.length - 1} gruppi superiori</summary><ol>{path.slice(0, -1).map(group => <li key={group.id}><button type="button" onClick={() => navigate(group.id)}>{group.name}</button></li>)}</ol></details>
@@ -112,8 +112,8 @@ export function AdminGroups({ controller, onCreateInvitation }: { readonly contr
           {current && <p className="admin-group-summary">{index.totals.get(current.id) ?? 0} {(index.totals.get(current.id) ?? 0) === 1 ? "invitato complessivo" : "invitati complessivi"}{containedGroups > 0 ? ` · ${containedGroups} ${containedGroups === 1 ? "sottogruppo" : "sottogruppi"}` : ""}</p>}
         </div>
         <div className="admin-group-heading-actions">
-        <button type="button" className="admin-button admin-button-primary" onClick={() => form(null, currentId)}>+ Nuovo gruppo</button>
-        {current && <button type="button" className="admin-button" onClick={() => assign(currentId)}>Aggiungi invitati</button>}
+        <button type="button" className="admin-button admin-button-primary" onClick={() => form(null, currentId)}>{current ? "+ Nuovo sottogruppo" : "+ Nuovo gruppo"}</button>
+        {current && <button type="button" className="admin-button" onClick={() => assign(currentId)}>Aggiungi persone al gruppo</button>}
         </div>
       </div>
       {!current && <p className="admin-drag-hint">Tocca un gruppo per esplorarlo. Per spostare, tieni premuta la maniglia oppure usa il menu •••.</p>}
@@ -123,7 +123,7 @@ export function AdminGroups({ controller, onCreateInvitation }: { readonly contr
             <GroupBox group={group} index={index} expanded={expanded} actions={actions} onToggle={id => {
             setExpanded(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
           }} />} />
-          {children.length >= 6 && <button type="button" className="admin-folder-create" onClick={() => form(null, currentId)}>+ Nuovo gruppo</button>}
+          {children.length >= 6 && <button type="button" className="admin-folder-create" onClick={() => form(null, currentId)}>{current ? "+ Nuovo sottogruppo" : "+ Nuovo gruppo"}</button>}
         </section>
         <div ref={membersRef} key={currentId === null ? "context:root" : `context:group:${currentId}`} className="admin-group-members-anchor">
           <GroupMembers index={index} current={current} lastMove={controller.lastMove} onMove={actions.move} onRemove={actions.removeGuest} onAdd={() => assign(currentId)} />

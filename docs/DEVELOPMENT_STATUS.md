@@ -1,9 +1,9 @@
 # Continuità dello sviluppo — WeddingSite
 
-Aggiornato il 20 dicembre 2026. **La fase 1.5.4 aggiunge collegamenti dimostrativi,
-copia/WhatsApp, rigenerazione e revoca confermate in memoria.** La fase 1.4.3 rimane conclusa
+Aggiornato il 22 dicembre 2026. **La fase 1.6 aggiunge il modulo pubblico RSVP
+individuale e un adattatore demo esclusivamente di sviluppo.** La fase 1.4.3 rimane conclusa
 a livello implementativo; restano i suoi collaudi reali indicati sotto.
-**La 1.6 non è iniziata e attende istruzioni esplicite.**
+**La 1.7 non è iniziata e attende istruzioni esplicite.**
 
 ## Riferimenti e punto di ripresa
 
@@ -23,7 +23,7 @@ branch remoto contenga lo stesso stato. Questa sottofase non effettua commit o p
 | Ambito | Esito implementativo |
 | --- | --- |
 | Partecipazione pubblica e precedenti revisioni estetiche | Busta, suoni, cartoncino e dissolvenza automatica sulla foto orizzontale, countdown, location, regali e saluti; design approvato da preservare |
-| 1.1–1.1.2 | Sezione RSVP introduttiva e rifiniture estetiche della partecipazione; pulsante RSVP ancora disabilitato |
+| 1.1–1.1.2 | Sezione RSVP introduttiva e rifiniture estetiche della partecipazione; CTA abilitato nella 1.6 soltanto con contesto individuale valido |
 | 1.2–1.2.2 | Struttura, identità visiva e navigazione mobile amministrative |
 | 1.3–1.3.1 | Gestione frontend degli invitati e consolidamento dell'architettura |
 | 1.4–1.4.2 | Gruppi/sottogruppi gerarchici, box esplorabili, Drag & Drop e alternative da menu/tastiera |
@@ -32,6 +32,7 @@ branch remoto contenga lo stesso stato. Questa sottofase non effettua commit o p
 | 1.5.2 | Pagina Inviti, selezione guidata e riepilogo, titolo facoltativo, creazione dal menu Gruppi e sospensione provvisoria delle sovrapposizioni |
 | 1.5.3 | Generazione multipla predefinita o collettiva, esclusività attiva, trasferimenti singoli/in blocco confermati e atomici, inattivazione degli inviti svuotati |
 | 1.5.4 | Riferimenti demo separati dagli ID, link automatici e subito condivisibili anche dopo creazione da Gruppi, messaggio personalizzabile, rigenerazione e revoca confermate |
+| 1.6 | Modulo RSVP individuale inline, validazione, contesti bloccati, contratto asincrono e adattatore demo pubblico separato e solo DEV |
 
 L'amministrazione è una **demo solo in sviluppo**, esclusa dalla build pubblica.
 Invitati e gruppi condividono lo stato in memoria; il refresh ripristina le
@@ -48,7 +49,8 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
 
 - Monolite modulare React/TypeScript: Domain puro; Application per stato,
   contratti e coordinamento; Presentation per interfaccia e adattatori browser;
-  Composition per le dipendenze concrete. Infrastructure non ancora implementata.
+  Composition per le dipendenze concrete. Infrastructure contiene ora il solo
+  adattatore RSVP dimostrativo; nessun client server o repository reale.
 - Una sola fonte di verità per gli invitati, ID stabili, gerarchia Adjacency List
   e appartenenza diretta unica/facoltativa. `OrganizationOrder` conserva ordini
   distinti per tipo e contenitore; liste generali degli invitati alfabetiche.
@@ -88,12 +90,36 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
    Il dialogo conserva la pagina di origine e offre subito i link appena creati,
    anche in lotti paginati e per destinatario. URL, messaggi e identità sono
    centralizzati; il testo è personalizzabile dalla UI o dalla configurazione.
-   Risoluzione pubblica, token reali e RSVP non sono implementati; la 1.6 attende istruzioni.
+   Risoluzione reale e token di produzione non sono implementati. La 1.6 aggiunge
+   separatamente la prova del modulo pubblico individuale descritta sotto.
 2. **Ambiti successivi già previsti dai requisiti:** compilazione e gestione
    RSVP, accompagnatori, notifiche e impostazioni. Numerazione, ordine e
    perimetro delle relative fasi non sono ancora fissati.
 3. **Integrazione futura:** backend, accesso ai dati, autenticazione e controlli
    server prima di usare dati reali. Stack e piano attuativo restano da decidere.
+
+4. **Fase 1.6 implementata:** nella sezione RSVP esistente il CTA apre un form
+   individuale con nominativo fisso, presenza/assenza senza risposta iniziale,
+   età intera obbligatoria per i presenti (anche 0) e testo alimentare facoltativo
+   fino a 1000 caratteri. L'assenza esclude età ed esigenze alimentari dal payload.
+   Contratto `RsvpGateway`, servizio Application e adattatore React gestiscono
+   contesto, validazione, scadenza configurata, caricamento, errori/retry, abort,
+   doppi invii e ricevuta esplicitamente simulata. Nessuna risposta è registrata.
+   La demo include l'intero giorno configurato in UTC e invalida anche un form
+   aperto al raggiungimento del termine. Questo controllo frontend non sostituisce
+   quelli server futuri.
+
+   Prova: `npm run dev`, poi
+   `http://localhost:5173/?invito=rsvp-demo-individual` (adattare la porta).
+   Aprire la busta e raggiungere RSVP. Il nominativo è Andrea Esempio RSVP.
+   Le varianti `rsvp-demo-inactive`, `rsvp-demo-expired`, `rsvp-demo-answered`,
+   `rsvp-demo-collective`, un valore sconosciuto o il parametro mancante mostrano
+   stati bloccati senza nominativi. Il refresh azzera la simulazione. La variante
+   scaduta non cambia la data configurata. I link amministrativi `demo-N` restano
+   indipendenti e non autorizzano questa fixture pubblica; nessuno storage o
+   trasferimento artificiale tra le due aree. L'adattatore è importato soltanto
+   nel ramo DEV e i dati fittizi sono assenti dalla build. In preview il modulo
+   resta indisponibile anche con il link demo. La 1.7 non è avviata.
 
 Per le decisioni funzionali aperte usare esclusivamente l'elenco in
 [RSVP_REQUIREMENTS — Decisioni aperte](RSVP_REQUIREMENTS.md#decisioni-aperte):
@@ -156,6 +182,20 @@ una copia in attesa. WhatsApp è intercettato nella suite e gli appunti simulati
 si verificano apertura e contenuto del messaggio, senza invii o accesso agli
 appunti reali. L'app nativa e i dispositivi fisici restano da collaudare.
 Nessuna registrazione, GIF, screenshot o report esterno generato.
+
+Verifiche della 1.6: `npm run validate` superato con typecheck, lint, 149 test
+(12 nuovi su validazione, contesti/servizio/adattatore e confini architetturali),
+build e un ulteriore test sugli asset di produzione che esclude adattatore,
+identità demo e componenti amministrativi. `npm run test:rsvp-ui` supera 25 scenari
+(26 voci TAP con il contenitore) su Chromium installato a 1280 e 390 px, con touch
+emulato e controllo anche della preview di produzione. Inclusi animazione normale
+e movimento ridotto, scelta obbligatoria, età mancante/non valida/0, testo
+alimentare, assenza, feedback e focus, reset al refresh, assenza di overflow e
+storage, riferimenti mancanti/invalidi/duplicati/inattivi/scaduti, risposte
+precedenti, collettivi bloccati, scadenza configurata anche durante la compilazione,
+errori con retry e invio disabilitato durante l'attesa. Nessuna registrazione,
+GIF, screenshot o report esterno. Le suite amministrative e le prove prestazionali
+non sono state ripetute; dispositivi fisici e screen reader restano da collaudare.
 
 ## Convenzioni operative
 

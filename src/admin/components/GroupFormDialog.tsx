@@ -21,14 +21,14 @@ export function GroupFormDialog({ group, parentId, index, outcome, onSave, onDis
   const nameRef = useRef<HTMLInputElement>(null);
   const error = submitted && outcome?.kind === "error" ? outcome.message : null;
   return (
-    <AdminDialog title={group ? "Rinomina gruppo" : "Nuovo gruppo"} onDismiss={onDismiss}>
+    <AdminDialog title={group ? "Rinomina gruppo" : parent === null ? "Nuovo gruppo" : "Nuovo sottogruppo"} onDismiss={onDismiss}>
       <p className="admin-dialog-intro">{group ? "Scegli il nome con cui riconoscere questo gruppo." : `Verrà creato in ${parent === null ? "Tutti i gruppi" : index.byId.get(parent)!.name}.`}</p>
       <form className="admin-guest-form" noValidate onSubmit={event => {
         event.preventDefault(); setSubmitted(true); onSave({ name, parentGroupId: parent }, group?.id ?? null);
         nameRef.current?.focus();
       }}>
         <label className="admin-field">
-          Nome del gruppo
+          {!group && parent !== null ? "Nome del sottogruppo" : "Nome del gruppo"}
           <input value={name} ref={nameRef} required maxLength={groupNameMaxLength} autoComplete="off" data-dialog-focus
             aria-invalid={Boolean(error)} aria-describedby={error ? "group-form-error" : undefined}
             onChange={event => { setName(event.target.value); setSubmitted(false); }} />
@@ -36,7 +36,7 @@ export function GroupFormDialog({ group, parentId, index, outcome, onSave, onDis
         {error && <p id="group-form-error" className="admin-field-error" role="alert">{error}</p>}
         <div className="admin-dialog-actions">
           <button type="button" className="admin-button" onClick={onDismiss}>Annulla</button>
-          <button type="submit" className="admin-button admin-button-primary">{group ? "Salva gruppo" : "Crea gruppo"}</button>
+          <button type="submit" className="admin-button admin-button-primary">{group ? "Salva gruppo" : parent === null ? "Crea gruppo" : "Crea sottogruppo"}</button>
         </div>
       </form>
     </AdminDialog>

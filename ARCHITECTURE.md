@@ -3,7 +3,7 @@
 WeddingSite è un frontend React con TypeScript, Vite e CSS personalizzato.
 Vite produce in `dist/` la pagina HTML e gli asset per un hosting statico.
 
-Stato di riferimento: fase 1.5.4, gestione e condivisione dei collegamenti dimostrativi. Il punto di
+Stato di riferimento: fase 1.6, modulo RSVP individuale pubblico con adattatore demo solo in sviluppo. Il punto di
 ripresa, la roadmap e i collaudi residui sono in
 [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md); i requisiti approvati
 e le decisioni funzionali aperte rimangono in
@@ -16,12 +16,13 @@ senza imporre Controller di classe o il ciclo MVC tradizionale a React.
 
 | Livello attuale | Responsabilità |
 | --- | --- |
-| `src/domain/wedding/`, `src/domain/guests/`, `src/domain/groups/` e `src/domain/invitations/` | Tipi, invarianti, normalizzazione, validazione e operazioni pure |
-| `src/application/guests/`, `src/application/groups/` e `src/application/invitations/` | Contratti e reducer; coordinamento di invitati, gruppi e inviti e adattatore React |
+| `src/domain/wedding/`, `src/domain/guests/`, `src/domain/groups/`, `src/domain/invitations/` e `src/domain/rsvp/` | Tipi, invarianti, normalizzazione, validazione e operazioni pure |
+| `src/application/guests/`, `src/application/groups/`, `src/application/invitations/` e `src/application/rsvp/` | Contratti, reducer e servizi; coordinamento e adattatori React |
 | `src/admin/` | Presentazione amministrativa, routing browser, moduli, dialoghi e stato locale dell'interfaccia |
 | `src/presentation/` | View, componenti e hook della partecipazione pubblica |
 | `src/shared/ui/` | `Monogram` e `Ampersand`, condivisi dalle due aree e configurati tramite props |
 | `src/composition/admin.ts` | Collegamento delle dipendenze concrete amministrative e dell'identità del matrimonio |
+| `src/composition/rsvp.ts` e `src/infrastructure/rsvp/` | Composizione del servizio RSVP pubblico e adattatore demo solo in sviluppo |
 | `src/config/` | Contenuti e opzioni della singola partecipazione |
 
 La presentazione amministrativa usa Application e Domain. Application dipende
@@ -33,8 +34,8 @@ Composition può conoscere i moduli concreti che deve collegare.
 La partecipazione conserva la propria organizzazione: `WeddingInvitationView`
 compone le sezioni usando la configurazione centralizzata. Gli hook che gestiscono
 animazioni, DOM e audio restano adattatori di presentazione. Questa fase non
-riorganizza l'intera area pubblica. Infrastructure non è ancora implementata:
-non esistono repository, client HTTP o cartelle vuote predisposte per simularla.
+riorganizza l'intera area pubblica. Infrastructure contiene soltanto l'adattatore
+RSVP demo della 1.6; non esistono repository o client HTTP reali.
 
 ### Contratti e composizione del modulo Invitati
 
@@ -659,7 +660,8 @@ soltanto la partecipazione generica. Revoca e rigenerazione non bloccano accessi
 reali. Tutti i nuovi moduli entrano solo dall'ingresso amministrativo: configurazione,
 dati dimostrativi e controlli gestionali restano esclusi dalla build pubblica.
 Non sono aggiunti backend, persistenza, autenticazione, dipendenze o RSVP pubblico.
-La fase 1.6 attende istruzioni.
+Il modulo individuale della successiva fase 1.6 è descritto nella sezione RSVP;
+non modifica la natura dimostrativa dei collegamenti amministrativi della 1.5.4.
 
 La verifica della 1.5.4 comprende undici test mirati di dominio/Application e
 venti scenari browser nella suite Inviti (21 voci TAP con il contenitore),
@@ -835,6 +837,62 @@ direttamente nell'HTML. I riferimenti agli asset nella build sono relativi
 alla pagina, così l'invito può essere servito anche da una sottocartella.
 
 ## Sezione RSVP
+
+### Modulo individuale — fase 1.6
+
+La sezione esistente ospita `IndividualRsvp`, senza modificare busta, hero,
+fotografie o altre sezioni. Il CTA apre direttamente il form inline e porta
+il focus sul nominativo non modificabile. Nessuna scelta di presenza iniziale;
+età intera non negativa (0 incluso) obbligatoria per i presenti, testo alimentare
+facoltativo fino a 1000 caratteri. Non è introdotto un limite massimo anagrafico
+funzionale: sono accettati interi rappresentabili esattamente da JavaScript.
+Assenza nasconde e cancella i due campi e il dominio li esclude dal payload.
+Errori contestuali e riepilogo focalizzato, controlli da almeno 48 px, input da
+16 px e token/font pubblici in `styles/rsvp.css` completano il modulo breve.
+
+`domain/rsvp/rsvp.ts` riusa `AttendanceStatus` e contiene validazione pura e
+scadenza inclusiva fino alle 23:59:59.999 UTC del giorno configurato. La data
+proviene unicamente da `weddingConfig.rsvp.deadline`. Il controllo frontend
+non è un'autorità temporale o un'autorizzazione di sicurezza.
+
+`application/rsvp/contracts.ts` definisce `RsvpGateway`, `RsvpService`, contesto
+individuale e risultati discriminati. Il contesto valido usa un `Pick<Guest>`
+con ID, nome e cognome, senza copiare la lista amministrativa o risposte private.
+Gli altri contesti non contengono nominativi. Il gateway asincrono risolve un
+riferimento e invia una risposta associata al riferimento, con `AbortSignal`.
+La ricevuta distingue `simulated` da `recorded`; soltanto la prima è implementata.
+`service.ts` gestisce riferimento mancante, scadenza, rivalidazione del contesto
+prima dell'invio e validazione del payload. `useRsvp` è l'adattatore React:
+caricamento, abort/risultati obsoleti, errori con retry, invio disabilitato e
+blocco dei doppi invii; un timer invalida il form alla scadenza anche se aperto.
+La modifica di risposte precedenti non è esposta.
+
+`composition/rsvp.ts` collega il servizio all'ingresso pubblico e importa
+dinamicamente `infrastructure/rsvp/demoRsvpGateway.ts` solo sotto
+`import.meta.env.DEV`. È il primo adattatore Infrastructure, esclusivamente demo:
+non è un client HTTP o un repository reale. Non dipende dall'amministrazione.
+In produzione il gateway restituisce indisponibilità e non registra risposte;
+il ramo demo, i riferimenti di prova e l'identità fittizia sono eliminati dalla build.
+Non viene simulato un backend né introdotta persistenza o sincronizzazione browser.
+
+L'ingresso legge una sola query `invito` all'apertura del documento; parametri
+duplicati sono invalidi. `rsvp-demo-individual` risolve Andrea Esempio RSVP;
+`rsvp-demo-inactive`, `rsvp-demo-expired`, `rsvp-demo-answered` e
+`rsvp-demo-collective` permettono di provare gli stati bloccati. Gli altri valori,
+compresi i riferimenti amministrativi `demo-N`, sono invalidi. Il riferimento
+scaduto simula uno stato e non sostituisce la data della configurazione.
+Il solo flag di simulazione completata vive nell'istanza del gateway e si azzera
+al refresh; non sono conservate informazioni alimentari o una risposta persistente.
+Revoca e rigenerazione amministrative non hanno effetti su questo adattatore.
+
+Risoluzione reale, autorizzazioni, persistenza, validazione server e gestione
+della concorrenza spettano alla fase backend. Collettivi, accompagnatori,
+modifica risposte e notifiche restano fuori ambito. `npm run validate` include
+test puri, integrazione del servizio/adattatore e controllo degli asset dopo
+la build. `npm run test:rsvp-ui` usa browser installati separatamente, verifica
+desktop/smartphone emulato e preview di produzione, senza artefatti visivi.
+
+### Base introduttiva precedente alla fase 1.6
 
 `RsvpSection.tsx` riceve il contenuto tipizzato `RsvpContent` dalla view
 `WeddingInvitationView`, tra `LocationSection` e `GiftsSection`. La navigazione

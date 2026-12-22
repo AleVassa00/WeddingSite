@@ -50,9 +50,9 @@ export function GroupBox({ group, index, expanded, onToggle, actions, depth = 0 
       <GroupActions name={group.name} actions={[
         { label: "Apri gruppo", icon: "folder-open", run: () => actions.open(group.id) },
         { label: "Rinomina", icon: "edit", run: () => actions.rename(group) },
-        { label: "Crea gruppo al suo interno", icon: "folder-plus", run: () => actions.create(group.id) },
-        { label: "Aggiungi invitati", icon: "person-plus", run: () => actions.addGuests(group.id) },
-        { label: "Crea invito", icon: "invitation", run: () => actions.createInvitation(group.id) },
+        { label: "Nuovo sottogruppo", icon: "folder-plus", run: () => actions.create(group.id) },
+        { label: "Aggiungi persone al gruppo", icon: "person-plus", run: () => actions.addGuests(group.id) },
+        { label: "Crea inviti", icon: "invitation", run: () => actions.createInvitation(group.id) },
         { label: "Sposta", icon: "move", run: () => actions.move(item) },
         { label: "Elimina", icon: "trash", danger: true, run: () => actions.delete(group) },
       ]} />
@@ -66,10 +66,10 @@ export function GroupBox({ group, index, expanded, onToggle, actions, depth = 0 
           <GroupBox group={child} index={index} expanded={expanded} onToggle={onToggle} actions={actions} depth={depth + 1} />} />
           : <GroupDragExplorer id={group.id} label={group.name} count={children.length} onOpen={() => actions.open(group.id)} />}
       </div>}
-      {children.length === 0 && members.length === 0 && <p className="admin-folder-empty">Ancora tutto da organizzare. Aggiungi persone o un gruppo.</p>}
+      {children.length === 0 && members.length === 0 && <p className="admin-folder-empty">Ancora tutto da organizzare. Aggiungi persone o un sottogruppo.</p>}
       <div className="admin-folder-quick-actions">
-        <button type="button" className="admin-row-action" onClick={() => actions.addGuests(group.id)}>+ Aggiungi invitati</button>
-        <button type="button" className="admin-row-action" onClick={() => actions.create(group.id)}>+ Nuovo gruppo</button>
+        <button type="button" className="admin-row-action" onClick={() => actions.addGuests(group.id)}>+ Aggiungi persone al gruppo</button>
+        <button type="button" className="admin-row-action" onClick={() => actions.create(group.id)}>+ Nuovo sottogruppo</button>
       </div>
     </div>}
   </article>;

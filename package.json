@@ -9,12 +9,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test src/domain/wedding/iban.test.ts src/domain/wedding/countdown.test.ts src/domain/guests/guests.test.ts src/domain/groups/groups.test.ts src/domain/invitations/invitations.test.ts src/domain/invitations/transactions.test.ts src/domain/invitations/links.test.ts src/application/guests/state.test.ts src/application/groups/state.test.ts src/application/groups/ordering.test.ts src/application/invitations/state.test.ts src/application/invitations/selection.test.ts src/application/invitations/batch.test.ts src/application/invitations/links.test.ts src/application/invitations/sharing.test.ts src/admin/components/groups/dropTargets.test.ts tests/architecture.test.mjs",
+    "test": "node --experimental-strip-types --test src/domain/wedding/iban.test.ts src/domain/wedding/countdown.test.ts src/domain/guests/guests.test.ts src/domain/groups/groups.test.ts src/domain/invitations/invitations.test.ts src/domain/invitations/transactions.test.ts src/domain/invitations/links.test.ts src/application/guests/state.test.ts src/application/groups/state.test.ts src/application/groups/ordering.test.ts src/application/invitations/state.test.ts src/application/invitations/selection.test.ts src/application/invitations/batch.test.ts src/application/invitations/links.test.ts src/application/invitations/sharing.test.ts src/admin/components/groups/dropTargets.test.ts tests/architecture.test.mjs src/domain/rsvp/rsvp.test.ts src/infrastructure/rsvp/rsvp.test.ts",
     "test:invitations-ui": "node --test tests/invitations-ui.test.mjs",
     "test:groups-ui": "node --test tests/groups-ui.test.mjs",
-    "validate": "npm run typecheck && npm run lint && npm test && npm run build",
+    "validate": "npm run typecheck && npm run lint && npm test && npm run build && node --test tests/rsvp-build.test.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:rsvp-ui": "node --test tests/rsvp-ui.test.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

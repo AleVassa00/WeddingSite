@@ -41,7 +41,6 @@ export function AdminLayout({ currentPath, contentRef, children, identity }: Adm
         </div>
       </header>
       <aside className="admin-sidebar">
-        <p className="admin-navigation-label">Organizzazione</p>
         <AdminNavigation currentPath={currentPath} />
       </aside>
       <main className="admin-main" id="admin-content" ref={contentRef} tabIndex={-1}>

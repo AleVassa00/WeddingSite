@@ -6,7 +6,8 @@ descrivono requisiti approvati: non implicano che siano già tutti implementati.
 Invitati, gruppi e ordinamento sono implementati nel frontend dimostrativo fino
 alla fase 1.4.3; la 1.5.4 aggiunge collegamenti dimostrativi e condivisione
 alle funzioni di composizione, generazione multipla e trasferimento degli inviti.
-Risoluzione pubblica e compilazione RSVP restano da realizzare.
+La fase 1.6 aggiunge il modulo individuale pubblico con contesto demo esclusivo
+dello sviluppo. Risoluzione reale e registrazione RSVP restano da realizzare.
 Stato, roadmap e verifiche residue sono in
 [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md); i dettagli tecnici in
 [ARCHITECTURE.md](../ARCHITECTURE.md).
@@ -180,7 +181,7 @@ esclusività degli inviti attivi e trasferimenti confermati sono ora approvate.
 - Politiche di conservazione dei dati.
 - Conferma definitiva della scadenza RSVP, attualmente proposta per il 31 luglio 2027.
 
-## Stato implementativo al termine della fase 1.5.4
+## Stato storico al termine della fase 1.5.4
 
 La sezione RSVP pubblica conserva il pulsante disabilitato: non esiste ancora
 un modulo di compilazione. Il pannello, disponibile soltanto in sviluppo,
@@ -205,3 +206,28 @@ notifiche effettive, backend, API, database o autenticazione. I dati sono
 dimostrativi, restano in memoria e si ripristinano al refresh. La fase 1.6
 non è iniziata; richiede una consegna esplicita, senza trasformare le decisioni
 aperte in requisiti impliciti.
+
+## Stato implementativo della fase 1.6
+
+La partecipazione conserva animazione, hero, foto e sezioni approvate. Il CTA
+RSVP apre un modulo inline quando il contesto individuale è valido. Mostra nome
+e cognome non modificabili, scelta esplicita senza preselezione, età obbligatoria
+per i presenti (intera, 0 incluso) ed esigenze alimentari facoltative. Per gli
+assenti i campi aggiuntivi sono nascosti, cancellati dalla bozza ed esclusi dal
+payload. Nessuna ulteriore identificazione è richiesta. Il testo alimentare ha
+un limite tecnico di 1000 caratteri; la scadenza proviene dalla configurazione,
+con giorno incluso fino alla fine in UTC nella demo frontend.
+
+Il contratto applicativo asincrono espone solo il contesto pubblico minimo e
+ricevute che distinguono simulazione e registrazione. L'adattatore implementato
+è esclusivamente dimostrativo e disponibile in sviluppo, separato dai dati e dai
+link del gestionale. Mancanza del link, riferimento invalido, invito inattivo,
+scadenza superata, invito collettivo e risposta precedente impediscono il form
+e non mostrano nominativi. La risposta simulata non registra né comunica dati
+agli sposi e si azzera al refresh. Nessuna persistenza browser è introdotta.
+
+In produzione i dati fittizi e l'adattatore sono esclusi dagli asset; il modulo
+resta indisponibile fino al collegamento a un backend. Non sono implementati
+risoluzione reale, autorizzazioni, persistenza, RSVP collettivo, accompagnatori,
+modifica di risposte o notifiche. Le decisioni aperte restano invariate;
+non è iniziata la fase 1.7.

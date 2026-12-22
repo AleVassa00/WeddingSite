@@ -177,12 +177,12 @@ export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(
       await t.test(`creazione e annullamento dal menu Gruppi a ${width}px`, async () => withPage(width, async page => {
         const menu = page.locator('[data-group-id="a"] > header').getByRole("button", { name: "Azioni per Famiglia A", exact: true });
         if (width < 500) await menu.tap(); else await menu.click();
-        await page.getByRole("button", { name: "Crea invito", exact: true }).click();
+        await page.getByRole("button", { name: "Crea inviti", exact: true }).click();
         const dialog = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
         await count(dialog, 3); await layout(page, dialog);
         await page.keyboard.press("Escape");
         assert.equal(await page.getByRole("heading", { name: "Gruppi", level: 1, exact: true }).isVisible(), true);
-        await menu.click(); await page.getByRole("button", { name: "Crea invito", exact: true }).click();
+        await menu.click(); await page.getByRole("button", { name: "Crea inviti", exact: true }).click();
         await selection(dialog, 0).uncheck(); await count(dialog, 2);
         await dialog.getByRole("button", { name: "Persone", exact: true }).click();
         await selection(dialog, 4).check(); await count(dialog, 3);
@@ -273,7 +273,7 @@ export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(
         await context.route("https://wa.me/**", route => route.fulfill({ contentType: "text/html", body: "<p>Anteprima WhatsApp di prova</p>" }));
         const menu = page.locator('[data-group-id="a"] > header').getByRole("button", { name: "Azioni per Famiglia A", exact: true });
         if (width < 500) await menu.tap(); else await menu.click();
-        await page.getByRole("button", { name: "Crea invito", exact: true }).click();
+        await page.getByRole("button", { name: "Crea inviti", exact: true }).click();
         const form = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
         await form.getByRole("button", { name: "Rivedi selezione" }).click();
         await form.getByRole("button", { name: "Crea 3 inviti", exact: true }).click();
@@ -384,7 +384,7 @@ export const organizationDependencies={createInitialGroups:()=>${JSON.stringify(
     await t.test("lotto di 25 inviti condivisibili per destinatario senza lasciare Gruppi", async () => withPage(390, async page => {
       await mockClipboard(page);
       await page.locator('[data-group-id="a"] > header').getByRole("button", { name: "Azioni per Famiglia A", exact: true }).click();
-      await page.getByRole("button", { name: "Crea invito", exact: true }).click();
+      await page.getByRole("button", { name: "Crea inviti", exact: true }).click();
       const form = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
       await count(form, 25);
       await form.getByRole("button", { name: "Rivedi selezione" }).click();

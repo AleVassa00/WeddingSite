@@ -166,15 +166,15 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
       await withPage(390, async page => {
         await page.getByRole("button", { name: "Organizza", exact: true }).click();
         const dialog = page.getByRole("dialog");
-        await dialog.getByLabel("Destinazione degli invitati").selectOption("b");
+        await dialog.getByLabel("Gruppo di destinazione").selectOption("b");
         assert.equal(await dialog.getByRole("checkbox").count(), 30);
         await dialog.locator('input[value="p10"]').check();
         await dialog.getByRole("button", { name: "Successiva", exact: true }).click();
         await dialog.locator('input[value="p30"]').check();
         await dialog.getByRole("searchbox").fill("0999");
         await dialog.locator('input[value="p999"]').check();
-        assert.match(await dialog.locator("legend").innerText(), /3 selezionati/);
-        await dialog.getByRole("button", { name: "Conferma assegnazione" }).click();
+        assert.match(await dialog.locator("legend").innerText(), /3 selezionate/);
+        await dialog.getByRole("button", { name: "Conferma", exact: true }).click();
         await group(page, "b").locator("> header .admin-folder-toggle").click();
         for (const id of ["p10", "p30", "p999"]) assert.equal(await group(page, "b").locator(`[data-guest-id="${id}"]`).count(), 1);
       }, { guestCount: 1000 });
@@ -188,7 +188,7 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
         const dialog = page.getByRole("dialog");
         const r = await dialog.boundingBox();
         assert.ok(r.x >= 0 && r.x + r.width <= width + 1);
-        assert.equal(await dialog.getByRole("button", { name: "Crea gruppo al suo interno" }).count(), 1);
+        assert.equal(await dialog.getByRole("button", { name: "Nuovo sottogruppo", exact: true }).count(), 1);
         const areas = await dialog.getByRole("button").evaluateAll(ns => ns.map(n => n.getBoundingClientRect().height));
         assert.ok(areas.every(height => height >= 44));
         assert.equal(await dialog.evaluate(n => getComputedStyle(n).animationName), "none");
@@ -346,12 +346,12 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
         assert.equal(await page.locator(".admin-groups-heading, .admin-groups-overview").count(), 0);
         assert.match(await page.locator(".admin-group-summary").innerText(), /10 invitati complessivi · 5 sottogruppi/);
         assert.equal(await page.locator(".admin-group-breadcrumb").count(), 0);
-        assert.equal(await page.getByRole("button", { name: "Aggiungi invitati", exact: true }).isVisible(), true);
-        await page.getByRole("button", { name: "+ Nuovo gruppo", exact: true }).click();
+        assert.equal(await page.getByRole("button", { name: "Aggiungi persone al gruppo", exact: true }).isVisible(), true);
+        await page.getByRole("button", { name: "+ Nuovo sottogruppo", exact: true }).click();
         assert.match(await page.getByRole("dialog").innerText(), /Verrà creato in Famiglia A/);
         await page.keyboard.press("Escape");
-        await page.getByRole("button", { name: "Aggiungi invitati", exact: true }).click();
-        assert.equal(await page.getByRole("dialog").getByLabel("Destinazione degli invitati").inputValue(), "a");
+        await page.getByRole("button", { name: "Aggiungi persone al gruppo", exact: true }).click();
+        assert.equal(await page.getByRole("dialog").getByLabel("Gruppo di destinazione").inputValue(), "a");
         await page.keyboard.press("Escape");
         await group(page, "c").locator("> header .admin-context-trigger").click();
         await page.getByRole("dialog").getByRole("button", { name: "Apri gruppo", exact: true }).click();

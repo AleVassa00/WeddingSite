@@ -1,7 +1,11 @@
 import type { RsvpContent } from "@/src/domain/wedding/types";
+import type { RsvpService } from "../../application/rsvp/contracts";
+import { IndividualRsvp } from "./IndividualRsvp";
 
 interface RsvpSectionProps {
   readonly content: RsvpContent;
+  readonly service: RsvpService;
+  readonly reference: string | null;
 }
 
 const deadlineFormatter = new Intl.DateTimeFormat("it-IT", {
@@ -9,7 +13,7 @@ const deadlineFormatter = new Intl.DateTimeFormat("it-IT", {
   timeZone: "UTC",
 });
 
-export function RsvpSection({ content }: RsvpSectionProps) {
+export function RsvpSection({ content, service, reference }: RsvpSectionProps) {
   const deadline = deadlineFormatter.format(new Date(`${content.deadline}T00:00:00Z`));
 
   return (
@@ -24,20 +28,7 @@ export function RsvpSection({ content }: RsvpSectionProps) {
             {content.intro} {content.deadlinePrefix}{" "}
             <time dateTime={content.deadline}>{deadline}</time>.
           </p>
-          <div className="rsvp-response">
-            <button
-              className="rsvp-action"
-              type="button"
-              disabled
-              aria-describedby="rsvp-availability"
-            >
-              {content.actionLabel}
-              <span aria-hidden="true">→</span>
-            </button>
-            <p className="rsvp-availability" id="rsvp-availability">
-              {content.availabilityMessage}
-            </p>
-          </div>
+          <IndividualRsvp service={service} reference={reference} actionLabel={content.actionLabel} />
         </div>
       </div>
     </section>

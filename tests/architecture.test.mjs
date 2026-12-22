@@ -71,3 +71,10 @@ test("invitation domain and application preserve architectural boundaries", asyn
   await restrictedImports("src/domain/invitations/links.ts", ["react", "../../application/invitations/sharing", "../../config/invitation-sharing.config"]);
   await restrictedImports("src/application/invitations/sharing.ts", ["react", "../../composition/invitationSharing", "../../config/invitation-sharing.config"]);
 });
+
+test("public RSVP domain and application reject concrete adapters and UI dependencies", async () => {
+  await restrictedImports("src/domain/rsvp/rsvp.ts", ["react", "../../application/rsvp/contracts", "../../infrastructure/rsvp/demoRsvpGateway", "../../admin/data/demoGuests"]);
+  await restrictedImports("src/application/rsvp/contracts.ts", ["react", "../../infrastructure/rsvp/demoRsvpGateway", "../../config/wedding.config"]);
+  await restrictedImports("src/application/rsvp/service.ts", ["react", "../../infrastructure/rsvp/demoRsvpGateway", "../../composition/rsvp"]);
+  await restrictedImports("src/application/rsvp/useRsvp.ts", ["../../admin/AdminApp", "../../composition/rsvp"]);
+});

@@ -215,13 +215,6 @@
   background: var(--admin-surface);
 }
 
-.admin-app .admin-navigation-label {
-  margin: 0 0.75rem 0.75rem;
-  color: var(--admin-muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
 .admin-navigation {
   display: grid;
   gap: 0.25rem;

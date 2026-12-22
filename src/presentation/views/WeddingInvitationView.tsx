@@ -1,4 +1,5 @@
 import type { WeddingConfig } from "@/src/domain/wedding/types";
+import type { RsvpService } from "../../application/rsvp/contracts";
 import { useInvitationOpening } from "../hooks/useInvitationOpening";
 import { GiftsSection } from "../components/GiftsSection";
 import { HeroSection } from "../components/HeroSection";
@@ -11,10 +12,14 @@ import { WeddingPortrait } from "../components/WeddingPortrait";
 
 interface WeddingInvitationViewProps {
   readonly config: WeddingConfig;
+  readonly rsvpService: RsvpService;
+  readonly invitationReference: string | null;
 }
 
 export function WeddingInvitationView({
   config,
+  rsvpService,
+  invitationReference,
 }: WeddingInvitationViewProps) {
   const {
     phase,
@@ -64,7 +69,7 @@ export function WeddingInvitationView({
           <WeddingPortrait couple={config.couple} date={config.date} photo={config.portrait} />
         )}
         <LocationSection locations={config.locations} />
-        <RsvpSection content={config.rsvp} />
+        <RsvpSection content={config.rsvp} service={rsvpService} reference={invitationReference} />
         <GiftsSection content={config.gifts} />
         <WeddingFooter couple={config.couple} date={config.date} message={config.farewell} />
       </div>

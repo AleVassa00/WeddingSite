@@ -32,16 +32,16 @@ export function AssignGuestsDialog({ guests, index, initialTarget, initialIds, o
   const changing = guests.filter(guest => selected.has(guest.id) && guest.groupId !== target);
   const transfers = changing.filter(guest => guest.groupId !== null);
   return (
-    <AdminDialog title="Aggiungi invitati" onDismiss={onDismiss}>
-      <p className="admin-dialog-intro">Scegli persone già presenti nella lista. Se sono in un altro gruppo, saranno spostate.</p>
+    <AdminDialog title={target === null ? "Organizza persone" : "Aggiungi persone al gruppo"} onDismiss={onDismiss}>
+      <p className="admin-dialog-intro">Scegli persone già presenti nella lista. Se sono in un altro gruppo, saranno spostate. Questa operazione non crea inviti.</p>
       <form className="admin-guest-form" onSubmit={event => { event.preventDefault(); onAssign([...selected], target); }}>
-        <GroupDestinationSelect index={index} value={target} label="Destinazione degli invitati" rootLabel="Senza gruppo" onChange={setTarget} />
+        <GroupDestinationSelect index={index} value={target} label="Gruppo di destinazione" rootLabel="Senza gruppo" onChange={setTarget} />
         {target === null && <p className="admin-group-note">Le persone selezionate resteranno senza gruppo.</p>}
         <label className="admin-field">Cerca per nome e cognome
           <input type="search" value={query} data-dialog-focus autoComplete="off" onChange={event => { setQuery(event.target.value); showPage(1); }} />
         </label>
         <fieldset className="admin-members-picker">
-          <legend>Invitati · {selected.size} selezionati</legend>
+          <legend>Persone · {selected.size} selezionate</legend>
           <div className="admin-members-options" ref={optionsRef}>
             {shown.slice((activePage - 1) * 30, activePage * 30).map(guest => <label className="admin-member-option" key={guest.id}>
               <input type="checkbox" checked={selected.has(guest.id)} value={guest.id} onChange={event => {
@@ -49,23 +49,23 @@ export function AssignGuestsDialog({ guests, index, initialTarget, initialIds, o
               }} />
               <span><strong>{guest.firstName} {guest.lastName}</strong><small>Attualmente: {guest.groupId === null ? "senza gruppo" : index.byId.get(guest.groupId)!.name}</small></span>
             </label>)}
-            {shown.length === 0 && <p>Nessun invitato trovato. Prova un altro nominativo.</p>}
+            {shown.length === 0 && <p>Nessuna persona trovata. Prova un altro nominativo.</p>}
           </div>
-          {pages > 1 && <nav className="admin-pagination" aria-label="Pagine degli invitati da assegnare">
+          {pages > 1 && <nav className="admin-pagination" aria-label="Pagine delle persone da organizzare">
             <button type="button" className="admin-button" disabled={activePage === 1} onClick={() => showPage(activePage - 1)}>Precedente</button>
-            <span>{activePage} / {pages} · {shown.length} invitati</span>
+            <span>{activePage} / {pages} · {shown.length} persone</span>
             <button type="button" className="admin-button" disabled={activePage === pages} onClick={() => showPage(activePage + 1)}>Successiva</button>
           </nav>}
         </fieldset>
         <div className="admin-assignment-preview" aria-live="polite">
-          <p>{changing.length} appartenenze da aggiornare · {selected.size - changing.length} già nella destinazione.</p>
-          {transfers.length > 0 && <p><strong>{transfers.length} persone lasceranno il gruppo attuale.</strong> La conferma effettua uno spostamento, senza aggiungere una seconda appartenenza.</p>}
+          <p>{changing.length} {changing.length === 1 ? "persona da spostare" : "persone da spostare"} · {selected.size - changing.length} già nella destinazione.</p>
+          {transfers.length > 0 && <p><strong>{transfers.length} {transfers.length === 1 ? "persona lascerà" : "persone lasceranno"} il gruppo attuale.</strong> Ogni persona resta in un solo gruppo.</p>}
           {changing.length > 0 && <details><summary>Rivedi gli spostamenti</summary><ul>{changing.map(guest => <li key={guest.id}>{guest.firstName} {guest.lastName}: {guest.groupId === null ? "senza gruppo" : index.byId.get(guest.groupId)!.name} → {target === null ? "senza gruppo" : index.byId.get(target)!.name}</li>)}</ul></details>}
         </div>
         {outcome?.kind === "error" && <p role="alert" className="admin-field-error">{outcome.message}</p>}
         <div className="admin-dialog-actions">
           <button type="button" className="admin-button" onClick={onDismiss}>Annulla</button>
-          <button type="submit" className="admin-button admin-button-primary" disabled={selected.size === 0}>Conferma assegnazione</button>
+          <button type="submit" className="admin-button admin-button-primary" disabled={selected.size === 0}>Conferma</button>
         </div>
       </form>
     </AdminDialog>
