@@ -46,7 +46,7 @@ export function GuestList({ guests, groupNames, sort, onSort, onEdit, onDelete }
           <tr key={guest.id} data-guest-id={guest.id}>
             <th scope="row">
               <span className="admin-guest-avatar admin-guest-contact-avatar" aria-hidden="true">{Array.from(guest.firstName.trim())[0]}{Array.from(guest.lastName.trim())[0]}</span>
-              <span className="admin-guest-contact-identity">{guest.firstName} {guest.lastName}<small className="admin-guest-group-label">{guest.groupId === null ? "Senza gruppo" : groupNames.get(guest.groupId)}</small></span>
+              <button className="admin-guest-contact-identity" type="button" aria-label={`Apri scheda di ${guest.firstName} ${guest.lastName}, ${guest.groupId === null ? "Senza gruppo" : groupNames.get(guest.groupId)}`} onClick={() => onEdit(guest)}>{guest.firstName} {guest.lastName}<small className="admin-guest-group-label">{guest.groupId === null ? "Senza gruppo" : groupNames.get(guest.groupId)}</small></button>
             </th>
             <td><span className={`admin-attendance admin-attendance-${guest.status}`}>{attendanceLabels[guest.status]}</span></td>
             <td className={`admin-guest-dietary${hasDietaryNeeds(guest) ? "" : " admin-guest-dietary-none"}`}>
@@ -58,7 +58,7 @@ export function GuestList({ guests, groupNames, sort, onSort, onEdit, onDelete }
             <td className="admin-guest-actions">
               <span className="admin-guest-desktop-actions">
               <button type="button" className="admin-row-action" aria-label={`Modifica ${guest.firstName} ${guest.lastName}`} onClick={() => onEdit(guest)}>Modifica</button>
-              <button type="button" className="admin-row-action" aria-label={`Elimina ${guest.firstName} ${guest.lastName}`} onClick={() => onDelete(guest)}>Elimina</button>
+              <button type="button" className="admin-row-action admin-delete-action" aria-label={`Elimina ${guest.firstName} ${guest.lastName}`} onClick={() => onDelete(guest)}>Elimina</button>
               </span>
               <div className="admin-guest-mobile-actions"><GroupActions name={`${guest.firstName} ${guest.lastName}`} actions={[
                 { label: "Modifica", icon: "edit", run: () => onEdit(guest) },

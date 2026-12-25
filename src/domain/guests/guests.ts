@@ -10,7 +10,7 @@ function nameKey(value: string): string {
   return normalizeGuestName(value).toLocaleLowerCase("it-IT").replace(/[’ʼ]/gu, "'").replace(/[‐‑]/gu, "-");
 }
 
-function searchKey(value: string): string {
+export function searchKey(value: string): string {
   return nameKey(value).normalize("NFD").replace(/\p{M}/gu, "");
 }
 
@@ -44,7 +44,9 @@ export function addGuest(guests: readonly Guest[], input: GuestName, id: string,
   if (!valid) return { kind: "invalid", errors };
   const matches = findDuplicateGuests(guests, value);
   if (matches.length && !duplicateConfirmed) return { kind: "duplicate", matches };
-  if (!id || guests.some(guest => guest.id === id)) throw new Error("Identificativo invitato non disponibile.");
+  if (!id.trim() || guests.some(guest => guest.id === id)) {
+    return { kind: "id-conflict", message: "Non è stato possibile assegnare un identificativo. Nessun invitato aggiunto. Riprova." };
+  }
   const guest: Guest = { ...value, id, status: "pending", groupId: null };
   return { kind: "saved", guests: [...guests, guest], guest };
 }
@@ -80,15 +82,20 @@ export function hasDietaryNeeds(guest: Guest): boolean {
   return guest.status === "attending" && Boolean(guest.response?.dietary.trim());
 }
 
-export function selectGuests(guests: readonly Guest[], { query, status, sort, dietaryOnly = false }: GuestQuery): readonly Guest[] {
+export function filterGuests(guests: readonly Guest[], { query, status, dietaryOnly = false }: Omit<GuestQuery, "sort">): Guest[] {
   const words = searchKey(query).split(" ").filter(Boolean);
   return guests.filter(guest => {
-    const matchesStatus = status === "all" || guest.status === status;
+    if ((status !== "all" && guest.status !== status) || (dietaryOnly && !hasDietaryNeeds(guest))) return false;
+    if (!words.length) return true;
     const searchable = searchKey(`${guest.firstName} ${guest.lastName}`);
-    return matchesStatus && (!dietaryOnly || hasDietaryNeeds(guest)) && words.every(word => searchable.includes(word));
-  }).sort((a, b) => {
+    return words.every(word => searchable.includes(word));
+  });
+}
+
+export function selectGuests(guests: readonly Guest[], filters: GuestQuery): readonly Guest[] {
+  return filterGuests(guests, filters).sort((a, b) => {
     const comparison = collator.compare(a.lastName, b.lastName) || collator.compare(a.firstName, b.firstName);
-    const ordered = sort === "desc" ? -comparison : comparison;
+    const ordered = filters.sort === "desc" ? -comparison : comparison;
     return ordered || a.id.localeCompare(b.id);
   });
 }

@@ -100,9 +100,15 @@ export function GroupDragContext({ index, guests, onMove, onExpand, onFocus, chi
   useEffect(() => {
     if (!active || !hovered?.valid || (!hovered.expandId && hovered.focusId === undefined)) return;
     const timer = window.setTimeout(() => {
-      if (hovered.focusId !== undefined) {
+      // A projected row can finish sliding under a stationary pointer.
+      // Recheck the explore button of this same group after the dwell time.
+      const pointer = lastHit.current;
+      const overExplorer = pointer && hovered.expandId &&
+        document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>("[data-drop-id]")?.dataset.dropId === `drop:explore:${hovered.expandId}`;
+      const focusId = overExplorer ? hovered.expandId : hovered.focusId;
+      if (focusId !== undefined) {
         setMinimumHeight(previous => Math.max(previous, surfaceRef.current?.getBoundingClientRect().height ?? 0));
-        onFocus(hovered.focusId);
+        onFocus(focusId);
       } else onExpand(hovered.expandId!);
     }, 650);
     return () => window.clearTimeout(timer);

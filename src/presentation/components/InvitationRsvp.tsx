@@ -44,13 +44,13 @@ export function InvitationRsvp({ service, reference, actionLabel }: {
         : "La tua risposta è stata registrata."}</p>
     </div>}
     {rsvp.notice && <div className="rsvp-availability" role="status" tabIndex={-1} ref={feedback}>{rsvp.notice}</div>}
-    {!open && !completed && !rsvp.receipt && <button className="rsvp-action" type="button" aria-expanded={false} aria-controls={collective ? "rsvp-recipients" : "rsvp-form"} onClick={() => {
+    {!open && !completed && !rsvp.receipt && <button className="rsvp-action" type="button" onClick={() => {
       setOpen(true);
       if (!collective && people[0]) rsvp.selectGuest(people[0].id);
     }}>{actionLabel}<span aria-hidden="true">→</span></button>}
     {collective && (open || completed) && <div className="rsvp-people" id="rsvp-recipients">
       <h3 ref={heading} tabIndex={-1}>Le persone di questo invito</h3>
-      <p className="rsvp-availability">Puoi rispondere per una persona alla volta, senza completare tutte le risposte adesso.</p>
+      {!completed && <p className="rsvp-availability">Scegli una persona per rispondere. Puoi completare le altre risposte in seguito.</p>}
       {service.mode === "demo" && !selected && !rsvp.receipt && <p className="rsvp-availability">Dimostrazione con dati fittizi. Le risposte simulate si azzerano al refresh.</p>}
       <ul className="rsvp-recipient-list" aria-label="Destinatari dell’invito">
         {people.map(person => <li key={person.id}>

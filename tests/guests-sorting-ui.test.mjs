@@ -1,5 +1,6 @@
 /* global document */
 import assert from "node:assert/strict";
+import { applyGuestFilters } from "./guest-controls.mjs";
 import test from "node:test";
 import process from "node:process";
 import { createRequire } from "node:module";
@@ -48,14 +49,21 @@ export const organizationDependencies={createInitialGuests:()=>${JSON.stringify(
     const button = (page, name) => header(page, name).getByRole("button", { name, exact: true });
     async function fits(page) { assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)); }
 
+    async function chooseOrder(page, value) {
+      await page.getByRole("button", { name: "Ordina", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Ordina" });
+      await dialog.locator(`input[value="${value}"]`).check();
+      await dialog.getByRole("button", { name: "Applica ordine" }).click();
+    }
+
     await t.test("desktop unified guest column, surname toggle, keyboard and other grouping", async () => withPage(1280, async page => {
-      assert.equal(await page.locator("#guest-sort").isVisible(), false);
+      assert.equal(await page.getByRole("button", { name: "Ordina", exact: true }).isVisible(), false);
       assert.equal(await header(page, "Invitato").getAttribute("aria-sort"), "ascending");
       assert.equal(await page.getByRole("columnheader").count(), 4);
       assert.equal(await page.getByRole("columnheader", { name: /^(Nome|Cognome)$/ }).count(), 0);
       assert.deepEqual((await ids(page)).slice(0, 5), expected["lastName:asc"]);
       assert.ok(await page.locator('[data-guest-id="b"] .admin-guest-group-label').isVisible());
-      assert.match(await page.locator('[data-guest-id="b"] th[scope="row"]').innerText(), /^Ada Prova Beta/);
+      assert.match(await page.locator('[data-guest-id="b"] .admin-guest-contact-identity').innerText(), /^Ada Prova Beta/);
       await page.locator("#guest-search").fill("Prova");
       await button(page, "Invitato").click(); assert.deepEqual(await ids(page), expected["lastName:desc"]);
       assert.equal(await page.locator("thead th[aria-sort]").count(), 1);
@@ -74,43 +82,44 @@ export const organizationDependencies={createInitialGuests:()=>${JSON.stringify(
     }));
 
     await t.test("mobile single control, every order, full name and synchronization on resize", async () => withPage(390, async page => {
-      const select = page.getByRole("combobox", { name: "Ordina", exact: true });
-      assert.equal(await select.inputValue(), "lastName:asc");
+      const select = page.getByRole("button", { name: "Ordina", exact: true });
+      assert.equal(await page.locator("#admin-guest-sort-current").textContent(), "Cognome: A–Z");
       assert.equal(await page.locator(".admin-guest-sort-heading:visible").count(), 0);
-      assert.match(await page.locator('[data-guest-id="b"] th[scope="row"]').innerText(), /^Ada Prova Beta/);
+      assert.match(await page.locator('[data-guest-id="b"] .admin-guest-contact-identity').innerText(), /^Ada Prova Beta/);
       assert.ok(await page.locator('[data-guest-id="b"] .admin-guest-group-label').isVisible());
       await page.locator("#guest-search").fill("Prova");
-      await page.locator("#guest-status").focus(); await page.keyboard.press("Tab");
+      await page.getByRole("button", { name: "Filtri", exact: true }).focus(); await page.keyboard.press("Tab");
       assert.equal(await select.evaluate(node => node === document.activeElement), true);
       for (const [value, order] of Object.entries(expected)) {
-        await select.selectOption(value); assert.deepEqual(await ids(page), order);
+        await chooseOrder(page, value); assert.deepEqual(await ids(page), order);
       }
-      await select.selectOption("firstName:desc");
+      await chooseOrder(page, "firstName:desc");
       await page.setViewportSize({ width: 1280, height: 900 });
       assert.equal(await select.isVisible(), false);
       assert.equal(await header(page, "Invitato").getAttribute("aria-sort"), "descending");
       assert.deepEqual(await ids(page), expected["firstName:desc"]);
       await button(page, "Invitato").click();
       await page.setViewportSize({ width: 390, height: 900 });
-      assert.equal(await select.inputValue(), "lastName:asc");
+      assert.equal(await page.locator("#admin-guest-sort-current").textContent(), "Cognome: A–Z");
       assert.deepEqual(await ids(page), expected["lastName:asc"]); await fits(page);
     }));
 
     for (const width of [1280, 390]) await t.test(`sorting precedes pagination and composes with existing filters at ${width}px`, async () => withPage(width, async page => {
       await page.getByRole("button", { name: "Successiva", exact: true }).click();
       await page.getByText("Pagina 2 di 2", { exact: true }).waitFor();
-      if (width < 500) await page.locator("#guest-sort").selectOption("lastName:desc");
+      await page.waitForFunction(() => document.activeElement === document.querySelector(".admin-list-summary"));
+      assert.ok((await page.locator(".admin-list-summary").boundingBox()).y >= 0);
+      if (width < 500) await chooseOrder(page, "lastName:desc");
       else await button(page, "Invitato").click();
       await page.getByText("Pagina 1 di 2", { exact: true }).waitFor();
       assert.equal((await ids(page)).length, 20);
       assert.ok((await ids(page)).every(id => id.startsWith("f")));
       await page.locator("#guest-search").fill("Prova");
-      await page.locator("#guest-status").selectOption("attending");
-      await page.getByRole("checkbox", { name: "Con esigenze alimentari", exact: true }).check();
+      await applyGuestFilters(page, { status: "attending", dietary: true });
       assert.deepEqual(await ids(page), ["b"]);
-      await page.getByRole("checkbox", { name: "Con esigenze alimentari", exact: true }).uncheck();
+      await applyGuestFilters(page, { dietary: false });
       assert.deepEqual(await ids(page), ["b", "d"]);
-      assert.equal(await page.locator("#guest-sort").inputValue(), "lastName:desc"); await fits(page);
+      assert.equal(await page.locator("#admin-guest-sort-current").textContent(), "Cognome: Z–A"); await fits(page);
     }));
   } finally { await browser?.close(); await server.close(); }
 });

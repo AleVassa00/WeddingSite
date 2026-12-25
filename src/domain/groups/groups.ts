@@ -108,6 +108,8 @@ export function saveGroup(groups: readonly Group[], id: string, input: GroupDraf
   if (editing && !index.byId.has(id)) throw new GroupRuleError("missing-group", "Il gruppo non esiste più.");
   if (!editing && (!id || index.byId.has(id))) throw new GroupRuleError("duplicate-id", "Identificativo del gruppo non disponibile.");
   assertGroupDestination(index, id, input.parentGroupId);
+  const current = index.byId.get(id);
+  if (current?.name === name && current.parentGroupId === input.parentGroupId) return groups;
   const group: Group = { id, name, parentGroupId: input.parentGroupId };
   return editing ? groups.map(item => item.id === id ? group : item) : [...groups, group];
 }

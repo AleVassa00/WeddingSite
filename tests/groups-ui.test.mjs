@@ -136,11 +136,11 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
         await page.waitForTimeout(120);
         assert.equal(await gap(page, "drop:group:a").getAttribute("data-over"), "true");
         await page.keyboard.press("Space"); await page.waitForTimeout(160);
-        assert.equal(await page.evaluate(() => document.activeElement.tagName), "H2");
+        assert.ok(await page.getByRole("heading", { name: "Gruppi", exact: true }).evaluate(node => node === document.activeElement));
         await group(page, "a").locator("> header .admin-folder-toggle").click();
         assert.match(await group(page, "a").locator('[data-guest-id="p10"]').innerText(), /Presente/);
         await undo(page);
-        assert.equal(await page.evaluate(() => document.activeElement.tagName), "H2");
+        assert.ok(await page.getByRole("heading", { name: "Gruppi", exact: true }).evaluate(node => node === document.activeElement));
         assert.ok(await page.locator('.admin-members-panel [data-guest-id="p10"]').count());
       });
     });
@@ -301,6 +301,8 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
         await group(page, "b").locator("> header .admin-context-trigger").click();
         await page.getByRole("dialog").getByRole("button", { name: "Sposta", exact: true }).click();
         const position = page.getByRole("dialog").getByRole("combobox").nth(1);
+        assert.equal(await position.inputValue(), "empty");
+        assert.ok(await page.getByRole("button", { name: "Conferma spostamento" }).isDisabled());
         await position.selectOption("a");
         await page.getByRole("button", { name: "Conferma spostamento" }).focus();
         await page.keyboard.press("Enter");

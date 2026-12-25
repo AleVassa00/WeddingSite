@@ -10,7 +10,7 @@ export function AdminMore() {
             {section.title}<span aria-hidden="true">→</span>
           </a>
         ))}
-        <a href="/">Apri partecipazione <span aria-hidden="true">↗</span></a>
+        <a href="../" target="_blank" rel="noopener noreferrer">Apri partecipazione <span aria-hidden="true">↗</span></a>
       </nav>
     </>
   );

@@ -44,7 +44,11 @@ export function validateRsvp(draft: RsvpDraft):
 }
 
 // The configured calendar day is inclusive, in UTC, like its public date label.
+export function rsvpExpiresAt(deadline: string): number {
+  return Date.parse(`${deadline}T23:59:59.999Z`) + 1;
+}
+
 export function isRsvpExpired(deadline: string, now: Date): boolean {
-  const end = Date.parse(`${deadline}T23:59:59.999Z`);
-  return !Number.isFinite(end) || !Number.isFinite(now.getTime()) || now.getTime() > end;
+  const end = rsvpExpiresAt(deadline);
+  return !Number.isFinite(end) || !Number.isFinite(now.getTime()) || now.getTime() >= end;
 }

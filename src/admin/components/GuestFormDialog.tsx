@@ -46,17 +46,17 @@ export function GuestFormDialog({ guest, outcome, editOutcome, onSave, onEdit, o
     if (field === "firstName" || field === "lastName") setDuplicateConfirmed(false);
   }
 
-  return <AdminDialog title={guest ? "Modifica invitato" : "Aggiungi invitato"} onDismiss={onDismiss}>
-    <p className="admin-dialog-intro">{guest ? "Aggiorna i dati e la partecipazione con un unico salvataggio. Le modifiche sono dimostrative e si azzerano al refresh." : "Inserisci nome e cognome. Entrambi i campi sono obbligatori."}</p>
+  return <AdminDialog className="admin-person-dialog" title={guest ? "Modifica invitato" : "Aggiungi invitato"} onDismiss={onDismiss}>
+    {!guest && <p className="admin-dialog-intro">Nome e cognome sono obbligatori.</p>}
     <form className="admin-guest-form" noValidate ref={formRef} onSubmit={event => {
       event.preventDefault(); setSubmitted(true);
       if (guest) onEdit(guest.id, draft, { duplicateConfirmed, responseRemovalConfirmed });
       else onSave(draft, null, duplicateConfirmed);
     }}>
-      <fieldset className="admin-guest-form-section">
-        <legend>Dati anagrafici</legend>
+      <fieldset className={`admin-guest-form-section admin-person-name${guest && (guest.firstName.length > 10 || guest.lastName.length > 16) ? " admin-person-name-long" : ""}`}>
+        <legend className={guest ? undefined : "admin-visually-hidden"}>Dati anagrafici</legend>
         <label className="admin-field" htmlFor="guest-first-name">Nome
-          <input id="guest-first-name" name="firstName" value={draft.firstName} autoComplete="off" maxLength={guestNameMaxLength} required data-dialog-focus
+          <input id="guest-first-name" name="firstName" value={draft.firstName} autoComplete="off" maxLength={guestNameMaxLength} required data-dialog-focus={!guest || undefined}
             onChange={event => change("firstName", event.target.value)} aria-invalid={Boolean(nameErrors.firstName)} aria-describedby={nameErrors.firstName ? "guest-first-name-error" : undefined} />
         </label>
         {nameErrors.firstName && <p className="admin-field-error" id="guest-first-name-error" role="alert">{nameErrors.firstName}</p>}
@@ -89,23 +89,23 @@ export function GuestFormDialog({ guest, outcome, editOutcome, onSave, onEdit, o
             {responseErrors.age && <span className="admin-field-error" id="admin-response-age-error">{responseErrors.age}</span>}
           </label>
           <label className="admin-field">Allergie, intolleranze ed esigenze alimentari (facoltativo)
-            <textarea rows={3} maxLength={dietaryMaxLength} value={draft.dietary} aria-invalid={Boolean(responseErrors.dietary)} aria-describedby={responseErrors.dietary ? "admin-response-dietary-error" : undefined} onChange={event => change("dietary", event.target.value)} />
+            <textarea rows={2} maxLength={dietaryMaxLength} value={draft.dietary} aria-invalid={Boolean(responseErrors.dietary)} aria-describedby={responseErrors.dietary ? "admin-response-dietary-error" : undefined} onChange={event => change("dietary", event.target.value)} />
             {responseErrors.dietary && <span className="admin-field-error" id="admin-response-dietary-error">{responseErrors.dietary}</span>}
           </label>
         </>}
         {responseErrors.attendance && <p className="admin-field-error" role="alert">{responseErrors.attendance}</p>}
-        {guest.status !== "pending" && <dl className="admin-response-data">
-          <div><dt>Data dell’ultima registrazione salvata</dt><dd>{date}</dd></div>
-          <div><dt>Provenienza</dt><dd>{guest.response?.source === "invitation" ? "Tramite invito" : guest.response?.source === "administrative" ? "Registrazione amministrativa" : "Non disponibile"}</dd></div>
-        </dl>}
         {removalMessage && <label className="admin-confirmation admin-response-removal" htmlFor="guest-response-removal-confirm">
           <input type="checkbox" id="guest-response-removal-confirm" checked={responseRemovalConfirmed} onChange={event => setResponseRemovalConfirmed(event.target.checked)} />
           {removalMessage}
         </label>}
+        {guest.status !== "pending" && <dl className="admin-response-data">
+          <div><dt>Data dell’ultima registrazione salvata</dt><dd>{date}</dd></div>
+          <div><dt>Provenienza</dt><dd>{guest.response?.source === "invitation" ? "Tramite invito" : guest.response?.source === "administrative" ? "Registrazione amministrativa" : "Non disponibile"}</dd></div>
+        </dl>}
       </fieldset>}
       {visibleOutcome && "message" in visibleOutcome && <p className="admin-field-error" role="alert">{visibleOutcome.message}</p>}
       {visibleOutcome?.kind === "not-found" && <p role="alert">Questo invitato non è più presente nella lista. Chiudi il modulo e verifica l’elenco.</p>}
-      <div className="admin-dialog-actions">
+      <div className="admin-dialog-actions admin-form-footer">
         <button className="admin-button" type="button" onClick={onDismiss}>Annulla</button>
         <button className="admin-button admin-button-primary" type="submit" disabled={(matches.length > 0 && !duplicateConfirmed) || Boolean(removalMessage && !responseRemovalConfirmed)}>{guest ? "Salva modifiche" : "Aggiungi invitato"}</button>
       </div>

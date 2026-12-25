@@ -1,5 +1,5 @@
 import type { Guest } from "../../domain/guests/types.ts";
-import { hasDietaryNeeds, selectGuests } from "../../domain/guests/guests.ts";
+import { filterGuests, hasDietaryNeeds } from "../../domain/guests/guests.ts";
 import type { GuestQuery } from "../../domain/guests/guests.ts";
 
 export type GuestSortKey = "firstName" | "lastName" | "status" | "dietary";
@@ -8,6 +8,15 @@ export interface GuestSort {
   readonly direction: "asc" | "desc";
 }
 export const defaultGuestSort: GuestSort = { key: "lastName", direction: "asc" };
+export interface GuestListView {
+  readonly query: string;
+  readonly status: GuestQuery["status"];
+  readonly dietaryOnly: boolean;
+  readonly sort: GuestSort;
+  readonly page: number;
+}
+export const initialGuestView: GuestListView = { query: "", status: "all", dietaryOnly: false, sort: defaultGuestSort, page: 1 };
+
 export const guestSortOptions: readonly { readonly value: string; readonly label: string; readonly sort: GuestSort }[] = [
   { value: "lastName:asc", label: "Cognome: A–Z", sort: defaultGuestSort },
   { value: "lastName:desc", label: "Cognome: Z–A", sort: { key: "lastName", direction: "desc" } },
@@ -40,5 +49,5 @@ export function sortAdminGuests(guests: readonly Guest[], sort: GuestSort): read
 
 // Reuse existing domain filters; this presentation order only concerns the Invitati view.
 export function selectAdminGuests(guests: readonly Guest[], filters: Omit<GuestQuery, "sort">, sort: GuestSort): readonly Guest[] {
-  return sortAdminGuests(selectGuests(guests, { ...filters, sort: "asc" }), sort);
+  return sortAdminGuests(filterGuests(guests, filters), sort);
 }

@@ -24,6 +24,14 @@ const guests = Array.from({ length: 45 }, (_, i) => ({
 }));
 const guestName = i => `Ospite ${String(i).padStart(2, "0")} Esempio`;
 const selection = (dialog, i) => dialog.getByRole("checkbox", { name: `Seleziona ${guestName(i)}`, exact: true });
+async function requestDeletion(page, index) {
+  const menu = page.getByRole("button", { name: `Azioni per ${guestName(index)}`, exact: true });
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.getByRole("dialog").getByRole("button", { name: "Elimina", exact: true }).click();
+  } else await page.getByRole("button", { name: `Elimina ${guestName(index)}`, exact: true }).click();
+  await page.getByRole("button", { name: "Elimina invitato", exact: true }).click();
+}
 async function count(dialog, expected) {
   assert.match(await dialog.locator(".admin-invitation-footer > p").innerText(), new RegExp(`^${expected} destinatari?`));
 }
@@ -101,6 +109,12 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
 
       await t.test(`selezione mista, gerarchia, ricerca, pagine e riepilogo a ${width}px`, async () => withPage(width, async page => {
         assert.ok(await page.getByText("Ogni invito comincia dalle persone", { exact: true }).isVisible());
+        assert.equal(await page.getByRole("searchbox").count(), 0);
+        const editor = page.locator("summary").filter({ hasText: "Messaggio WhatsApp" });
+        await editor.click();
+        const field = page.getByRole("textbox", { name: "Testo personalizzato" });
+        assert.ok(await field.evaluate(node => node.getBoundingClientRect().right <= node.closest("details").getBoundingClientRect().right + 1));
+        await editor.click();
         await page.getByRole("button", { name: "Nuovo invito", exact: true }).click();
         const dialog = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
         await layout(page, dialog);
@@ -149,7 +163,7 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
         await finishCreation(page);
         await page.getByRole("heading", { name: "Le nostre famiglie", exact: true }).waitFor();
         assert.match(await page.locator(".admin-invitation-card").innerText(), /3 destinatari.*Collettivo/s);
-        assert.match(await page.getByLabel("Riepilogo inviti").innerText(), /3 invitati associati/);
+        assert.match(await page.getByLabel("Riepilogo inviti").innerText(), /3\s+invitati associati/);
         await page.getByRole("button", { name: "Destinatari di Le nostre famiglie", exact: true }).click();
         const recipients = page.getByRole("dialog", { name: "Le nostre famiglie", exact: true });
         assert.equal(await recipients.locator("li").count(), 3);
@@ -161,8 +175,7 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
         assert.equal(await page.getByRole("button", { name: "Destinatari di Le nostre famiglie", exact: true }).evaluate(button => button === document.activeElement), true);
         await page.evaluate(() => window.location.hash = "/invitati");
         await page.getByRole("searchbox", { name: "Cerca per nome o cognome" }).fill("Ospite 24");
-        await page.getByRole("button", { name: `Elimina ${guestName(24)}`, exact: true }).click();
-        await page.getByRole("button", { name: "Elimina invitato", exact: true }).click();
+        await requestDeletion(page, 24);
         assert.match(await page.getByRole("alert").innerText(), /Cancellazione sospesa/);
         await page.keyboard.press("Escape");
         await page.evaluate(() => window.location.hash = "/inviti");
@@ -182,6 +195,15 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
         assert.match(await dialog.innerText(), /associazione ancora da risolvere/);
         assert.equal(await dialog.getByRole("button", { name: "Crea invito", exact: true }).isDisabled(), true);
         assert.equal(await page.locator(".admin-invitation-card").count(), 1);
+        await dialog.getByRole("button", { name: `Trasferisci ${guestName(1)}`, exact: true }).click();
+        await dialog.getByRole("button", { name: `Escludi ${guestName(1)}`, exact: true }).click();
+        await dialog.getByRole("button", { name: "Torna alla selezione" }).click();
+        await dialog.getByRole("button", { name: "Persone", exact: true }).click();
+        await selection(dialog, 1).check();
+        await dialog.getByRole("button", { name: "Rivedi selezione" }).click();
+        assert.equal(await dialog.getByRole("button", { name: `Trasferisci ${guestName(1)}`, exact: true }).getAttribute("aria-pressed"), "true");
+        assert.equal(await dialog.getByRole("checkbox", { name: /Confermo il trasferimento/ }).isChecked(), false);
+        assert.ok(await dialog.getByRole("button", { name: "Crea invito", exact: true }).isDisabled());
         await dialog.getByRole("button", { name: `Escludi ${guestName(1)}`, exact: true }).click();
         await count(dialog, 2);
         assert.equal(await dialog.getByRole("button", { name: "Crea invito", exact: true }).isEnabled(), true);
@@ -229,6 +251,9 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
           await dialog.getByRole("button", { name: "Rivedi selezione" }).click();
           assert.match(await dialog.innerText(), /Già in: Famiglia precedente/);
           assert.match(await dialog.innerText(), /Già in: Invito precedente singolo/);
+          await dialog.getByRole("button", { name: /Verifica inviti già attivi/ }).click();
+          assert.ok(await dialog.locator(".admin-invitation-warning").evaluate(node => node === document.activeElement));
+          assert.ok(await dialog.getByRole("button", { name: "Crea 4 inviti", exact: true }).isDisabled());
           await dialog.getByRole("button", { name: `Trasferisci ${guestName(0)}`, exact: true }).click();
           assert.equal(await dialog.getByRole("checkbox", { name: /Confermo il trasferimento/ }).isChecked(), false);
           assert.equal(await dialog.getByRole("button", { name: "Crea 4 inviti", exact: true }).isDisabled(), true);
@@ -255,15 +280,14 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
           assert.equal(await page.locator(".admin-invitation-card").count(), mode === "individuals" ? 6 : 3);
           const previous = page.locator(".admin-invitation-card").filter({ has: page.getByRole("heading", { name: "Famiglia precedente", exact: true }) });
           assert.match(await previous.innerText(), /0 destinatari.*Inattivo/s);
-          assert.match(await page.getByLabel("Riepilogo inviti").innerText(), /4 invitati associati/);
+          assert.match(await page.getByLabel("Riepilogo inviti").innerText(), /4\s+invitati associati/);
           await page.getByRole("button", { name: "Destinatari di Famiglia precedente", exact: true }).click();
           assert.match(await page.getByRole("dialog").innerText(), /Tutti i destinatari sono stati trasferiti/);
           await page.getByRole("button", { name: "Chiudi", exact: true }).click();
           await page.evaluate(() => window.location.hash = "/invitati");
           await page.getByRole("searchbox", { name: "Cerca per nome o cognome" }).fill("Ospite 01");
           assert.match(await page.locator('[data-guest-id="p1"]').innerText(), /Presente/);
-          await page.getByRole("button", { name: `Elimina ${guestName(1)}`, exact: true }).click();
-          await page.getByRole("button", { name: "Elimina invitato", exact: true }).click();
+          await requestDeletion(page, 1);
           assert.match(await page.getByRole("alert").innerText(), /Cancellazione sospesa/);
         }, [{ id: "family", title: "Famiglia precedente", recipientIds: ["p0", "p1", "p2"] }, { id: "solo", title: "Invito precedente singolo", recipientIds: ["p3"] }]);
       });
@@ -495,6 +519,26 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
       assert.match(await page.getByRole("alert").innerText(), /riferimento è cambiato/);
     }, [{ id: "one", title: "Invito di prova", recipientIds: ["p0"] }]));
 
+    await t.test("omonimi distinguibili dal gruppo anche dopo esclusione e generazione", async () => withPage(390, async page => {
+      await page.getByRole("button", { name: "Nuovo invito", exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      const first = "Ada D’Angelo · Famiglia A · omonimo 1";
+      const second = "Ada D’Angelo · Nucleo B · omonimo 2";
+      await dialog.getByRole("searchbox").fill("D'Angelo");
+      await dialog.getByRole("checkbox", { name: `Seleziona ${first}` }).check();
+      await dialog.getByRole("checkbox", { name: `Seleziona ${second}` }).check();
+      await dialog.getByRole("button", { name: "Rivedi selezione" }).click();
+      await dialog.getByRole("button", { name: `Escludi ${first}` }).click();
+      assert.ok(await dialog.getByRole("button", { name: `Escludi ${second}` }).isVisible());
+      await dialog.getByRole("button", { name: "Crea invito", exact: true }).click();
+      await dialog.getByText(second, { exact: true }).waitFor();
+      await finishCreation(page);
+      await page.getByRole("searchbox").fill("D'Angelo");
+      await page.getByRole("button", { name: /^Destinatari di/ }).click();
+      await dialog.getByText(second, { exact: true }).waitFor();
+      assert.equal(await dialog.getByText(first, { exact: true }).count(), 0);
+    }, [], "/inviti", guests.slice(0, 2).map(guest => ({ ...guest, firstName: "Ada", lastName: "D’Angelo" }))));
+
     await t.test("inviti omonimi distinguibili e trasferimento della sola persona confermata", async () => withPage(390, async page => {
       await page.getByRole("button", { name: "Nuovo invito", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
@@ -517,6 +561,8 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
       assert.equal(await page.locator(".admin-invitation-card").count(), 20);
       await page.getByRole("navigation", { name: "Pagine degli inviti" }).getByRole("button", { name: "Successiva" }).click();
       assert.equal(await page.locator(".admin-invitation-card").count(), 4);
+      await page.waitForFunction(() => document.activeElement === document.querySelector(".admin-list-summary"));
+      assert.ok((await page.locator(".admin-list-summary").boundingBox()).y >= 0);
       await page.getByRole("searchbox", { name: "Cerca inviti o destinatari" }).fill("Ospite 10");
       assert.equal(await page.locator(".admin-invitation-card").count(), 1);
       await page.getByRole("searchbox").fill("nessun risultato");
@@ -531,6 +577,11 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
       await finishCreation(page);
       await page.getByRole("searchbox").fill("Invito 25");
       assert.match(await page.locator(".admin-invitation-card").innerText(), /Individuale/);
+      await page.getByRole("button", { name: "Nuovo invito", exact: true }).click();
+      await page.evaluate(() => window.location.hash = "/gruppi");
+      await page.getByRole("heading", { name: "Gruppi", level: 1 }).waitFor();
+      assert.equal(await page.getByRole("dialog").count(), 0);
+      assert.equal(await page.evaluate(() => window.scrollY), 0);
     }, Array.from({ length: 24 }, (_, i) => ({ id: `invitation${i}`, title: `Esempio ${i}`, recipientIds: [`p${i + 10}`] }))));
   } finally {
     await browser?.close();

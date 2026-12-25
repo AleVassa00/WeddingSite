@@ -121,7 +121,10 @@ test("replaying an action against the same state is deterministic", () => {
 
 test("a conflicting identifier cannot corrupt the current collection", () => {
   const before = createGuestsState(initialGuests);
-  assert.throws(() => reduceGuests(before, { ...addAction, id: "one" }));
+  const conflict = reduceGuests(before, { ...addAction, id: "one" });
+  assert.equal(conflict.outcome?.kind, "id-conflict");
+  assert.equal(conflict.guests, before.guests);
+  assert.equal(reduceGuests(conflict, addAction).outcome?.kind, "saved");
   assert.deepEqual(before.guests, initialGuests);
   assert.equal(before.outcome, null);
 });

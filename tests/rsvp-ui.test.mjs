@@ -1,4 +1,4 @@
-/* global document, window */
+/* global document, window, navigator, getComputedStyle */
 import assert from "node:assert/strict";
 import test from "node:test";
 import process from "node:process";
@@ -57,16 +57,26 @@ test("individual and collective public RSVP on desktop and emulated smartphone",
     }
     for (const width of [1280, 390]) {
       await t.test(`attendance, validation, newborn, dietary and simulation at ${width}px`, async () => withPage(width, async page => {
+        await page.locator("#inizio[data-show-photo]").waitFor();
+        assert.equal(await page.locator(".countdown-units dd").count(), 4);
+        assert.equal(await page.locator(".venue-section time").count(), 2);
+        assert.equal(await page.locator(".venue-section a[href^='https://']").count(), 2);
+        assert.equal(await page.locator(".copy-iban").count(), 0);
+        assert.ok(await page.locator(".hero-nav a").evaluateAll(links => links.length > 0 && links.every(link => document.getElementById(link.hash.slice(1)))));
+        if (width < 500) await page.waitForFunction(() => getComputedStyle(document.querySelector(".wedding-countdown"), "::before").height === "0px");
         await openForm(page);
         const submit = page.getByRole("button", { name: "Simula invio risposta", exact: true });
         await submit.click();
         await page.getByRole("alert").waitFor();
+        await page.waitForFunction(() => document.activeElement === document.querySelector('#rsvp input[type="radio"]'));
         assert.ok(await page.getByText("Scegli se parteciperai o se sarai assente.", { exact: true }).isVisible());
         await page.getByRole("radio", { name: "Parteciperò", exact: true }).check();
         await submit.click();
-        assert.ok(await page.locator("#rsvp-age-error").isVisible());
+        await page.locator("#rsvp-age-error").waitFor({ state: "visible" });
+        await page.waitForFunction(() => document.activeElement === document.querySelector('#rsvp input[inputmode="numeric"]'));
         await page.getByRole("textbox", { name: "Età al giorno del matrimonio" }).fill("-1");
-        await submit.click(); assert.ok(await page.locator("#rsvp-age-error").isVisible());
+        await submit.click();
+        await page.locator("#rsvp-age-error").waitFor({ state: "visible" });
         await page.getByRole("textbox", { name: "Età al giorno del matrimonio" }).fill("0");
         await page.getByRole("textbox", { name: /Allergie, intolleranze/ }).fill("Senza latte");
         await layout(page);
@@ -148,6 +158,7 @@ test("individual and collective public RSVP on desktop and emulated smartphone",
         await page.getByRole("radio", { name: "Non potrò esserci", exact: true }).check();
         await page.getByRole("button", { name: "Simula invio risposta", exact: true }).click();
         await page.getByText("Tutte le persone di questo invito hanno già risposto.", { exact: true }).waitFor();
+        assert.equal(await page.getByText(/Scegli una persona per rispondere/).count(), 0);
         assert.equal(await people.getByText("Ha già risposto", { exact: true }).count(), 3);
         assert.equal(await people.getByRole("button").count(), 0);
         assert.equal(await page.locator("#rsvp-form").count(), 0);
@@ -245,6 +256,35 @@ export function createDemoRsvpGateway() {
       await page.getByText(/termine per rispondere è trascorso/).waitFor();
       assert.equal(await page.getByText("Andrea Esempio RSVP", { exact: true }).count(), 0);
     }));
+
+    await t.test("a failed demo module cannot block the envelope or other sections", async () => withPage(390, async page => {
+      await page.getByRole("button", { name: "Riprova", exact: true }).waitFor();
+      assert.equal(await page.locator("#rsvp-form").count(), 0);
+      assert.ok(await page.locator("#regali").isVisible());
+    }, undefined, { setup: page => page.route("**/src/infrastructure/rsvp/demoRsvpGateway.ts*", route => route.abort()) }));
+
+    await t.test("configured IBAN supports one copy at a time and manual recovery", async () => withPage(390, async page => {
+      const copy = page.getByRole("button", { name: "Copia IBAN" });
+      await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+        writeText: value => new Promise(resolve => { window.finishCopy = resolve; window.iban = value; }),
+      } }));
+      await copy.click();
+      assert.ok(await copy.isDisabled());
+      assert.equal(await page.evaluate(() => window.iban), "IT60X0542811101000000123456");
+      await page.evaluate(() => window.finishCopy());
+      await page.getByText("IBAN copiato.", { exact: true }).waitFor();
+      await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+      await copy.click();
+      await page.getByText(/Seleziona l’IBAN/).waitFor();
+      assert.ok(await page.locator(".gift-iban").isVisible());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
+    }, "", { setup: page => page.route("**/src/config/wedding.config.ts*", route => {
+      if (route.request().url().endsWith("?original")) return route.continue();
+      return route.fulfill({ contentType: "text/javascript", body: `
+        import { weddingConfig as original } from "/src/config/wedding.config.ts?original";
+        export const weddingConfig = { ...original, gifts: { ...original.gifts, beneficiary: "Esempio", iban: "IT60X0542811101000000123456" } };
+      ` });
+    }) }));
 
     production = await preview({ preview: { host: "127.0.0.1", port: 0 } });
     const productionBase = `http://127.0.0.1:${production.httpServer.address().port}/`;

@@ -1,4 +1,5 @@
-import { adminSidebarSections } from "../routing";
+import { AdminIcon } from "./AdminIcon";
+import { adminSidebarSections, returnToSectionStart } from "../routing";
 
 interface AdminNavigationProps {
   readonly currentPath: string;
@@ -11,9 +12,10 @@ export function AdminNavigation({ currentPath }: AdminNavigationProps) {
         <a
           key={section.path}
           href={`#${section.path}`}
+          onClick={returnToSectionStart}
           aria-current={currentPath === section.path ? "page" : undefined}
         >
-          {section.title}
+          <AdminIcon name={section.icon} />{section.title}
         </a>
       ))}
     </nav>

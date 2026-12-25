@@ -18,7 +18,13 @@ export function RsvpPersonForm({ guest, mode, errors, error, sending, onSubmit, 
   const hasErrors = Object.keys(errors).length > 0 || Boolean(error);
   function changeDraft(next: RsvpDraft) { setDraft(next); onChange(); }
   useEffect(() => { heading.current?.focus(); }, []);
-  useEffect(() => { if (hasErrors) feedback.current?.focus(); }, [hasErrors, errors]);
+  useEffect(() => {
+    if (!hasErrors) return;
+    const invalid = feedback.current?.closest("form")?.querySelector<HTMLElement>(
+      'fieldset[aria-invalid="true"] input, input[aria-invalid="true"], textarea[aria-invalid="true"]',
+    );
+    (invalid ?? feedback.current)?.focus();
+  }, [hasErrors, errors]);
 
   return <form id="rsvp-form" className="rsvp-form" noValidate aria-labelledby="rsvp-person" aria-busy={sending} onSubmit={event => { event.preventDefault(); void onSubmit(draft); }}>
     <h3 id="rsvp-person" ref={heading} tabIndex={-1}>{guest.firstName} {guest.lastName}</h3>

@@ -1,45 +1,44 @@
 .admin-invitation-overview { padding-block: 0.25rem 1rem; border-bottom: 1px solid var(--admin-line); }
-.admin-invitation-search { max-width: 40rem; margin-block: 1.25rem; }
-.admin-invitation-cards { display: grid; gap: 0.75rem; }
-.admin-invitation-card { display: flex; align-items: center; gap: 1rem; padding: 1.25rem; border: 1px solid var(--admin-line); border-radius: var(--admin-radius-panel); background: var(--admin-surface); }
+.admin-invitation-search { max-width: 40rem; margin-block: 1rem 0; }
+.admin-invitation-cards { display: grid; border-top: 1px solid var(--admin-line); }
+.admin-invitation-card { display: flex; align-items: center; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--admin-line); }
 .admin-invitation-card > div { flex: 1; min-width: 0; }
-.admin-invitation-card h2 { overflow-wrap: anywhere; font: 500 1.7rem/1.15 var(--admin-display); }
-.admin-invitation-card p { margin-top: 0.35rem; color: var(--admin-muted); font-size: 0.875rem; }
+.admin-invitation-card h2 { overflow-wrap: anywhere; font: 600 1.7rem/1.15 var(--admin-display); }
+.admin-invitation-card p { margin-top: 0.15rem; color: var(--admin-muted); font-size: 0.875rem; }
 .admin-invitation-emblem { display: inline-grid; place-items: center; flex: none; width: 3rem; height: 3rem; border: 1px solid var(--admin-champagne); border-radius: 50%; color: var(--admin-accent); }
 .admin-invitation-empty { display: grid; justify-items: center; gap: 1rem; max-width: 34rem; margin: 2rem auto; padding: 2rem 1.25rem; text-align: center; }
 .admin-invitation-empty .admin-invitation-emblem { width: 4rem; height: 4rem; }
-.admin-invitation-empty h2 { font: 500 2rem/1.15 var(--admin-display); }
+.admin-invitation-empty h2 { font: 600 1.85rem/1.15 var(--admin-display); text-wrap: balance; }
+.admin-invitation-empty .admin-button svg { width: 19px; }
 .admin-invitation-empty p { color: var(--admin-muted); }
-.admin-invitation-success { margin-bottom: 1rem; color: var(--admin-attending); }
 .admin-invitation-card-heading { display: flex; align-items: start; justify-content: space-between; gap: 0.75rem; }
 .admin-invitation-card-heading > div { min-width: 0; }
-.admin-invitation-card-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.85rem; }
+.admin-invitation-card-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.5rem; }
 .admin-invitation-link-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
 .admin-invitation-link-actions .admin-button { font-size: 0.8125rem; padding-inline: 0.75rem; }
 .admin-invitation-copy-fallback { flex-basis: 100%; }
 .admin-invitation-copy-fallback input { font-size: 1rem; }
-.admin-invitation-demo { padding: 0.75rem 1rem; margin-block: 0.75rem; border-left: 2px solid var(--admin-gold); background: var(--admin-accent-surface); color: var(--admin-muted); font-size: 0.8125rem; }
-.admin-invitation-message-editor { margin-block: 0.75rem; color: var(--admin-muted); font-size: 0.875rem; }
+.admin-invitation-demo { padding: 0.55rem 0.75rem; margin-block: 0.5rem; border-left: 2px solid var(--admin-gold); background: var(--admin-accent-surface); color: var(--admin-muted); font-size: 0.8125rem; }
+.admin-invitation-message-editor { margin-block: 0.25rem; color: var(--admin-muted); font-size: 0.875rem; }
 .admin-invitation-message-editor summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--admin-accent); }
 .admin-invitation-message-editor summary::before { content: "+"; margin-right: 0.5rem; }
 .admin-invitation-message-editor[open] summary::before { content: "−"; }
-.admin-invitation-message-editor textarea { width: 100%; min-height: 6rem; padding: 0.75rem; margin-bottom: 0.5rem; resize: vertical; border: 1px solid var(--admin-accent); border-radius: var(--admin-radius-control); font: inherit; font-size: 1rem; background: var(--admin-person-surface); color: var(--admin-ink); }
+.admin-invitation-message-editor textarea { box-sizing: border-box; width: 100%; min-height: 6rem; padding: 0.75rem; margin-bottom: 0.5rem; resize: vertical; border: 1px solid var(--admin-accent); border-radius: var(--admin-radius-control); font: inherit; font-size: 1rem; background: var(--admin-person-surface); color: var(--admin-ink); }
 .admin-invitation-message-editor textarea:focus-visible { outline: 3px solid var(--admin-accent); outline-offset: 3px; }
 .admin-invitation-message-preview { margin-top: 0.75rem; padding: 0.75rem; border: 1px solid var(--admin-line); border-radius: var(--admin-radius-control); white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-created-links { display: grid; gap: 0.75rem; }
 .admin-created-link { display: grid; gap: 0.65rem; padding: 1rem; border: 1px solid var(--admin-line); border-radius: var(--admin-radius-panel); background: var(--admin-person-surface); overflow-wrap: anywhere; }
 .admin-created-link h4 { margin: 0; font: 500 1.6rem/1.15 var(--admin-display); }
-.admin-invitation-feedback { position: fixed; z-index: 20; left: 50%; bottom: calc(var(--admin-bottom-bar-height) + var(--admin-bottom-bar-offset) + env(safe-area-inset-bottom) + 1rem); transform: translateX(-50%); width: min(32rem, calc(100% - 2rem)); padding: 0.85rem 1rem; border-radius: var(--admin-radius-control); background: var(--admin-ink); color: var(--admin-surface); box-shadow: var(--admin-shadow-floating); font-size: 0.875rem; }
-.admin-invitation-feedback span { overflow-wrap: anywhere; }
 .admin-invitation-feedback[data-visible="false"] { display: none; }
-.admin-invitation-dialog .admin-invitation-feedback { position: static; transform: none; width: auto; margin-bottom: 0.75rem; }
+.admin-invitation-dialog .admin-invitation-feedback { pointer-events: auto; position: static; transform: none; width: auto; margin-bottom: 0.75rem; }
 .admin-invitation-dialog { display: flex; flex-direction: column; width: min(52rem, calc(100% - 2rem)); height: min(50rem, calc(100dvh - 2rem)); overflow: hidden; }
 .admin-invitation-dialog:not([open]) { display: none; }
 .admin-invitation-dialog > .admin-dialog-header { flex: none; }
-.admin-invitation-steps { display: flex; flex: none; gap: 1.5rem; list-style: none; padding: 1rem 0; margin: 0; border-bottom: 1px solid var(--admin-line); color: var(--admin-muted); font-size: 0.875rem; }
-.admin-invitation-steps [aria-current] { color: var(--admin-accent); font-weight: 700; }
-.admin-invitation-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem 0.35rem 1rem; }
-.admin-invitation-body h3 { margin: 0; font: 500 1.7rem/1.15 var(--admin-display); scroll-margin-top: 0.5rem; }
+.admin-invitation-steps { display: flex; flex: none; gap: 0; list-style: none; padding: 0; margin: 0; color: var(--admin-muted); font-size: 0.875rem; }
+.admin-invitation-steps li { flex: 1; padding-block: 0.6rem; border-bottom: 2px solid var(--admin-line); }
+.admin-invitation-steps [aria-current] { border-color: var(--admin-gold); color: var(--admin-accent); font-weight: 700; }
+.admin-invitation-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem 0.35rem; }
+.admin-invitation-body h3 { margin: 0; font: 600 1.5rem/1.15 var(--admin-display); scroll-margin-top: 0.5rem; }
 .admin-invitation-note { color: var(--admin-muted); font-size: 0.875rem; font-weight: 400; }
 .admin-invitation-tabs { display: flex; gap: 0.35rem; padding: 0.3rem; border: 1px solid var(--admin-line); border-radius: var(--admin-radius-control); }
 .admin-invitation-tabs button { flex: 1; min-height: 44px; border: 0; border-radius: 5px; background: transparent; color: var(--admin-muted); cursor: pointer; }
@@ -52,15 +51,15 @@
 .admin-invitation-group-context details p { overflow-wrap: anywhere; }
 .admin-invitation-select-all { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: var(--admin-radius-control); background: var(--admin-accent-surface); cursor: pointer; }
 .admin-invitation-select-all small { display: block; color: var(--admin-muted); }
-.admin-invitation-options { display: grid; gap: 0.5rem; }
-.admin-invitation-option { display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.65rem; border: 1px solid var(--admin-line); border-radius: var(--admin-radius-control); background: var(--admin-person-surface); }
+.admin-invitation-options { display: grid; }
+.admin-invitation-option { display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.5rem; border-bottom: 1px solid var(--admin-line); min-height: 54px; }
 .admin-invitation-option > label { display: flex; align-items: center; flex: 1; min-width: 0; gap: 0.75rem; min-height: 44px; cursor: pointer; }
 .admin-invitation-option > label > span, .admin-invitation-person > span:last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .admin-invitation-option small { display: block; color: var(--admin-muted); font-size: 0.75rem; font-weight: 400; }
 .admin-invitation-option strong { font-size: 0.875rem; font-weight: 600; }
 .admin-invitation-option svg { flex: none; color: var(--admin-accent); }
-.admin-invitation-option[data-selection="all"] { border-color: var(--admin-accent); }
-.admin-invitation-option[data-selection="some"] { border-style: dashed; border-color: var(--admin-accent); }
+.admin-invitation-option[data-selection="all"] { background: var(--admin-accent-surface); }
+.admin-invitation-option[data-selection="some"] { background: var(--admin-background); border-bottom-style: dashed; }
 .admin-invitation-person { cursor: pointer; }
 .admin-invitation-avatar { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--admin-accent-surface); color: var(--admin-accent); font: 500 1.05rem var(--admin-display); }
 .admin-invitation-dialog input[type="checkbox"] { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--admin-accent); }
@@ -79,31 +78,89 @@
 .admin-invitation-footer strong { color: var(--admin-ink); font-size: 1.25rem; }
 .admin-invitation-footer .admin-dialog-actions { margin-top: 0.75rem; }
 .admin-invitation-footer .admin-button { flex: 1; }
-.admin-invitation-generation { display: grid; gap: 0.65rem; margin: 0; padding: 1rem; border: 1px solid var(--admin-line); border-radius: var(--admin-radius-control); }
+.admin-invitation-generation { display: grid; gap: 0.25rem; min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--admin-line); border-radius: var(--admin-radius-control); }
 .admin-invitation-generation legend { padding-inline: 0.35rem; font-weight: 600; }
 .admin-invitation-generation label { display: flex; align-items: start; gap: 0.75rem; min-height: 44px; padding-block: 0.35rem; cursor: pointer; }
 .admin-invitation-generation input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--admin-accent); }
 .admin-invitation-generation strong { font-size: 0.875rem; }
 .admin-invitation-generation small { display: block; color: var(--admin-muted); font-size: 0.8125rem; }
+.admin-invitation-option:focus-within { outline: 2px solid var(--admin-accent); outline-offset: -2px; }
 .admin-invitation-generation-count { color: var(--admin-accent); font-weight: 600; }
 .admin-invitation-person-actions, .admin-invitation-bulk-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .admin-invitation-person-actions { justify-content: end; flex: none; }
 .admin-invitation-bulk-actions { margin-top: 0.75rem; }
 .admin-invitation-warning .admin-confirmation { margin-top: 0.75rem; }
 @media (max-width: 599px) {
+  .admin-invitation-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding-block: 0 0.75rem; margin-bottom: 0.75rem; }
+  .admin-invitation-overview p { font-size: 0.8125rem; line-height: 1.4; color: var(--admin-muted); }
+  .admin-invitation-overview strong { display: block; color: var(--admin-ink); }
+  .admin-invitation-demo { padding: 0.55rem 0.75rem; }
+  .admin-invitation-search { margin-block: 1rem 0; }
+  .admin-invitation-message-editor { margin-block: 0.25rem 0.5rem; }
+  .admin-invitation-empty { margin: 1.25rem auto; padding: 0.75rem 0; gap: 0.75rem; }
   .admin-invitation-people li { flex-wrap: wrap; }
-  .admin-invitation-person-actions { width: 100%; }
+  .admin-invitation-person-actions:empty { display: none; }
+  .admin-invitation-person-actions:has(button + button) { width: 100%; }
+  .admin-invitation-people li > span { flex: 1 1 55%; }
   .admin-invitation-bulk-actions > button { width: 100%; }
 }
 @media (max-width: 599px) {
   .admin-invitation-dialog { width: auto; height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem); padding: 1rem; }
-  .admin-invitation-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; padding: 1rem; }
-  .admin-invitation-card > button { grid-column: 2; justify-self: start; }
+  .admin-invitation-card { padding-block: 0.875rem; }
+  .admin-invitation-card-footer { gap: 0.25rem; }
+  .admin-invitation-card-footer .admin-invitation-link-actions { width: 100%; }
+  .admin-invitation-card-footer .admin-button { flex: 1 1 auto; padding-inline: 0.45rem; }
   .admin-invitation-card h2 { font-size: 1.5rem; }
   .admin-invitation-option { gap: 0.5rem; padding-inline: 0.5rem; }
   .admin-invitation-option > label { gap: 0.5rem; }
   .admin-invitation-dialog .admin-invitation-avatar { display: none; }
   .admin-invitation-dialog .admin-invitation-option svg { width: 20px; }
-  .admin-invitation-steps { font-size: 0.8125rem; gap: 1rem; }
+  .admin-invitation-steps { font-size: 0.8125rem; }
   .admin-invitation-footer .admin-button { padding-inline: 0.6rem; font-size: 0.8125rem; }
+}
+
+@media (max-height: 480px) {
+  .admin-invitation-dialog { padding-block: 0.5rem; }
+  .admin-invitation-steps li, .admin-invitation-footer { padding-block: 0.35rem; }
+  .admin-invitation-footer .admin-dialog-actions { margin-top: 0.25rem; }
+  .admin-invitation-body { padding-block: 0.6rem; }
+  .admin-invitation-dialog .admin-invitation-feedback { max-height: 20dvh; overflow-y: auto; margin-bottom: 0.25rem; padding: 0.5rem; }
+}
+
+.admin-invitation-footer .admin-transfer-jump { padding: 0; min-height: 36px; text-decoration: underline; text-underline-offset: 3px; }
+.admin-invitation-footer:has(.admin-transfer-jump) { padding-top: 0.25rem; }
+.admin-transfer-jump + .admin-dialog-actions { margin-top: 0.25rem; }
+.admin-invitation-warning:focus-visible { outline: 2px solid var(--admin-danger); }
+
+@container admin (min-width: 68.75rem) and (min-width: 1100px) {
+  .admin-invitation-card-content { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; }
+  .admin-invitation-card-footer { margin: 0; }
+  .admin-invitation-card-footer:has(.admin-invitation-copy-fallback) { grid-column: 1 / -1; }
+  .admin-invitation-card-heading { align-items: center; }
+}
+
+@media (max-height: 480px) and (min-width: 700px) {
+  .admin-invitation-dialog { position: fixed; padding-inline: 1rem; }
+  .admin-invitation-dialog > .admin-dialog-header { align-items: center; }
+  .admin-invitation-steps { position: absolute; top: 0.5rem; right: 5rem; width: 46%; }
+  .admin-invitation-footer { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; }
+  .admin-invitation-footer > p { font-size: 0.8125rem; }
+  .admin-invitation-footer .admin-dialog-actions { flex: auto; margin: 0; max-width: 25rem; }
+  .admin-invitation-footer .admin-button { padding-inline: 0.5rem; }
+  .admin-invitation-dialog .admin-invitation-feedback { max-width: 65%; }
+}
+
+@container admin (width < 18rem) {
+  .admin-invitation-dialog { display: block; overflow-y: auto; padding: 12px; }
+  .admin-invitation-body { overflow: visible; }
+  .admin-invitation-tabs { flex-wrap: wrap; }
+  .admin-invitation-dialog .admin-invitation-footer .admin-button { flex-basis: 100%; }
+  .admin-invitation-overview { display: flex; }
+  .admin-invitation-overview strong { display: inline; }
+  .admin-invitation-option { flex-wrap: wrap; }
+}
+@media (max-height: 340px) {
+  .admin-invitation-dialog { display: block; overflow-y: auto; }
+  .admin-invitation-body { overflow: visible; }
+  .admin-invitation-steps { position: static; width: auto; }
 }

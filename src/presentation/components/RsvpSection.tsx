@@ -28,7 +28,7 @@ export function RsvpSection({ content, service, reference }: RsvpSectionProps) {
             {content.intro} {content.deadlinePrefix}{" "}
             <time dateTime={content.deadline}>{deadline}</time>.
           </p>
-          <InvitationRsvp service={service} reference={reference} actionLabel={content.actionLabel} />
+          <InvitationRsvp key={reference} service={service} reference={reference} actionLabel={content.actionLabel} />
         </div>
       </div>
     </section>

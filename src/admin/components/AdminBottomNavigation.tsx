@@ -1,14 +1,10 @@
-import { adminMoreSection, adminMoreSections } from "../routing";
+import { adminMoreSection, adminMoreSections, adminSections, returnToSectionStart } from "../routing";
 import { AdminIcon } from "./AdminIcon";
-import type { AdminIconName } from "./AdminIcon";
 
-const items: readonly { path: string; label: string; icon: AdminIconName }[] = [
-  { path: "/", label: "Home", icon: "home" },
-  { path: "/invitati", label: "Invitati", icon: "guests" },
-  { path: "/gruppi", label: "Gruppi", icon: "groups" },
-  { path: "/inviti", label: "Inviti", icon: "invitation" },
-  { path: adminMoreSection.path, label: "Altro", icon: "menu" },
-];
+const items = [
+  ...adminSections.filter(section => section.path !== "/notifiche" && section.path !== "/impostazioni"),
+  { ...adminMoreSection, icon: "menu" },
+] as const;
 
 interface AdminBottomNavigationProps {
   readonly currentPath: string;
@@ -25,10 +21,11 @@ export function AdminBottomNavigation({ currentPath }: AdminBottomNavigationProp
         <a
           key={item.path}
           href={`#${item.path}`}
+          onClick={returnToSectionStart}
           aria-current={activePath === item.path ? "page" : undefined}
         >
           <span className="admin-bottom-icon"><AdminIcon name={item.icon} /></span>
-          <span className="admin-bottom-label">{item.label}</span>
+          <span className="admin-bottom-label">{item.path === "/" ? "Home" : item.title}</span>
         </a>
       ))}
     </nav>

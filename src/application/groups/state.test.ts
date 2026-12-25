@@ -162,6 +162,8 @@ test("assigning people already at the destination preserves undo and emits no as
   const unchanged = reduceOrganization(moved, { type: "assign-guests", ids: ["one", "two"], groupId: null });
   assert.equal(unchanged, moved);
   assert.equal(unchanged.groupOutcome?.kind, "moved");
+  assert.equal(reduceOrganization(unchanged, { type: "save-group", id: "child", editing: true,
+    input: { name: " Figlio ", parentGroupId: "root" } }), moved);
   const undone = reduceOrganization(unchanged, { type: "undo-move" });
   assert.deepEqual(undone.guests, initial.guests);
   assert.deepEqual(undone.order, initial.order);

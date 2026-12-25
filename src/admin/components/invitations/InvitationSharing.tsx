@@ -3,7 +3,7 @@ import type { InvitationOutcome } from "../../../application/invitations/contrac
 import type { InvitationSharingController, InvitationSharingFeedback } from "./useInvitationSharing";
 
 export function InvitationDemoNotice() {
-  return <p className="admin-invitation-demo">Collegamenti dimostrativi: aprono la partecipazione, ma non risolvono ancora il singolo invito. Le modifiche si azzerano al refresh.</p>;
+  return <p className="admin-invitation-demo">I link di prova aprono la partecipazione senza identificare i destinatari.</p>;
 }
 
 export function InvitationLinkActions({ id, title, sharing }: { readonly id: string; readonly title: string; readonly sharing: InvitationSharingController }) {
@@ -30,7 +30,7 @@ export function InvitationMessageEditor({ sharing, sampleId }: { readonly sharin
     <label className="admin-field">Testo personalizzato
       <textarea rows={3} maxLength={1000} value={sharing.introduction} onChange={event => sharing.setIntroduction(event.target.value)} />
     </label>
-    <p className="admin-invitation-note">I nomi degli sposi e il collegamento di ciascun invito vengono aggiunti automaticamente. WhatsApp vi lascerà scegliere il destinatario e inviare il messaggio.</p>
+    <p className="admin-invitation-note">I nomi degli sposi e il collegamento di ciascun invito vengono aggiunti automaticamente. In WhatsApp scegli il destinatario e conferma l’invio.</p>
     {sampleId && <p className="admin-invitation-message-preview">{sharing.messageFor(sampleId)}</p>}
   </details>;
 }

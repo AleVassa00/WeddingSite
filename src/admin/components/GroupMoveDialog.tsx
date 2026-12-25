@@ -19,7 +19,9 @@ interface Props {
 export function GroupMoveDialog({ item, index, guests, outcome, onMove, onDismiss }: Props) {
   const from = itemContainer(index, guests, item);
   const [target, setTarget] = useState(from);
-  const [beforeId, setBeforeId] = useState<string | null>(null);
+  const source = item.kind === "group" ? index.children.get(from) : index.direct.get(from);
+  const originalBefore = source?.[source.findIndex(sibling => sibling.id === item.id) + 1]?.id ?? null;
+  const [beforeId, setBeforeId] = useState(originalBefore);
   const group = item.kind === "group" ? index.byId.get(item.id)! : null;
   const guest = item.kind === "guest" ? guests.find(person => person.id === item.id)! : null;
   const name = group?.name ?? `${guest!.firstName} ${guest!.lastName}`;
@@ -30,8 +32,8 @@ export function GroupMoveDialog({ item, index, guests, outcome, onMove, onDismis
   const unchanged = target === from && (!manual || siblings.findIndex(sibling => sibling.id === item.id) === position);
   return <AdminDialog title={`Sposta ${group ? "gruppo" : "invitato"}`} onDismiss={onDismiss}>
     <p className="admin-dialog-intro">{name}{group ? ". Le persone e tutti i gruppi contenuti si sposteranno insieme." : ". Cambierà soltanto il gruppo, conservando la risposta all’invito."}</p>
-    <form className="admin-guest-form" onSubmit={event => { event.preventDefault(); onMove(item, target, manual ? beforeId : undefined); }}>
-      <GroupDestinationSelect index={index} value={target} movingId={group?.id} label="Sposta in" rootLabel={group ? "Tutti i gruppi · fuori da altri gruppi" : "Senza gruppo"} onChange={value => { setTarget(value); setBeforeId(null); }} />
+    <form className="admin-guest-form" onSubmit={event => { event.preventDefault(); if (!unchanged) onMove(item, target, manual ? beforeId : undefined); }}>
+      <GroupDestinationSelect index={index} value={target} movingId={group?.id} label="Sposta in" rootLabel={group ? "Tutti i gruppi · fuori da altri gruppi" : "Senza gruppo"} onChange={value => { setTarget(value); setBeforeId(value === from ? originalBefore : null); }} />
       {manual ? <label className="admin-field">Posizione
         <select value={beforeId ?? ""} onChange={event => setBeforeId(event.target.value || null)}>
           <option value="">In fondo alla lista</option>

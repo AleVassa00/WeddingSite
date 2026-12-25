@@ -23,6 +23,7 @@ export type GuestMutation =
   | { readonly kind: "saved" | "removed"; readonly guests: readonly Guest[]; readonly guest: Guest }
   | { readonly kind: "invalid"; readonly errors: GuestErrors }
   | { readonly kind: "duplicate"; readonly matches: readonly Guest[] }
+  | { readonly kind: "id-conflict"; readonly message: string }
   | { readonly kind: "confirmation-required" | "not-found" };
 
 export interface GuestStatistics {

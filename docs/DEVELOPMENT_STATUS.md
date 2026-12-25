@@ -1,7 +1,8 @@
 # Continuità dello sviluppo — WeddingSite
 
-**La fase 1.8.1.3 corregge l'annullamento delle operazioni sui gruppi, i messaggi
-di copia e i titoli automatici degli inviti.** La fase 1.4.3 rimane conclusa
+**Frontend consolidato nella fase 1.9 e interfaccia amministrativa rifinita.
+Il prossimo lavoro è la progettazione
+dell'integrazione reale.** La fase 1.4.3 rimane conclusa
 a livello implementativo; restano i suoi collaudi reali indicati sotto.
 **La 1.7.2 sugli accompagnatori è intenzionalmente sospesa in attesa di chiarimenti
 con gli sposi. La 1.8.2 non è iniziata.**
@@ -40,6 +41,8 @@ branch remoto contenga lo stesso stato. Questa sottofase non effettua commit o p
 | 1.8.1.1 | Modifica unificata con salvataggio atomico; stato informativo; colonna desktop e indicatore mobile per esigenze alimentari; filtro prima della paginazione |
 | 1.8.1.2 | Unico comando applicativo per le risposte amministrative, riepilogo vincolante per destinatari e trasferimenti, esclusioni individuali persistenti nella bozza |
 | 1.8.1.3 | Annullamento conservato dopo assegnazioni senza effetti, esiti di copia per invito e tentativo, titoli nominativi aggiornati sugli inviti individuali attivi |
+| 1.9 — Consolidamento frontend | Identità e omonimi, gestione degli errori, paginazione e navigazione, integrazione visiva del modulo pubblico e collaudi responsive |
+| Rifinitura gestionale dopo la 1.9 | Dashboard con accesso alle liste filtrate, consultazione e modifica diretta, ripristino delle liste, menu e dialoghi adattivi, gerarchia visiva e controlli di spostamento e trasferimento |
 
 L'amministrazione è una **demo solo in sviluppo**, esclusa dalla build pubblica.
 Invitati e gruppi condividono lo stato in memoria; il refresh ripristina le
@@ -203,6 +206,16 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
    i titoli generati dai nominativi e conservano i titoli personalizzati e storici.
    Restano valide le garanzie della 1.8.1.2.
 
+10. **Consolidamento frontend dopo la 1.8.1.3.** Restano valide A1–A3 e M2,
+    M5, M6. La ricerca uniforma apostrofi, trattini e accenti. Inviti mostra
+    gruppo e progressivo per gli omonimi solo nel gestionale. Il progressivo
+    serve alla lettura e può cambiare se cambia l'anagrafica. Gli ID restano
+    la sola chiave. Le rinomine di gruppo senza effetti preservano l'undo.
+    Paginazione e cambio di sezione riposizionano la vista. L'apertura della
+    partecipazione in una nuova scheda mantiene la sessione amministrativa.
+    Il modulo pubblico gestisce autonomamente l'indisponibilità dell'adattatore
+    e porta il focus sul primo errore. L'ambiente di produzione resta statico.
+
 Per le decisioni funzionali aperte usare esclusivamente l'elenco in
 [RSVP_REQUIREMENTS — Decisioni aperte](RSVP_REQUIREMENTS.md#decisioni-aperte):
 comprende ciclo di vita dei collegamenti, cancellazione degli
@@ -217,6 +230,55 @@ necessarie, incluso il caso dell'ultimo destinatario, restano aperte. Il blocco
 è ora mostrato anche nel dialogo di cancellazione dell'invitato.
 
 ## Verifiche svolte e residue
+
+**Revisione del gestionale dopo la 1.9.** Collaudo visivo locale su Edge
+headless a 320, 375, 390, 430, 768, 1280 e 1920 px, più 844 × 390 in orizzontale.
+Confrontati i flussi prima e dopo con i dati dimostrativi. Verifiche aggiuntive
+con testo al 200%, tastiera, movimento ridotto e una lista sintetica di 1.000
+invitati con casi limite di 80 caratteri per nome e cognome e note da 1.000
+caratteri. Le schermate di confronto sono esterne al repository.
+
+`npm run validate` superato con typecheck, lint, 190 test, build e controllo
+separato di isolamento della produzione. Superati 70 scenari browser
+amministrativi, contando una volta ogni caso dopo le correzioni mirate
+(16 Gruppi, 25 Inviti, 11 RSVP amministrativi, 12 lista e navigazione, 4
+ordinamento e 2 note alimentari). La suite browser pubblica resta documentata
+nel collaudo 1.9. Verificati anche la posizione corrente iniziale del menu
+Sposta, il salto alle associazioni senza conferma implicita, il ritorno con
+Indietro a una lista filtrata e il nuovo tocco sulla sezione attiva.
+
+Il controllo della tastiera e del contrasto non costituisce una certificazione
+WCAG. Su iPhone e Android restano da verificare il comportamento della tastiera
+virtuale e del tasto Indietro, gli inset effettivi, i gesti, lo scorrimento
+durante il drag, l'integrazione con WhatsApp e appunti e l'uso con VoiceOver e
+TalkBack. Nessuna modifica alla partecipazione pubblica in questa revisione.
+
+**Consolidamento frontend dopo la 1.8.1.3.** `npm run validate` superato con
+typecheck, lint, 190 test, build e verifica separata dell'esclusione dell'area
+amministrativa e delle fixture RSVP dalla produzione. Superati 103 scenari
+browser su Edge headless nelle rispettive suite, senza contare i contenitori
+TAP o le ripetizioni dopo le correzioni.
+
+| Area | Scenari | Controlli principali |
+| --- | ---: | --- |
+| Gruppi | 16 | Gerarchia, appartenenze, drag, scorrimento, tastiera e undo |
+| Inviti | 25 | Selezione, omonimi, esclusioni, trasferimenti, copie, revoca e rigenerazione |
+| Invitati e RSVP amministrativo | 11 | Modifica unificata, conferme, metadati, filtri e coerenza con Dashboard e Inviti |
+| Invitati mobile | 10 | Menu, contatti, filtri, ordini e spazio sopra la barra inferiore |
+| Ordinamento e note | 6 | Otto criteri e direzioni, paginazione, anteprime ed espansione |
+| Partecipazione e RSVP | 35 | Apertura, navigazione, scadenza, errori, invii parziali, indisponibilità del modulo demo, IBAN di prova e produzione |
+
+Controlli aggiuntivi sul layout renderizzato a 320, 390 e 1280 px e sul dialogo
+orizzontale a 844 × 390. Verificati ingombri, scorrimento, immagini caricate,
+nominativi lunghi e note di 1000 caratteri. Il campo WhatsApp aperto eccedeva
+di 6 px la pagina mobile. Dopo la correzione rientra nella larghezza del
+contenitore. La suite pubblica ora attende la comparsa dell'errore di validazione
+asincrono. Le suite amministrative esercitano i pannelli mobile attuali.
+
+Le verifiche del consolidamento 1.9 sono state eseguite tramite DOM, stili calcolati e interazioni
+nel browser, senza immagini o registrazioni. Restano da verificare su dispositivi
+fisici i gesti, la tastiera virtuale, le aree sicure, l'audio, gli appunti reali,
+WhatsApp nativo e la resa con lettori di schermo.
 
 Fase 1.8.1.3 — superati i 33 test applicativi mirati e i 40 scenari su Edge
 headless (16 Gruppi e 24 Inviti). Verificati annullamento dopo assegnazioni

@@ -44,6 +44,9 @@ export function validateInvitations(invitations: readonly Invitation[], guests: 
   const ids = new Set<string>();
   for (const invitation of invitations) {
     if (invitation.title !== undefined) normalizeInvitationTitle(invitation.title);
+    if (invitation.titleSource === "guest-name" && (invitation.recipientIds.length > 1 || !invitation.title?.trim())) {
+      throw new InvitationRuleError("invalid-title", "Il titolo nominativo richiede un invito individuale e un nominativo.");
+    }
     if (!invitation.id || ids.has(invitation.id)) throw new InvitationRuleError("duplicate-id", "Identificativo dell’invito duplicato o mancante.");
     ids.add(invitation.id);
     assertRecipients(invitation.recipientIds, available, !isInvitationActive(invitation));
@@ -133,9 +136,9 @@ export function createInvitations(invitations: readonly Invitation[], guests: re
   return { invitations: result, created, transferredGuestIds: [...requested.keys()], inactivatedInvitationIds };
 }
 
-export function invitationKind(invitation: Invitation): "individual" | "collective" | null {
+export function invitationKind(invitation: Pick<Invitation, "recipientIds" | "status">): "individual" | "collective" | null {
   if (!invitation.recipientIds.length) {
-    if (!isInvitationActive(invitation)) return null;
+    if (invitation.status === "inactive") return null;
     throw new InvitationRuleError("empty-recipients", "Un invito attivo deve contenere almeno un destinatario.");
   }
   return invitation.recipientIds.length === 1 ? "individual" : "collective";

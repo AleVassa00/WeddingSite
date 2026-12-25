@@ -1,5 +1,6 @@
 /* global document, getComputedStyle */
 import assert from "node:assert/strict";
+import { applyGuestFilters } from "./guest-controls.mjs";
 import test from "node:test";
 import process from "node:process";
 import { createRequire } from "node:module";
@@ -66,9 +67,9 @@ export const organizationDependencies={createInitialGuests:()=>${JSON.stringify(
         await resizable.evaluate(node => { node.style.maxWidth = ""; });
         await resizable.getByRole("button").waitFor({ state: "detached" });
         assert.ok(await resizable.locator(".admin-dietary-preview").evaluate(node => node.scrollHeight <= node.clientHeight + 1));
-        await page.getByRole("checkbox", { name: "Con esigenze alimentari", exact: true }).check();
+        await applyGuestFilters(page, { dietary: true });
         assert.equal(await page.locator("[data-guest-id]").count(), 3);
-        await page.locator("#guest-status").selectOption("pending");
+        await applyGuestFilters(page, { status: "pending" });
         await page.getByRole("heading", { name: "Nessun invitato trovato", exact: true }).waitFor();
         assert.deepEqual(errors, []);
       } finally { await context.close(); }

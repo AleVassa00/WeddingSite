@@ -24,20 +24,19 @@ export function AdminLayout({ currentPath, contentRef, children, identity }: Adm
         Vai al contenuto
       </a>
       <header className="admin-header">
-        <a className="admin-identity" href="#/">
+        <a className="admin-identity" aria-label={`Dashboard di ${couple.firstPartner} e ${couple.secondPartner}`} href="#/">
           <div className="admin-brand-mark" aria-hidden="true">
             <Monogram couple={couple} />
           </div>
-          <span className="admin-wordmark">Area amministrativa</span>
           <strong>{couple.firstPartner} &amp; {couple.secondPartner}</strong>
           {date && <time dateTime={date.iso}>{date.day} {date.monthAndYear}</time>}
         </a>
         <div className="admin-header-actions">
-          <a className="admin-notifications" href="#/notifiche" aria-label="Notifiche">
+          <a className="admin-notifications" href="#/notifiche" aria-label="Notifiche" aria-current={currentPath === "/notifiche" ? "page" : undefined}>
             <span className="admin-notifications-icon"><AdminIcon name="bell" /></span>
             <span className="admin-notification-dot" hidden aria-hidden="true" />
           </a>
-          <a className="admin-invitation-link" href="/">Apri partecipazione <span aria-hidden="true">↗</span></a>
+          <a className="admin-invitation-link" href="../" target="_blank" rel="noopener noreferrer">Apri partecipazione <span aria-hidden="true">↗</span></a>
         </div>
       </header>
       <aside className="admin-sidebar">
@@ -45,8 +44,7 @@ export function AdminLayout({ currentPath, contentRef, children, identity }: Adm
       </aside>
       <main className="admin-main" id="admin-content" ref={contentRef} tabIndex={-1}>
         <div className="admin-demo-notice">
-          <strong>Anteprima dimostrativa</strong>
-          <p>Dati di esempio. Le modifiche sono temporanee e si azzerano ricaricando la pagina.</p>
+          <strong>Demo</strong> Le modifiche si perdono al ricaricamento.
         </div>
         {children}
       </main>

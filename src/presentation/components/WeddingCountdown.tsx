@@ -40,6 +40,7 @@ export function WeddingCountdown({ startsAt, date }: WeddingCountdownProps) {
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let frame = 0;
     let depth = 0;
@@ -48,7 +49,7 @@ export function WeddingCountdown({ startsAt, date }: WeddingCountdownProps) {
     const update = () => {
       frame = 0;
       // Grow the overlay above the countdown as the page scrolls, keeping its bottom edge on the paper.
-      const size = Math.min(depth, Math.max(0, window.scrollY) * 4 / 3);
+      const size = reduced.matches ? 0 : Math.min(depth, Math.max(0, window.scrollY) * 4 / 3);
       if (size === previous) return;
       previous = size;
       section.style.setProperty("--countdown-edge-size", `${size}px`);
@@ -64,10 +65,12 @@ export function WeddingCountdown({ startsAt, date }: WeddingCountdownProps) {
     };
 
     measure();
+    reduced.addEventListener("change", onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", measure);
     return () => {
       window.cancelAnimationFrame(frame);
+      reduced.removeEventListener("change", onScroll);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", measure);
     };

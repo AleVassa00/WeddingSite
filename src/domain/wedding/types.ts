@@ -61,7 +61,6 @@ export interface RsvpContent {
   readonly deadline: string;
   readonly deadlinePrefix: string;
   readonly actionLabel: string;
-  readonly availabilityMessage: string;
 }
 
 export interface GiftsContent {

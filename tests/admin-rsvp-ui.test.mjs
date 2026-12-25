@@ -1,5 +1,6 @@
 /* global document, window */
 import assert from "node:assert/strict";
+import { applyGuestFilters } from "./guest-controls.mjs";
 import test from "node:test";
 import process from "node:process";
 import { createRequire } from "node:module";
@@ -44,7 +45,11 @@ createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),crea
     }
     const row = (page, id) => page.locator(`[data-guest-id="${id}"]`);
     async function edit(page, id) {
-      await row(page, id).getByRole("button", { name: /^Modifica / }).click();
+      const actions = row(page, id).getByRole("button", { name: /^Azioni per / });
+      if (await actions.isVisible()) {
+        await actions.click();
+        await page.getByRole("dialog").getByRole("button", { name: "Modifica", exact: true }).click();
+      } else await row(page, id).getByRole("button", { name: /^Modifica / }).click();
       const dialog = page.getByRole("dialog", { name: "Modifica invitato", exact: true });
       await dialog.waitFor(); return dialog;
     }
@@ -68,7 +73,7 @@ createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),crea
         assert.equal(await row(page, "b").locator(".admin-dietary-preview").innerText(), "Allergia demo al latte");
         assert.ok(await row(page, "b").locator(".admin-dietary-preview").isVisible());
         if (width > 900) assert.ok(await page.getByRole("columnheader", { name: "Esigenze alimentari", exact: true }).isVisible());
-        else assert.ok(await row(page, "b").locator(".admin-dietary-mobile-label").isVisible());
+        else assert.ok(await row(page, "b").locator(".admin-dietary-mobile-icon").isVisible());
         let dialog = await edit(page, "b");
         assert.ok(await dialog.getByRole("group", { name: "Dati anagrafici", exact: true }).isVisible());
         assert.ok(await dialog.getByRole("group", { name: "Partecipazione", exact: true }).isVisible());
@@ -77,7 +82,8 @@ createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),crea
         assert.ok(await dialog.getByText("Tramite invito", { exact: true }).isVisible());
         assert.match(await dialog.innerText(), /20 dicembre 2026/);
         await layout(page, dialog); await page.keyboard.press("Escape");
-        await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Modifica Lia Esempio");
+        await page.waitForFunction(label => document.activeElement?.getAttribute("aria-label") === label,
+          width < 900 ? "Azioni per Lia Esempio" : "Modifica Lia Esempio");
         dialog = await edit(page, "d");
         assert.equal(await dialog.getByRole("textbox", { name: /Età al giorno/ }).inputValue(), "");
         assert.ok(await dialog.getByText(/Lascia vuoto se non ancora nota/).isVisible());
@@ -92,7 +98,7 @@ createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),crea
         await dialog.getByRole("textbox", { name: /Età al giorno/ }).fill("-1");
         await dialog.getByRole("button", { name: "Salva modifiche", exact: true }).click();
         await dialog.locator("#admin-response-age-error").waitFor();
-        assert.match(await row(page, "a").innerText(), /^Ada\s+Esempio/); assert.ok(await row(page, "a").getByText("In attesa", { exact: true }).isVisible());
+        assert.match(await row(page, "a").locator(".admin-guest-contact-identity").innerText(), /^Ada\s+Esempio/); assert.ok(await row(page, "a").getByText("In attesa", { exact: true }).isVisible());
         await dialog.getByRole("textbox", { name: /Età al giorno/ }).fill("0");
         await dialog.getByRole("textbox", { name: /Allergie, intolleranze/ }).fill("Nuova esigenza");
         await dialog.getByRole("textbox", { name: "Nome", exact: true }).fill("");
@@ -101,7 +107,7 @@ createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),crea
         assert.ok(await row(page, "a").getByText("In attesa", { exact: true }).isVisible());
         await dialog.getByRole("textbox", { name: "Nome", exact: true }).fill("Adriana");
         await layout(page, dialog); await save(dialog);
-        assert.match(await row(page, "a").innerText(), /^Adriana\s+Esempio/);
+        assert.match(await row(page, "a").locator(".admin-guest-contact-identity").innerText(), /^Adriana\s+Esempio/);
         assert.ok(await row(page, "a").getByText("Presente", { exact: true }).isVisible());
         assert.ok(await row(page, "a").locator(".admin-guest-group-label:visible").getByText("Famiglia demo", { exact: true }).isVisible());
         await navigate(page, "/"); await page.getByText("4 risposte su 4 invitati", { exact: true }).waitFor();
@@ -120,7 +126,7 @@ createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),crea
         await dialog.locator("#guest-response-status").selectOption("declined");
         assert.equal(await dialog.getByRole("button", { name: "Salva modifiche", exact: true }).isDisabled(), true);
         await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
-        assert.match(await row(page, "b").innerText(), /^Lia\s+Esempio/); assert.ok(await row(page, "b").locator(".admin-dietary-preview").isVisible());
+        assert.match(await row(page, "b").locator(".admin-guest-contact-identity").innerText(), /^Lia\s+Esempio/); assert.ok(await row(page, "b").locator(".admin-dietary-preview").isVisible());
         dialog = await edit(page, "b"); await dialog.locator("#guest-response-status").selectOption("declined");
         await dialog.getByRole("checkbox", { name: /^Confermo/ }).check(); await save(dialog);
         assert.equal(await row(page, "b").locator(".admin-dietary-preview").count(), 0);
@@ -130,7 +136,7 @@ createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),crea
         assert.equal(await dialog.getByRole("checkbox", { name: /^Confermo/ }).isChecked(), false);
         assert.equal(await dialog.getByRole("button", { name: "Salva modifiche", exact: true }).isDisabled(), true);
         await dialog.getByRole("checkbox", { name: /^Confermo/ }).check(); await save(dialog);
-        assert.match(await row(page, "b").innerText(), /^Elisa\s+Esempio/); assert.ok(await row(page, "b").getByText("In attesa", { exact: true }).isVisible());
+        assert.match(await row(page, "b").locator(".admin-guest-contact-identity").innerText(), /^Elisa\s+Esempio/); assert.ok(await row(page, "b").getByText("In attesa", { exact: true }).isVisible());
         dialog = await edit(page, "b"); assert.equal(await dialog.getByText("Registrazione amministrativa", { exact: true }).count(), 0);
         await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
         await navigate(page, "/inviti"); await page.getByText("1 su 3 hanno risposto", { exact: true }).waitFor();
@@ -147,11 +153,11 @@ createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),crea
         await dialog.locator("#guest-response-status").selectOption("attending");
         await dialog.getByRole("button", { name: "Salva modifiche", exact: true }).click();
         await dialog.getByText("Possibile omonimo", { exact: true }).waitFor();
-        assert.match(await row(page, "a").innerText(), /^Ada\s+Esempio/); assert.ok(await row(page, "a").getByText("In attesa", { exact: true }).isVisible());
+        assert.match(await row(page, "a").locator(".admin-guest-contact-identity").innerText(), /^Ada\s+Esempio/); assert.ok(await row(page, "a").getByText("In attesa", { exact: true }).isVisible());
         await dialog.getByRole("checkbox", { name: /Ho verificato il nominativo/ }).check(); await save(dialog);
         dialog = await edit(page, "a"); assert.equal(await dialog.getByRole("textbox", { name: /Età al giorno/ }).inputValue(), "");
         await dialog.getByRole("button", { name: "Annulla", exact: true }).click(); await page.reload();
-        assert.match(await row(page, "a").innerText(), /^Ada\s+Esempio/);
+        assert.match(await row(page, "a").locator(".admin-guest-contact-identity").innerText(), /^Ada\s+Esempio/);
       }));
 
       const many = Array.from({ length: 47 }, (_, i) => ({ id: `p${i}`, firstName: i === 45 ? "Zoe" : "Anna", lastName: "Esempio", groupId: null,
@@ -159,20 +165,24 @@ createGuestId:()=>crypto.randomUUID(),createGroupId:()=>crypto.randomUUID(),crea
         ...(i >= 25 ? { response: { age: null, dietary: "Nota demo", source: "administrative", recordedAt: "2026-12-20T10:00:00Z" } } : {}) }));
       await t.test(`food filter combines with search/status and precedes pagination at ${width}px`, async () => withPage(width, async page => {
         await page.getByRole("button", { name: "Successiva", exact: true }).click(); await page.getByRole("button", { name: "Successiva", exact: true }).click();
-        await page.getByRole("checkbox", { name: "Con esigenze alimentari", exact: true }).check();
+        await applyGuestFilters(page, { dietary: true });
         await page.getByText("1–20 di 21 invitati", { exact: true }).waitFor();
         assert.equal(await page.locator("[data-guest-id]").count(), 20);
         await page.getByRole("button", { name: "Successiva", exact: true }).click();
         assert.equal(await page.locator("[data-guest-id]").count(), 1);
-        await page.locator("#guest-status").selectOption("declined"); await page.getByRole("heading", { name: "Nessun invitato trovato", exact: true }).waitFor();
-        await page.locator("#guest-status").selectOption("all"); await page.getByRole("searchbox", { name: "Cerca per nome o cognome", exact: true }).fill("Zoe");
-        await page.getByText("1–1 di 1 invitati", { exact: true }).waitFor();
+        await applyGuestFilters(page, { status: "declined" });
+        await page.getByRole("heading", { name: "Nessun invitato trovato", exact: true }).waitFor();
+        await page.getByText(/disponibili solo per i presenti/).waitFor();
+        await applyGuestFilters(page, { status: "all" });
+        await page.getByRole("searchbox", { name: "Cerca per nome o cognome", exact: true }).fill("Zoe");
+        await page.getByText("1–1 di 1 invitato", { exact: true }).waitFor();
         assert.equal(await page.locator("[data-guest-id]").count(), 1); await layout(page);
       }, many));
     }
     await t.test("actual composition supports unified editing and adding a new pending guest", async () => withPage(390, async page => {
       await page.getByRole("searchbox", { name: "Cerca per nome o cognome", exact: true }).fill("Ada Esempio Alfa");
-      await page.getByRole("button", { name: "Modifica Ada Esempio Alfa", exact: true }).click();
+      await page.getByRole("button", { name: "Azioni per Ada Esempio Alfa", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Modifica", exact: true }).click();
       let dialog = page.getByRole("dialog", { name: "Modifica invitato", exact: true });
       assert.equal(await dialog.getByRole("textbox", { name: /Allergie, intolleranze/ }).inputValue(), "Esempio alimentare: senza lattosio");
       await save(dialog);

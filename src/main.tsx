@@ -16,9 +16,10 @@ if (!root) {
 }
 
 const references = new URLSearchParams(window.location.search).getAll("invito");
-const invitationReference = references.length > 1 ? "invalid-ambiguous-reference" : references[0] ?? null;
-void composeRsvp(weddingConfig.rsvp.deadline).then(rsvpService => createRoot(root).render(
+const invitationReference = references.length === 1 ? references[0] : null;
+const rsvpService = composeRsvp(weddingConfig.rsvp.deadline, references.length > 1);
+createRoot(root).render(
   <StrictMode>
     <WeddingInvitationView config={weddingConfig} rsvpService={rsvpService} invitationReference={invitationReference} />
   </StrictMode>,
-));
+);

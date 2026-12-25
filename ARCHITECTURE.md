@@ -3,7 +3,7 @@
 WeddingSite è un frontend React con TypeScript, Vite e CSS personalizzato.
 Vite produce in `dist/` la pagina HTML e gli asset per un hosting statico.
 
-Stato di riferimento: fase 1.8.1.3, correzioni su assegnazioni, copie e titoli degli inviti,
+Stato di riferimento: consolidamento del frontend successivo alla fase 1.8.1.3,
 con RSVP pubblico individuale/collettivo dimostrativo preservato. La fase 1.7.2
 è sospesa in attesa di chiarimenti con gli sposi. Il punto di
 ripresa, la roadmap e i collaudi residui sono in
@@ -44,7 +44,7 @@ RSVP demo delle fasi 1.6 e 1.7.1; non esistono repository o client HTTP reali.
 `application/guests/contracts.ts` espone tre contratti espliciti:
 
 - `GuestsState`: lista corrente in sola lettura ed esito dell'ultima operazione.
-- `GuestsController`: stato e operazioni sincrone `saveGuest` e `deleteGuest`,
+- `GuestsController`: stato e operazioni sincrone `saveGuest`, `editGuest` e `deleteGuest`,
   con conferme esplicite; `AdminGuests` dipende da questo contratto, non dal
   tipo inferito dell'hook.
 - `GuestsDependencies`: factory dei dati iniziali e funzione di generazione ID.
@@ -745,7 +745,8 @@ Un elemento nascosto e i relativi stili predisponono un futuro indicatore,
 senza simulare notifiche non lette. Le icone SVG di `AdminIcon` sono locali e decorative,
 accompagnate da etichette o da un nome accessibile. L’HTML amministrativo usa
 `viewport-fit=cover`. Gli inset di sicurezza e lo spazio riservato sotto i
-contenuti sono gestiti con CSS, senza modifiche allo scroll.
+contenuti sono gestiti con CSS. Il contenitore amministrativo adatta i controlli
+anche allo spazio disponibile in rem quando si ingrandisce il testo.
 
 ### Invitati e statistiche condivise
 
@@ -786,8 +787,9 @@ nei browser compatibili.
 
 La lista iniziale contiene 120 combinazioni di nomi inventati con cognomi
 esplicitamente dimostrativi, come «Esempio Alfa». La distribuzione iniziale
-è 72 presenti, 12 assenti e 36 in attesa. `getGuestStatistics` calcola tutti
-i contatori e la percentuale dalla lista, gestendo anche lo zero.
+è 72 presenti, 12 assenti e 36 in attesa. `getGuestStatistics` calcola i
+contatori RSVP e la percentuale dalla lista, gestendo anche lo zero.
+Il conteggio alimentare riusa `hasDietaryNeeds`, come il filtro in Invitati.
 Le attività recenti rimangono esempi statici dichiarati, separati dalle operazioni
 temporanee della lista. I requisiti e le decisioni aperte in
 `docs/RSVP_REQUIREMENTS.md` restano il riferimento per le fasi successive.
@@ -903,9 +905,9 @@ Non sono aggiunte dipendenze, persistenza o modifiche alla partecipazione pubbli
 La 1.8.2 non è iniziata; gli accompagnatori restano sospesi.
 
 L'ulteriore rifinitura dell'ordinamento rimane esclusivamente amministrativa:
-`admin/guests/sorting.ts` riusa `selectGuests` per i filtri esistenti e applica
-l'ordine della vista prima della paginazione, senza modificare Domain o gli altri
-consumatori della selezione. `AdminGuests` conserva un solo stato `{ key, direction }`
+`admin/guests/sorting.ts` riusa `filterGuests` per i filtri esistenti e applica
+l'ordine della vista una sola volta prima della paginazione. `selectGuests`
+aggiunge l'ordine alfabetico per le altre viste. `AdminGuests` conserva un solo stato `{ key, direction }`
 condiviso tra intestazioni desktop e controllo compatto mobile. Un secondo clic
 sulla stessa intestazione inverte la direzione; una nuova colonna parte crescente.
 Ogni cambio di ordine riporta alla prima pagina, conservando ricerca e filtri.
@@ -916,7 +918,7 @@ Invitato ordina per cognome con nome secondario e inverte la direzione al second
 clic. I pulsanti nativi delle tre
 intestazioni supportano Enter/Spazio, frecce neutre/attive e `aria-sort` sulla sola
 colonna attiva. Nel layout mobile i pulsanti nascosti non sono raggiungibili da
-tastiera e rimangono le etichette statiche delle colonne. Il select mobile offre
+tastiera e rimangono le etichette statiche delle colonne. Il pannello Ordina offre
 tutti gli otto ordinamenti, incluso quello indipendente per nome, e mantiene lo
 stato anche cambiando larghezza. La colonna unificata riflette anche un ordine
 per nome selezionato da mobile; il suo clic passa al criterio cognome.
@@ -966,6 +968,50 @@ Al salvataggio del nominativo, `updateGuestInvitationTitle` usa l'ID personale
 per aggiornare il solo titolo generato dell'invito individuale attivo. Gli inviti
 inattivi conservano l'ultimo titolo. I titoli senza marcatore restano fissi,
 anche se coincidono con il nominativo precedente.
+
+### Consolidamento del frontend prima del backend
+
+Il reducer conserva l'undo anche per rinomine di gruppo senza effetti. Se la
+factory produce un ID invitato vuoto o già usato, l'esito `id-conflict` lascia
+intatti lista e bozza e consente di riprovare. I filtri dei membri dei gruppi
+rispettano l'ordine manuale. Inviti e Invitati condividono la normalizzazione
+della ricerca anche per apostrofi, trattini e accenti.
+
+La preview ricava le associazioni dalla selezione e dagli inviti attivi senza
+creare un ID candidato. Gli eventuali conflitti sono esposti nella preview,
+senza un secondo calcolo sull'intero controller. La bozza ricorda la scelta
+di trasferimento solo per la stessa coppia persona/invito di origine. Ogni
+variazione della selezione annulla il consenso. `recipientLabels` aggiunge
+gruppo e progressivo agli omonimi nel gestionale. Sono indicazioni derivate
+dalla lista completa, escluse dai titoli salvati e dai collegamenti.
+La conferma finale resta
+vincolata al riepilogo verificato. Il cambio di sezione chiude la bozza aperta
+e riporta il focus al contenuto. Gli elenchi paginati riportano l'utente
+all'inizio dei nuovi risultati anche all'interno dei dialoghi.
+
+### Rifinitura dell'interfaccia amministrativa dopo la fase 1.9
+
+Le scelte di consultazione delle liste e le posizioni di scorrimento di
+Invitati e Inviti appartengono ad `AdminApp`. Restano in memoria sul documento
+corrente e non entrano negli URL. Le pagine mantengono locali dialoghi e bozze.
+Il ripristino dello scorrimento al cambio di hash avviene prima del disegno
+della nuova vista. Una scorciatoia dalla Dashboard apre la prima pagina di
+Invitati con il filtro richiesto e senza testo di ricerca.
+
+Le due navigazioni condividono titoli e icone di `adminSections`. I token,
+gli stili del pannello e le regole per i testi ingranditi restano in
+`src/admin/styles/`. I dialoghi nativi ripristinano il focus alla chiusura.
+Il modulo anagrafico mantiene i comandi visibili quando lo spazio lo consente.
+Il riepilogo di creazione mostra il campo di ricerca oltre cinque persone o
+con ricerca in corso. Nel dettaglio di un invito rimane sempre disponibile
+se esistono destinatari. Il salto alle associazioni non modifica la selezione.
+
+Nel dialogo Sposta, l'ancora iniziale è il successore nella lista corrente.
+Durante il drag la barra di uscita lascia libera la prima posizione ordinabile.
+Al termine dell'attesa per entrare in un gruppo, il controllo sotto il puntatore
+viene ricontrollato per lo stesso gruppo anche se si è spostato con l'animazione.
+I messaggi di esito temporanei scadono dopo cinque secondi. L'azione di undo
+rimane disponibile per tutto il tempo in cui è applicabile.
 
 ### Build e hosting
 
@@ -1050,8 +1096,12 @@ caricamento, abort/risultati obsoleti, errori con retry, invio disabilitato e
 blocco dei doppi invii; un timer invalida il form alla scadenza anche se aperto.
 La modifica di risposte precedenti non è esposta.
 
-`composition/rsvp.ts` collega il servizio all'ingresso pubblico e importa
-dinamicamente `infrastructure/rsvp/demoRsvpGateway.ts` solo sotto
+`composition/rsvp.ts` collega subito il servizio all'ingresso pubblico. La busta
+e le altre sezioni non attendono il caricamento dell'adattatore. Il servizio
+respinge le liste vuote o con ID mancanti o duplicati, verifica l'annullamento
+anche dopo la risposta del gateway e condivide la scadenza UTC con il timer.
+Il cambio di riferimento ricrea il modulo e la sua bozza. La composizione importa
+dinamicamente `infrastructure/rsvp/demoRsvpGateway.ts` alla prima risoluzione solo sotto
 `import.meta.env.DEV`. È il primo adattatore Infrastructure, esclusivamente demo:
 non è un client HTTP o un repository reale. Non dipende dall'amministrazione.
 In produzione il gateway restituisce indisponibilità e non registra risposte;
@@ -1128,7 +1178,8 @@ La 1.7.2 non è implementata.
 interna include l’ancora `#rsvp`.
 
 `wedding.config.ts` centralizza etichetta, titolo, introduzione, prefisso della
-scadenza, data ISO `rsvp.deadline`, testo del pulsante e messaggio di disponibilità.
+scadenza, data ISO `rsvp.deadline` e testo del pulsante. I messaggi di disponibilità
+sono associati agli esiti del servizio in `InvitationRsvp`.
 La scadenza provvisoria è il 31 luglio 2027. La configurazione verifica la data
 con `formatWeddingDate` e il componente la mostra in italiano con fuso UTC,
 così il giorno rimane lo stesso anche per chi consulta l’invito all’estero.

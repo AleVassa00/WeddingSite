@@ -8,19 +8,23 @@ interface GiftsSectionProps {
 export function GiftsSection({ content }: GiftsSectionProps) {
   const { iban, ibanPlaceholder, beneficiary, intro } = content;
   const [copyFeedback, setCopyFeedback] = useState("");
+  const [copying, setCopying] = useState(false);
   const displayedIban = iban?.match(/.{1,4}/g)?.join(" ") ?? ibanPlaceholder;
 
   async function copyIban() {
-    if (!iban) {
+    if (!iban || copying) {
       return;
     }
 
+    setCopying(true);
     setCopyFeedback("Copia in corso…");
     try {
       await navigator.clipboard.writeText(iban);
       setCopyFeedback("IBAN copiato.");
     } catch {
       setCopyFeedback("Copia automatica non disponibile. Seleziona l’IBAN per copiarlo manualmente.");
+    } finally {
+      setCopying(false);
     }
   }
 
@@ -49,7 +53,7 @@ export function GiftsSection({ content }: GiftsSectionProps) {
           </dl>
           {iban && (
             <>
-              <button className="text-link copy-iban" type="button" onClick={copyIban}>
+              <button className="text-link copy-iban" type="button" disabled={copying} onClick={copyIban}>
                 Copia IBAN
               </button>
               <p className="gift-feedback" role="status">{copyFeedback}</p>

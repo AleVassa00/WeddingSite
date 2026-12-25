@@ -33,8 +33,8 @@ export function AssignGuestsDialog({ guests, index, initialTarget, initialIds, o
   const transfers = changing.filter(guest => guest.groupId !== null);
   return (
     <AdminDialog title={target === null ? "Organizza persone" : "Aggiungi persone al gruppo"} onDismiss={onDismiss}>
-      <p className="admin-dialog-intro">Scegli persone già presenti nella lista. Se sono in un altro gruppo, saranno spostate. Questa operazione non crea inviti.</p>
-      <form className="admin-guest-form" onSubmit={event => { event.preventDefault(); if (changing.length) onAssign([...selected], target); }}>
+      <p className="admin-dialog-intro">Scegli la destinazione e le persone da spostare. Gli inviti restano invariati.</p>
+      <form className="admin-guest-form admin-assign-form" onSubmit={event => { event.preventDefault(); if (changing.length) onAssign([...selected], target); }}>
         <GroupDestinationSelect index={index} value={target} label="Gruppo di destinazione" rootLabel="Senza gruppo" onChange={setTarget} />
         {target === null && <p className="admin-group-note">Le persone selezionate resteranno senza gruppo.</p>}
         <label className="admin-field">Cerca per nome e cognome

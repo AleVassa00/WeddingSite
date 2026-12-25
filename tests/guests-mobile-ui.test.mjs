@@ -140,6 +140,43 @@ export const organizationDependencies={...defaults,createInitialGuests:()=>${JSO
       }));
     }
 
+    for (const width of [390, 1280]) {
+      await t.test(`Dashboard shortcuts, guest focus and history at ${width}px`, async () => withPage(width, 844, async page => {
+        const nav = page.locator("nav:visible").filter({ has: page.locator('a[href="#/"]') });
+        await nav.locator('a[href="#/"]').click();
+        await page.getByRole("button", { name: "Con esigenze alimentari 1" }).click();
+        await row(page, "b").waitFor();
+        assert.equal(await page.locator("tbody tr").count(), 1);
+        const open = page.getByRole("button", { name: /Apri scheda di Lia Esempio/ });
+        await open.focus();
+        await page.keyboard.press("Enter");
+        const dialog = page.getByRole("dialog", { name: "Modifica invitato" });
+        await dialog.waitFor();
+        await page.keyboard.press("Escape");
+        assert.ok(await open.evaluate(node => node === document.activeElement));
+        await nav.locator('a[href="#/"]').click();
+        await page.getByRole("button", { name: "In attesa 23" }).click();
+        await page.getByRole("searchbox").fill("Marco");
+        await page.evaluate(() => window.scrollTo(0, 360));
+        await nav.locator('a[href="#/inviti"]').click();
+        await page.getByRole("heading", { name: "Inviti", exact: true }).waitFor();
+        await page.goBack();
+        await page.getByText("1–20 di 22 invitati").waitFor();
+        assert.equal(await page.evaluate(() => window.scrollY), 360);
+        await nav.locator('a[href="#/invitati"]').click();
+        assert.equal(await page.evaluate(() => window.scrollY), 0);
+        await page.getByRole("button", { name: "Successiva" }).click();
+        await page.getByText("21–22 di 22 invitati").waitFor();
+        await nav.locator('a[href="#/inviti"]').click();
+        await page.getByRole("heading", { name: "Inviti", exact: true }).waitFor();
+        await page.goBack();
+        await page.getByText("21–22 di 22 invitati").waitFor();
+        assert.equal(await page.getByRole("searchbox").inputValue(), "Marco");
+        assert.equal(await page.locator("#guest-status").inputValue(), "pending");
+        await fits(page);
+      }));
+    }
+
     await t.test("desktop retains its controls, table, sorting and direct edit actions", async () => withPage(1280, 900, async page => {
       assert.ok(await page.locator("#guest-status").isVisible());
       assert.equal(await page.locator(".admin-guest-mobile-toolbar").isVisible(), false);

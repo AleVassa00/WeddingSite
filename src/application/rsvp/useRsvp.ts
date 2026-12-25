@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { RsvpDraft, RsvpErrors } from "../../domain/rsvp/rsvp";
-import { rsvpRecipientState } from "../../domain/rsvp/rsvp";
+import { rsvpExpiresAt, rsvpRecipientState } from "../../domain/rsvp/rsvp";
 import type { RsvpContext, RsvpReceipt, RsvpService } from "./contracts";
 
 export function useRsvp(service: RsvpService, reference: string | null) {
@@ -28,8 +28,12 @@ export function useRsvp(service: RsvpService, reference: string | null) {
     if (context?.kind !== "ready" || (receipt && context.recipients.length === 1)) return;
     let timer: ReturnType<typeof setTimeout>;
     function schedule() {
-      const remaining = Date.parse(`${service.deadline}T23:59:59.999Z`) - Date.now() + 1;
-      if (remaining <= 0) { setContext({ kind: "expired" }); return; }
+      const remaining = rsvpExpiresAt(service.deadline) - Date.now();
+      if (!Number.isFinite(remaining) || remaining <= 0) {
+        request.current?.abort();
+        setContext({ kind: "expired" });
+        return;
+      }
       timer = setTimeout(schedule, Math.min(remaining, 2147483647));
     }
     // Schedule asynchronously; the service remains the submission gate.

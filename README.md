@@ -5,9 +5,9 @@ RSVP individuale e collettivo dimostrativo in sviluppo, regali e saluti, con un 
 disponibile soltanto in sviluppo.
 
 Per riprendere il lavoro in una nuova conversazione, partire da
-[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md). La fase 1.8.1.3 conserva
-l'annullamento dopo assegnazioni senza effetti, associa gli esiti di copia agli
-inviti e aggiorna i titoli automatici dopo le correzioni dei nomi. La fase 1.7.2
+[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md). Il consolidamento
+frontend successivo alla 1.8.1.3 comprende gestione degli errori, navigazione,
+paginazione, filtri e accessibilità del modulo pubblico. La fase 1.7.2
 sugli accompagnatori è sospesa in attesa di chiarimenti con gli sposi.
 
 ## Installazione e avvio
@@ -47,7 +47,7 @@ di fixture RSVP/amministrative negli asset di produzione.
 `preview` serve localmente il risultato della build. Per la pubblicazione
 statica è sufficiente servire il contenuto di `dist/`.
 
-La suite browser amministrativa si esegue separatamente con
+La suite browser dei gruppi si esegue separatamente con
 `npm run test:groups-ui`. Richiede Playwright e un browser già disponibili;
 le variabili opzionali `WEDDING_PLAYWRIGHT_MODULE` e `WEDDING_BROWSER_PATH`
 sono descritte in [ARCHITECTURE.md](ARCHITECTURE.md#consolidamento-ux-e-collaudo--fase-143).
@@ -59,6 +59,10 @@ a 1280 e 390 px, anche in produzione, con gli stessi strumenti già installati.
 `npm run test:admin-rsvp-ui` verifica modifica unificata, salvataggio atomico,
 conferme, filtro alimentare e aggiornamento di Dashboard/Inviti a 1280 e 390 px,
 senza artefatti.
+Per verificare anche le scorciatoie della Dashboard, il ritorno alle liste,
+la resa della lista, le schede mobile, gli otto ordinamenti
+e le anteprime delle note, usare lo stesso ambiente con
+`node --test --test-concurrency=1 tests/guests-mobile-ui.test.mjs tests/guests-sorting-ui.test.mjs tests/dietary-preview-ui.test.mjs`.
 
 ## Prova locale del modulo RSVP individuale — fase 1.6
 
@@ -148,13 +152,20 @@ usando la porta indicata da Vite. Il menu collega Dashboard, Invitati, Gruppi,
 Inviti, Notifiche e Impostazioni. È disponibile anche l’accesso
 diretto, per esempio a `/admin/#/invitati`, con refresh e cronologia del browser.
 
-Il pannello usa nominativi inventati. Invitati consente aggiunta, modifica,
+Il pannello usa nominativi inventati. Dalla Dashboard si può aprire l'elenco
+completo o filtrarlo toccando Presenti, Assenti, In attesa oppure Con esigenze
+alimentari. Il conteggio delle esigenze comprende persone già conteggiate tra
+i presenti. Le attività recenti sono esempi statici.
+
+Invitati consente aggiunta, modifica,
 eliminazione confermata, ricerca e filtri. La lista è condivisa con la Dashboard
 durante la navigazione e si ripristina al refresh. Gruppi consente di creare,
 rinominare e spostare raggruppamenti gerarchici, assegnare o spostare invitati
 e cancellare soltanto gruppi vuoti dopo conferma. I box si espandono al tap;
 si può trascinare dalla maniglia, su smartphone con pressione prolungata, oppure
-usare il menu a tre puntini. È disponibile l’annullamento dell’ultimo spostamento.
+usare il menu a tre puntini. «Sposta» parte dalla posizione corrente. Scegliendo
+un altro gruppo la posizione proposta è in fondo alla lista di destinazione.
+È disponibile l’annullamento dell’ultimo spostamento.
 L'ordine manuale riguarda gruppi e persone nei gruppi; Invitati e persone senza
 gruppo restano alfabetici. La vista focalizzata offre ritorno compatto, conteggi
 e azioni contestuali. Le conferme degli spostamenti usano una snackbar flottante,
@@ -170,7 +181,8 @@ con il nominativo come titolo, oppure un solo invito collettivo. Il numero di
 inviti è visibile prima della conferma. Il menu dei gruppi apre lo stesso flusso
 con il gruppo preselezionato. Ogni invitato può appartenere a un solo invito
 attivo: le associazioni esistenti si risolvono con esclusione o trasferimento,
-anche in blocco, con conferma esplicita. Creazione e trasferimenti sono atomici;
+anche in blocco, con conferma esplicita. Il collegamento nel riepilogo porta
+alle associazioni da verificare senza confermarle. Creazione e trasferimenti sono atomici;
 gli inviti svuotati diventano inattivi conservando identità e titolo.
 Ogni invito attivo riceve automaticamente un collegamento dimostrativo. Copia e
 WhatsApp sono disponibili nell'elenco e subito dopo la creazione, nel medesimo
@@ -195,7 +207,9 @@ Le decisioni funzionali e i punti ancora aperti sono raccolti in
 ## Modifica e risposte amministrative in Invitati — fase 1.8.1.1
 
 Apri [Invitati](http://localhost:5173/admin/#/invitati) con `npm run dev`, adattando
-la porta. Usa «Modifica» sulla riga della persona: il modulo unico presenta
+la porta. Seleziona il nominativo per aprire la scheda. Puoi anche usare
+«Modifica» sulla riga della persona o nel menu «…» su smartphone.
+Il modulo unico presenta
 «Dati anagrafici» e «Partecipazione». Lo stato in lista è informativo. La colonna
 desktop «Esigenze alimentari» e la riga mobile mostrano il testo delle note dei
 presenti. I testi che occupano fino a due righe si leggono per intero senza controlli;
@@ -206,8 +220,16 @@ alimentari» si combina con ricerca e partecipazione prima della paginazione.
 Su desktop la colonna Invitato mostra il nominativo completo con il gruppo sotto.
 Il clic su Invitato ordina per cognome, con nome secondario, e inverte la direzione
 al clic successivo. Restano ordinabili Partecipazione ed Esigenze alimentari;
-la freccia indica l'ordinamento attivo. Su smartphone un solo controllo Ordina
-conserva tutti i criteri e direzioni, incluso l'ordinamento indipendente per nome.
+la freccia indica l'ordinamento attivo. Su smartphone «Filtri» e «Ordina»
+aprono pannelli dal basso. Le scelte si confermano con «Applica filtri» o
+«Applica ordine». Sono disponibili tutti i criteri e le direzioni, incluso
+l'ordinamento indipendente per nome. Cambiando pagina il focus torna al riepilogo
+dei risultati. Passando tra sezioni, Invitati e Inviti conservano la ricerca,
+la pagina e lo scorrimento. Invitati conserva anche filtri e ordine. Seleziona
+di nuovo la sezione attiva per tornare in alto senza azzerare le scelte. Una
+scorciatoia della Dashboard avvia una nuova ricerca con il filtro scelto
+e mantiene l'ordine. «Apri partecipazione» apre una nuova scheda e conserva la sessione
+dimostrativa del gestionale nella scheda originale.
 Il criterio iniziale è cognome crescente, poi nome. Stato e alimentazione permettono
 rispettivamente Presenti/Assenti/In attesa e persone con/senza indicazioni prima.
 I dettagli nel modulo includono età, esigenze alimentari, data e

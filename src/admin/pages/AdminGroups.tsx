@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { GroupsController, GroupOutcome } from "../../application/groups/contracts";
 import { descendantIds, groupPath, indexOrganization } from "../../domain/groups/groups";
-import { selectGuests } from "../../domain/guests/guests";
+import { filterGuests, selectGuests } from "../../domain/guests/guests";
 import type { Group, OrganizationItem } from "../../domain/groups/types";
+import { AdminIcon } from "../components/AdminIcon";
 import { GroupFormDialog } from "../components/GroupFormDialog";
 import { GroupDeleteDialog } from "../components/GroupDeleteDialog";
 import { AssignGuestsDialog } from "../components/AssignGuestsDialog";
@@ -87,7 +88,6 @@ export function AdminGroups({ controller, onCreateInvitation }: { readonly contr
     delete: group => setModal({ mode: "delete", group, initialOutcome: outcome }),
   };
 
-  const Heading = current ? "h1" : "h2";
   function undo() {
     controller.undoMove();
     requestAnimationFrame(() => contextRef.current?.focus({ preventScroll: true }));
@@ -96,27 +96,29 @@ export function AdminGroups({ controller, onCreateInvitation }: { readonly contr
     <GroupDragContext index={index} guests={guests} onMove={controller.moveItem} onExpand={expand} onFocus={focusDuringDrag}>
     <GroupOperationSnackbar outcome={outcome} lastMove={controller.lastMove} canUndo={controller.canUndoMove} index={index} guests={guests} onUndo={undo} />
     {!current && <><div className="admin-page-heading admin-guests-heading admin-groups-heading">
-      <div><h1>Gruppi</h1><p>Organizzate le persone in gruppi e sottogruppi. Per generare gli inviti, usate «Crea inviti».</p></div>
+      <h1 ref={contextRef} data-context-title tabIndex={-1}>Gruppi</h1>
+      <button type="button" className="admin-button admin-button-primary" onClick={() => form(null, null)}><AdminIcon name="plus" /> Nuovo gruppo</button>
     </div>
+    <GroupNavigation current={null} parentName={null} onNavigate={navigate} />
     <div className="admin-groups-overview" aria-label="Organizzazione degli invitati">
-      <span><strong>{index.totalGroups}</strong> gruppi</span><span><strong>{index.groupedGuests}</strong> invitati organizzati</span>
-      <button type="button" onClick={() => { navigate(null); requestAnimationFrame(() => membersRef.current?.scrollIntoView({ block: "start", behavior: "instant" })); }}><strong>{index.ungroupedGuests}</strong> senza gruppo ↓</button>
+      <span><strong>{index.totalGroups}</strong> {index.totalGroups === 1 ? "gruppo" : "gruppi"}</span><span><strong>{index.groupedGuests}</strong> in gruppo</span>
+      <button type="button" onClick={() => { navigate(null); requestAnimationFrame(() => { membersRef.current?.scrollIntoView({ block: "start", behavior: "instant" }); membersRef.current?.focus({ preventScroll: true }); }); }}><strong>{index.ungroupedGuests}</strong> senza gruppo ↓</button>
     </div></>}
-    {outcome && outcome.kind !== "moved" && outcome.kind !== "undone" && <div className="admin-group-feedback-row"><p role={outcome.kind === "error" ? "alert" : "status"}>{outcome.kind === "assigned" ? "Persone organizzate. Gli inviti restano invariati." : outcome.message}</p></div>}
-      <GroupNavigation current={current} parentName={current?.parentGroupId ? index.byId.get(current.parentGroupId)!.name : null} onNavigate={navigate} />
+    {outcome?.kind === "error" && !activeModal && <p className="admin-field-error" role="alert">{outcome.message}</p>}
+      {current && <GroupNavigation current={current} parentName={current.parentGroupId ? index.byId.get(current.parentGroupId)!.name : null} onNavigate={navigate} />}
       {current && path.length > 2 && <nav className="admin-group-breadcrumb" aria-label="Percorso dei gruppi">
         <details><summary>Percorso · {path.length - 1} gruppi superiori</summary><ol>{path.slice(0, -1).map(group => <li key={group.id}><button type="button" onClick={() => navigate(group.id)}>{group.name}</button></li>)}</ol></details>
       </nav>}
-      <div className={`admin-group-context-heading${current ? " admin-group-focused-heading" : ""}`}>
-        <div className="admin-group-title"><Heading ref={contextRef} data-context-title tabIndex={-1}>{current?.name ?? "I vostri gruppi"}</Heading>
-          {current && <p className="admin-group-summary">{index.totals.get(current.id) ?? 0} {(index.totals.get(current.id) ?? 0) === 1 ? "invitato complessivo" : "invitati complessivi"}{containedGroups > 0 ? ` · ${containedGroups} ${containedGroups === 1 ? "sottogruppo" : "sottogruppi"}` : ""}</p>}
+      {current && <div className="admin-group-context-heading admin-group-focused-heading">
+        <div className="admin-group-title"><h1 ref={contextRef} data-context-title tabIndex={-1}>{current.name}</h1>
+          <p className="admin-group-summary">{index.totals.get(current.id) ?? 0} {(index.totals.get(current.id) ?? 0) === 1 ? "invitato complessivo" : "invitati complessivi"}{containedGroups > 0 ? ` · ${containedGroups} ${containedGroups === 1 ? "sottogruppo" : "sottogruppi"}` : ""}</p>
         </div>
         <div className="admin-group-heading-actions">
-        <button type="button" className="admin-button admin-button-primary" onClick={() => form(null, currentId)}>{current ? "+ Nuovo sottogruppo" : "+ Nuovo gruppo"}</button>
-        {current && <button type="button" className="admin-button" onClick={() => assign(currentId)}>Aggiungi persone al gruppo</button>}
+        <button type="button" className="admin-button admin-button-primary" onClick={() => form(null, currentId)}>+ Nuovo sottogruppo</button>
+        <button type="button" className="admin-button" onClick={() => assign(currentId)}>Aggiungi persone al gruppo</button>
         </div>
-      </div>
-      {!current && <p className="admin-drag-hint">Tocca un gruppo per esplorarlo. Per spostare, tieni premuta la maniglia oppure usa il menu •••.</p>}
+      </div>}
+      {!current && <p className="admin-drag-hint">Tieni premuta la maniglia per trascinare. Usa il menu ••• per spostare o creare inviti.</p>}
       <div className="admin-groups-columns">
         <section className="admin-folder-collection" aria-label="Gruppi da esplorare">
           <GroupOrderList items={children} container={currentId} label={current?.name ?? "Tutti i gruppi"} kind="group" renderItem={group =>
@@ -125,7 +127,7 @@ export function AdminGroups({ controller, onCreateInvitation }: { readonly contr
           }} />} />
           {children.length >= 6 && <button type="button" className="admin-folder-create" onClick={() => form(null, currentId)}>{current ? "+ Nuovo sottogruppo" : "+ Nuovo gruppo"}</button>}
         </section>
-        <div ref={membersRef} key={currentId === null ? "context:root" : `context:group:${currentId}`} className="admin-group-members-anchor">
+        <div ref={membersRef} tabIndex={-1} key={currentId === null ? "context:root" : `context:group:${currentId}`} className="admin-group-members-anchor">
           <GroupMembers index={index} current={current} lastMove={controller.lastMove} onMove={actions.move} onRemove={actions.removeGuest} onAdd={() => assign(currentId)} />
         </div>
       </div>
@@ -157,9 +159,7 @@ function GroupMembers({ index, current, lastMove, onMove, onRemove, onAdd }: {
   const members = index.direct.get(current?.id ?? null) ?? [];
   const filtered = useMemo(() => {
     const members = index.direct.get(current?.id ?? null) ?? [];
-    const matching = selectGuests(members, { query, status: "all", sort: "asc" });
-    const ids = new Set(matching.map(guest => guest.id));
-    return current ? members.filter(guest => ids.has(guest.id)) : matching;
+    return current ? filterGuests(members, { query, status: "all" }) : selectGuests(members, { query, status: "all", sort: "asc" });
   }, [index, current, query]);
   const pages = Math.max(1, Math.ceil(filtered.length / 20));
   const movedIndex = lastMove?.item.kind === "guest" && lastMove.to === (current?.id ?? null)

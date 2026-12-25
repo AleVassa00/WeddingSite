@@ -12,8 +12,7 @@ export function AdminPlaceholder({ title, description }: AdminPlaceholderProps) 
       </div>
       <section className="admin-panel admin-placeholder" aria-labelledby="placeholder-title">
         <span className="admin-placeholder-rule" aria-hidden="true" />
-        <h2 id="placeholder-title">Funzionalità in preparazione</h2>
-        <p>Questa pagina ospiterà gli strumenti di gestione nelle prossime fasi.</p>
+        <h2 id="placeholder-title">{title === "Pagina non disponibile" ? "Sezione sconosciuta" : "Funzionalità in preparazione"}</h2>
         <a className="admin-text-link" href="#/">Torna alla Dashboard <span aria-hidden="true">→</span></a>
       </section>
     </>

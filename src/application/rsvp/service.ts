@@ -8,13 +8,22 @@ export function createRsvpService(gateway: RsvpGateway, deadline: string, now: (
     if (isRsvpExpired(deadline, now())) return { kind: "expired" };
     const context = await gateway.resolve(reference, signal);
     signal.throwIfAborted();
-    return isRsvpExpired(deadline, now()) ? { kind: "expired" } : context;
+    if (isRsvpExpired(deadline, now())) return { kind: "expired" };
+    if (context.kind !== "ready") return context;
+    const ids = new Set(context.recipients.map(person => person.id));
+    if (!ids.size || ids.size !== context.recipients.length || context.recipients.some(person => !person.id.trim())) {
+      return { kind: "invalid" };
+    }
+    if (context.recipients.length === 1 && context.recipients[0].responseStatus === "answered") return { kind: "answered" };
+    return context;
   };
   return {
     mode: gateway.mode,
     deadline,
     resolve,
     async submit(reference, guestId, draft, signal) {
+      signal.throwIfAborted();
+      if (!reference) return { kind: "missing" };
       const context = await resolve(reference, signal);
       signal.throwIfAborted();
       if (context.kind !== "ready") return context;
@@ -23,7 +32,8 @@ export function createRsvpService(gateway: RsvpGateway, deadline: string, now: (
       if (state !== "pending") return { kind: state };
       const validation = validateRsvp(draft);
       if (validation.kind === "invalid") return { kind: "invalid-fields", errors: validation.errors };
-      const result = await gateway.submit(reference!, guestId, validation.response, signal);
+      const result = await gateway.submit(reference, guestId, validation.response, signal);
+      signal.throwIfAborted();
       return result.kind === "simulated" || result.kind === "recorded" ? { ...result, guestId } : result;
     },
   };

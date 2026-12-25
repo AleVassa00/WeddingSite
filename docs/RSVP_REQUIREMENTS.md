@@ -13,6 +13,8 @@ La fase 1.8.1 aggiunge la gestione amministrativa dimostrativa dentro Invitati.
 La 1.8.1.1 unifica anagrafica e RSVP nel modulo Modifica e aggiunge il filtro alimentare.
 La 1.8.1.2 consolida le conferme amministrative e la coerenza tra selezione, riepilogo e creazione.
 La 1.8.1.3 corregge l'annullamento, i messaggi di copia e i titoli nominativi.
+Il consolidamento successivo riguarda il frontend e mantiene separati i dati
+dimostrativi dell'area pubblica e quelli dell'amministrazione.
 Stato, roadmap e verifiche residue sono in
 [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md); i dettagli tecnici in
 [ARCHITECTURE.md](../ARCHITECTURE.md).
@@ -232,6 +234,10 @@ esclusività degli inviti attivi e trasferimenti confermati sono ora approvate.
 - Limiti gestionali e tecnici per gli accompagnatori.
 - Ulteriori regole del ciclo di vita, oltre alla revoca e rigenerazione
   dimostrative definite nella 1.5.4; funzionamento reale e autorizzazioni lato server.
+- Rotazione del collegamento collettivo dopo un trasferimento parziale (A4).
+  La demo continua a conservare il riferimento se restano destinatari.
+- Ambito e modalità delle notifiche reali e dell'eventuale raccolta delle foto
+  del matrimonio.
 - Gestione definitiva delle anomalie.
 - Tecnologia backend e database.
 - Autenticazione amministrativa.

@@ -9,10 +9,10 @@ export function InvitationLifecycleDialog({ invitation, title, operation, contro
   readonly onBeforeConfirm: () => void;
 }) {
   const outcome = controller.outcome !== initialOutcome ? controller.outcome : null;
-  const completed = (outcome?.kind === "regenerated" || outcome?.kind === "revoked") && outcome.invitationId === invitation.id;
+  const completed = outcome?.kind === (operation === "regenerate" ? "regenerated" : "revoked") && outcome.invitationId === invitation.id;
   useEffect(() => { if (completed) onDismiss(); }, [completed, onDismiss]);
   return <AdminDialog title={operation === "regenerate" ? "Rigenera collegamento" : "Revoca invito"} onDismiss={onDismiss}>
-    <p className="admin-dialog-intro"><strong>{title}</strong> · {invitation.recipientIds.length} destinatari</p>
+    <p className="admin-dialog-intro"><strong>{title}</strong> · {invitation.recipientIds.length} {invitation.recipientIds.length === 1 ? "destinatario" : "destinatari"}</p>
     {operation === "regenerate" ? <p>Il riferimento dimostrativo attuale verrà sostituito. ID, destinatari e risposte RSVP saranno conservati.</p>
       : <p>L’invito diventerà inattivo. I suoi destinatari resteranno nello storico e potranno essere associati a nuovi inviti. Le risposte RSVP saranno conservate.</p>}
     <p className="admin-invitation-demo">Operazione simulata in memoria: non blocca accessi reali. La risoluzione dei collegamenti sarà realizzata nelle prossime fasi.</p>

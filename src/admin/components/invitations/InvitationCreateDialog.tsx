@@ -12,7 +12,7 @@ import { AdminDialog } from "../AdminDialog";
 import { GroupIcon } from "../groups/GroupIcons";
 import { InvitationPagination } from "./InvitationPagination";
 import { InvitationRecipients } from "./InvitationRecipients";
-import { invitationDisplayTitles, invitationSearchKey } from "./display";
+import { invitationDisplayTitles, invitationSearchKey, recipientLabels } from "./display";
 import type { InvitationSharingController } from "./useInvitationSharing";
 import { InvitationCreatedLinks } from "./InvitationCreatedLinks";
 import { InvitationFeedback } from "./InvitationSharing";
@@ -57,6 +57,7 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
   const selectedIds = useMemo(() => new Set(preview.recipientIds), [preview.recipientIds]);
   const selectedGuests = useMemo(() => guests.filter(guest => selectedIds.has(guest.id)), [guests, selectedIds]);
   const index = useMemo(() => indexOrganization(groups, guests, order), [groups, guests, order]);
+  const labels = useMemo(() => recipientLabels(guests, groups), [guests, groups]);
   const current = context === null ? null : index.byId.get(context) ?? null;
   const currentId = current?.id ?? null;
   const path = groupPath(index, current?.id ?? null);
@@ -96,7 +97,11 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
   function transfer(id: string) {
     const request = preview.availableTransfers.find(item => item.guestId === id);
     if (!request) return;
-    setTransfers(previous => previous.some(item => item.guestId === id) ? previous.filter(item => item.guestId !== id) : [...previous, request]);
+    setTransfers(previous => {
+      const others = previous.filter(item => item.guestId !== id);
+      return previous.some(item => item.guestId === id && item.fromInvitationId === request.fromInvitationId)
+        ? others : [...others, request];
+    });
     setTransfersConfirmed(false); setSubmission(null);
   }
   function excludeOverlaps() {
@@ -111,7 +116,7 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
   if (createdIds) return <AdminDialog title={createdIds.length === 1 ? "Invito creato" : "Inviti creati"} className="admin-invitation-dialog" onDismiss={onDismiss}>
     <div className="admin-invitation-body" ref={bodyRef}>
       <h3 ref={headingRef} tabIndex={-1}>{createdIds.length === 1 ? "Il collegamento è pronto" : `${createdIds.length} collegamenti pronti`}</h3>
-      <InvitationCreatedLinks ids={createdIds} controller={controller} guests={guests} sharing={sharing} />
+      <InvitationCreatedLinks ids={createdIds} controller={controller} people={labels} sharing={sharing} />
     </div>
     <footer className="admin-invitation-footer">
       <InvitationFeedback feedback={sharing.feedback && createdIds.includes(sharing.feedback.invitationId) ? sharing.feedback : null} outcome={controller.outcome} />
@@ -124,8 +129,7 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
       <li aria-current={step === "review" ? "step" : undefined}>2 · Riepilogo</li>
     </ol>
     <div className="admin-invitation-body" ref={bodyRef}>
-      <h3 ref={headingRef} tabIndex={-1}>{step === "select" ? "Chi volete invitare?" : "Il vostro invito, in un colpo d’occhio"}</h3>
-      <p className="admin-invitation-note">{step === "select" ? "Scegliete persone e gruppi. Potete includere un gruppo intero e poi escludere chi desiderate." : "Controllate i destinatari e date un titolo all’invito, se vi fa piacere."}</p>
+      <h3 ref={headingRef} tabIndex={-1}>{step === "select" ? "Chi vuoi invitare?" : "Verifica i destinatari"}</h3>
       {step === "select" ? <>
         <div className="admin-invitation-tabs" role="group" aria-label="Cerca tra">
           <button type="button" aria-pressed={tab === "people"} onClick={() => { setTab("people"); setQuery(""); setPage(1); }}>Persone</button>
@@ -146,7 +150,7 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
               <SelectionCheckbox label={`Seleziona tutto ${current.name}`} state={preview.groupStates.get(current.id)!.state} disabled={index.totals.get(current.id) === 0} onChange={checked => change({ kind: "group", id: current.id }, checked)} />
               <span>Tutto il gruppo e i sottogruppi <small>{preview.groupStates.get(current.id)!.selected} / {index.totals.get(current.id)} selezionati</small></span>
             </label>
-          </> : <p className="admin-invitation-note">Aprite un gruppo per scegliere anche i singoli membri.</p>}
+          </> : <p className="admin-invitation-note">Apri un gruppo per scegliere i singoli membri.</p>}
         </div>}
         <div className="admin-invitation-options" role="group" aria-label={tab === "people" ? "Selezione degli invitati" : "Selezione nei gruppi"}>
           {rows.slice((currentPage - 1) * 20, currentPage * 20).map(row => row.kind === "group" ? <div key={`group:${row.group.id}`} className="admin-invitation-option" data-selection={preview.groupStates.get(row.group.id)!.state}>
@@ -155,32 +159,33 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
                 {query.trim() && <small>{groupPath(index, row.group.id).map(group => group.name).join(" / ")}</small>}</span></label>
             <button type="button" className="admin-row-action" aria-label={`Apri gruppo ${row.group.name}`} onClick={() => navigate(row.group.id)}>Apri →</button>
           </div> : <label key={`guest:${row.guest.id}`} className="admin-invitation-option admin-invitation-person" data-selection={selectedIds.has(row.guest.id) ? "all" : "none"}>
-            <SelectionCheckbox label={`Seleziona ${row.guest.firstName} ${row.guest.lastName}`} state={selectedIds.has(row.guest.id) ? "all" : "none"} onChange={checked => change({ kind: "guest", id: row.guest.id }, checked)} />
+            <SelectionCheckbox label={`Seleziona ${labels.get(row.guest.id)}`} state={selectedIds.has(row.guest.id) ? "all" : "none"} onChange={checked => change({ kind: "guest", id: row.guest.id }, checked)} />
             <span className="admin-invitation-avatar" aria-hidden="true">{row.guest.firstName[0]}{row.guest.lastName[0]}</span>
-            <span><strong>{row.guest.firstName} {row.guest.lastName}</strong><small>{row.guest.groupId === null ? "Senza gruppo" : index.byId.get(row.guest.groupId)?.name}</small>
+            <span><strong>{labels.get(row.guest.id)}</strong>
+              {labels.get(row.guest.id) === `${row.guest.firstName} ${row.guest.lastName}` && <small>{row.guest.groupId === null ? "Senza gruppo" : index.byId.get(row.guest.groupId)?.name}</small>}
               {conflicts.has(row.guest.id) && <small className="admin-invitation-conflict">Già in: {conflicts.get(row.guest.id)}</small>}</span>
           </label>)}
-          {rows.length === 0 && <p className="admin-invitation-note">{query.trim() ? "Nessun risultato. Provate un’altra ricerca." : "Questo gruppo non contiene persone o sottogruppi."}</p>}
+          {rows.length === 0 && <p className="admin-invitation-note">{query.trim() ? "Nessun risultato. Prova un’altra ricerca." : "Questo gruppo non contiene persone o sottogruppi."}</p>}
         </div>
-        <InvitationPagination page={currentPage} pages={pages} label="Pagine della selezione" onChange={next => { setPage(next); bodyRef.current?.scrollTo({ top: 0 }); }} />
+        <InvitationPagination page={currentPage} pages={pages} label="Pagine della selezione" onChange={next => { setPage(next); bodyRef.current?.scrollTo({ top: 0 }); headingRef.current?.focus({ preventScroll: true }); }} />
       </> : <>
         {preview.recipientIds.length > 1 && <fieldset className="admin-invitation-generation">
-          <legend>Come volete creare gli inviti?</legend>
+          <legend>Come vuoi creare gli inviti?</legend>
           <label><input type="radio" name="invitation-generation" checked={mode === "individuals"} onChange={() => { setMode("individuals"); setTransfersConfirmed(false); setSubmission(null); }} />
-            <span><strong>Un invito per ciascuna persona</strong><small>Ogni invito avrà il nome e cognome del destinatario.</small></span></label>
+            <span><strong>Un invito per ciascuna persona</strong><small>Un link personale per ogni invitato.</small></span></label>
           <label><input type="radio" name="invitation-generation" checked={mode === "collective"} onChange={() => { setMode("collective"); setTransfersConfirmed(false); setSubmission(null); }} />
-            <span><strong>Un unico invito per tutti</strong><small>Tutte le persone selezionate nello stesso invito.</small></span></label>
+            <span><strong>Un unico invito per tutti</strong><small>Un solo link condiviso.</small></span></label>
         </fieldset>}
         <p className="admin-invitation-generation-count" role="status">{preview.invitationCount === 0 ? "Nessun invito da creare" : preview.invitationCount === 1 ? "Verrà creato 1 invito" : `Verranno creati ${preview.invitationCount} inviti individuali`}{preview.invitationCount === 1 && preview.kind === "collective" ? " collettivo" : ""}.</p>
         {!preview.individualGeneration && <label className="admin-field">Titolo dell’invito <span className="admin-invitation-note">Facoltativo</span>
           <input value={title} maxLength={invitationTitleMaxLength} placeholder={`Invito ${controller.invitations.length + 1}`} onChange={event => { setTitle(event.target.value); setSubmission(null); }} />
         </label>}
-        <InvitationRecipients guests={selectedGuests} invitations={controller.invitations} overlaps={preview.overlaps} transfers={preview.transfers} onTransfer={transfer} onRemove={id => change({ kind: "guest", id }, false)} />
+        <InvitationRecipients guests={selectedGuests} labels={labels} invitations={controller.invitations} overlaps={preview.overlaps} transfers={preview.transfers} onTransfer={transfer} onRemove={id => change({ kind: "guest", id }, false)} />
       </>}
-      {preview.overlaps.length > 0 && <div className="admin-invitation-warning" role="status" id={warningId}>
+      {preview.overlaps.length > 0 && <div className="admin-invitation-warning" tabIndex={-1} role="status" id={warningId}>
         <strong>{preview.overlaps.length} {preview.overlaps.length === 1 ? "persona già associata a un invito attivo" : "persone già associate a inviti attivi"}.</strong>
-        <p>Ogni persona può appartenere a un solo invito attivo. Potete escluderla oppure trasferirla esplicitamente.</p>
-        {step === "select" ? <p>Nel riepilogo trovate i nomi, gli inviti di appartenenza e le azioni per risolvere le associazioni.</p> : <>
+        <p>Ogni persona può appartenere a un solo invito attivo. Scegli se escluderla o trasferirla.</p>
+        {step === "select" ? <p>Puoi farlo nel riepilogo.</p> : <>
           <div className="admin-invitation-bulk-actions">
             <button type="button" className="admin-button" onClick={excludeOverlaps}>Escludi tutti gli associati</button>
             <button type="button" className="admin-button" onClick={() => { setTransfers(preview.availableTransfers); setTransfersConfirmed(false); setSubmission(null); }}>Trasferisci tutti gli associati</button>
@@ -199,6 +204,12 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
     </div>
     <footer className="admin-invitation-footer">
       <p role="status" aria-live="polite"><strong>{preview.recipientIds.length}</strong> {preview.recipientIds.length === 1 ? "destinatario" : "destinatari"}{preview.individualGeneration ? " · Inviti individuali" : preview.kind === "individual" ? " · Individuale" : preview.kind === "collective" ? " · Collettivo" : ""}</p>
+      {step === "review" && preview.overlaps.length > 0 && (preview.unresolvedOverlaps.length > 0 || !transfersConfirmed) &&
+        <button type="button" className="admin-row-action admin-transfer-jump" onClick={() => {
+          const warning = document.getElementById(warningId);
+          warning?.focus({ preventScroll: true });
+          warning?.scrollIntoView({ block: "start" });
+        }}>{preview.unresolvedOverlaps.length ? "Verifica inviti già attivi" : "Vai alla conferma"} ↓</button>}
       <div className="admin-dialog-actions">
         <button className="admin-button" type="button" onClick={step === "select" ? onDismiss : () => {
           setReview(null); setTransfersConfirmed(false); setSubmission(null);

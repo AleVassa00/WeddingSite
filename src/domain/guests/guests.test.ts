@@ -23,7 +23,9 @@ test("creates a normalized guest with a stable independent ID and pending status
   assert.deepEqual(result.guest, { id: "new-id", firstName: "Anna Luisa", lastName: "De La‑Cruz", status: "pending", groupId: null });
   assert.equal(result.guests.length, 4);
   assert.equal(original.length, 3);
-  assert.throws(() => addGuest(original, { firstName: "Ada", lastName: "Esempio" }, "one"));
+  for (const id of ["one", "", "  "]) {
+    assert.equal(addGuest(original, { firstName: "Ada", lastName: "Esempio" }, id).kind, "id-conflict");
+  }
 });
 
 test("rejects empty names, overly long fields, digits and names without letters", () => {

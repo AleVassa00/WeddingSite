@@ -61,6 +61,22 @@ test("deadline is rechecked after asynchronous resolution and abort never submit
   await assert.rejects(service.resolve("one", controller.signal), { name: "AbortError" });
 });
 
+test("empty or ambiguous recipient IDs fail closed, while homonyms keep their own IDs", async () => {
+  const person = { id: "one", firstName: "Ada", lastName: "Esempio", responseStatus: "pending" } as const;
+  for (const recipients of [[], [person, person], [{ ...person, id: " " }]]) {
+    const service = createRsvpService({ mode: "live", async resolve() { return { kind: "ready", recipients }; },
+      async submit() { throw new Error("must not submit"); } }, deadline, now);
+    assert.deepEqual(await service.resolve("link", signal()), { kind: "invalid" });
+    assert.deepEqual(await service.submit("link", "one", draft, signal()), { kind: "invalid" });
+  }
+  const controller = new AbortController();
+  const service = createRsvpService({ mode: "live",
+    async resolve() { return { kind: "ready", recipients: [person, { ...person, id: "two" }] }; },
+    async submit(_reference, id) { assert.equal(id, "two"); controller.abort(); return { kind: "recorded" }; },
+  }, deadline, now);
+  await assert.rejects(service.submit("link", "two", draft, controller.signal), { name: "AbortError" });
+});
+
 test("gateway errors propagate for the UI to offer retry", async () => {
   const gateway: RsvpGateway = { mode: "live", async resolve() { throw new Error("offline"); }, async submit() { throw new Error("offline"); } };
   await assert.rejects(createRsvpService(gateway, deadline, now).resolve("one", signal()), /offline/);

@@ -18,6 +18,15 @@ function rejects(code: InvitationErrorCode, operation: () => unknown) {
   assert.throws(operation, (error: unknown) => error instanceof InvitationRuleError && error.code === code);
 }
 
+test("a name-derived title is individual and survives an emptied source", () => {
+  const named = { id: "named", titleSource: "guest-name", title: "Ada Esempio", recipientIds: ["a"] } as const;
+  rejects("invalid-title", () => createInvitations([], guests, [{ ...named, recipientIds: ["a", "b"] }]));
+  rejects("invalid-title", () => createInvitations([], guests, [{ ...named, title: "" }]));
+  const result = createInvitations([named], guests, [{ id: "new", recipientIds: ["a", "b"] }],
+    [{ guestId: "a", fromInvitationId: "named" }], true);
+  assert.deepEqual(result.invitations[0], { ...named, recipientIds: [], status: "inactive" });
+});
+
 test("enforces exclusive active associations without structurally limiting historical associations or homonyms", () => {
   validateInvitations(source, guests);
   rejects("active-overlap", () => validateInvitations([...source, { id: "duplicate", recipientIds: ["a"] }], guests));
@@ -25,7 +34,7 @@ test("enforces exclusive active associations without structurally limiting histo
   validateInvitations([...source, history], guests);
   assert.deepEqual(findInvitationOverlaps([...source, history]), []);
   validateInvitations([{ id: "empty-history", status: "inactive", recipientIds: [] }], guests);
-  assert.equal(invitationKind({ id: "empty-history", status: "inactive", recipientIds: [] }), null);
+  assert.equal(invitationKind({ status: "inactive", recipientIds: [] }), null);
   rejects("empty-recipients", () => validateInvitations([{ id: "empty-active", status: "active", recipientIds: [] }], guests));
   rejects("invalid-guest", () => validateInvitations([{ id: "bad-history", status: "inactive", recipientIds: ["missing"] }], guests));
 });

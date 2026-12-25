@@ -69,6 +69,7 @@ export function reduceOrganization(state: OrganizationState, action: Organizatio
     }
     if (action.type === "save-group") {
       const groups = saveGroup(state.groups, action.id, action.input, action.editing);
+      if (groups === state.groups) return state;
       return { ...state, groups, order: normalizeOrganizationOrder(groups, state.guests, state.order), lastMove: null, groupOutcome: { kind: "saved", message: "Gruppo salvato." } };
     }
     if (action.type === "remove-group") {

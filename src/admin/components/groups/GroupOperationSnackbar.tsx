@@ -21,7 +21,7 @@ export function GroupOperationSnackbar({ outcome, lastMove, canUndo, index, gues
   const hasUndo = canUndo && lastMove !== null;
   // An actionable undo never expires. Acknowledgements expire only in the UI;
   // navigating back must not replay an old acknowledgement.
-  const acknowledge = outcome?.kind === "undone" && outcome !== initialOutcome;
+  const acknowledge = outcome && outcome !== initialOutcome && outcome.kind !== "error" && outcome.kind !== "moved";
   useEffect(() => {
     if (!acknowledge || hasUndo) return;
     const timer = window.setTimeout(() => setExpired(outcome), 5000);
@@ -29,8 +29,10 @@ export function GroupOperationSnackbar({ outcome, lastMove, canUndo, index, gues
   }, [acknowledge, outcome, hasUndo]);
 
   const reordered = hasUndo && lastMove.from === lastMove.to;
-  const success = hasUndo ? (reordered ? "Ordine aggiornato" : lastMove.item.kind === "group" ? "Gruppo spostato" : "Invitato spostato") : "Spostamento annullato";
-  const showAcknowledgement = acknowledge && expired !== outcome;
+  const success = hasUndo ? (reordered ? "Ordine aggiornato" : lastMove.item.kind === "group" ? "Gruppo spostato" : "Invitato spostato")
+    : outcome?.kind === "assigned" ? "Persone organizzate. Gli inviti restano invariati."
+    : outcome?.kind === "undone" ? "Spostamento annullato" : outcome?.message ?? "";
+  const showAcknowledgement = Boolean(acknowledge) && expired !== outcome;
   const available = hasUndo || showAcknowledgement;
   const visible = !active && (notice !== "" || available);
   const message = notice || (hasUndo || acknowledge ? success : "");
@@ -42,10 +44,10 @@ export function GroupOperationSnackbar({ outcome, lastMove, canUndo, index, gues
 
   return <>
     <span className="admin-visually-hidden" role="status" aria-live="polite" aria-atomic="true">
-      <span key={announcementKey}>{available ? `${success}.${hasUndo ? ` ${name}.${reordered ? ` Posizione ${position}.` : ""} Puoi annullare l'ultima operazione.` : ""}` : ""}</span>
+      <span key={announcementKey}>{available ? `${success}${hasUndo ? `. ${name}.${reordered ? ` Posizione ${position}.` : ""} Puoi annullare l'ultima operazione.` : ""}` : ""}</span>
     </span>
     <section className="admin-group-snackbar" aria-label="Esito dell'operazione" aria-hidden={!visible} inert={!visible} data-visible={visible}>
-      <GroupIcon kind={notice || !hasUndo ? "undo" : "check"} />
+      <GroupIcon kind={notice || outcome?.kind === "undone" ? "undo" : "check"} />
       <span>{message}</span>
       {hasUndo && !notice && <button type="button" aria-label="Annulla spostamento" onClick={onUndo}>Annulla</button>}
     </section>

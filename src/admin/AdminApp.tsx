@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { AdminLayout } from "./components/AdminLayout";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import { AdminPlaceholder } from "./pages/AdminPlaceholder";
@@ -7,7 +7,8 @@ import { adminMoreSection, adminSections, useAdminRoute } from "./routing";
 import { useOrganization } from "../application/groups/useOrganization";
 import type { OrganizationDependencies } from "../application/groups/contracts";
 import type { AdminIdentity } from "./identity";
-import { getGuestStatistics } from "../domain/guests/guests";
+import { initialGuestView } from "./guests/sorting";
+import { getGuestStatistics, hasDietaryNeeds } from "../domain/guests/guests";
 import { AdminGuests } from "./pages/AdminGuests";
 import { AdminGroups } from "./pages/AdminGroups";
 import { AdminInvitations } from "./pages/AdminInvitations";
@@ -25,7 +26,8 @@ interface AdminAppProps {
 export function AdminApp({ identity, organizationDependencies, sharingConfig }: AdminAppProps) {
   const path = useAdminRoute();
   const { guests, groups, invitations } = useOrganization(organizationDependencies);
-  const [invitationDraft, setInvitationDraft] = useState<{ readonly groupId: string | null; readonly createdIds?: readonly string[] } | null>(null);
+  const [invitationDraft, setInvitationDraft] = useState<{ readonly path: string; readonly groupId: string | null; readonly createdIds?: readonly string[] } | null>(null);
+  if (invitationDraft && invitationDraft.path !== path) setInvitationDraft(null);
   const sharing = useInvitationSharing(invitations, sharingConfig, invitationDraft ? "creation" : path);
   const invitationCreated = useCallback((ids: readonly string[]) => {
     setInvitationDraft(previous => previous ? { ...previous, createdIds: ids } : previous);
@@ -34,26 +36,46 @@ export function AdminApp({ identity, organizationDependencies, sharingConfig }: 
     ? adminMoreSection
     : adminSections.find(item => item.path === path);
   const contentRef = useRef<HTMLElement>(null);
+  const [guestView, setGuestView] = useState(initialGuestView);
+  const [invitationView, setInvitationView] = useState({ query: "", page: 1 });
+  const listScroll = useRef(new Map<string, number>());
   const previousPath = useRef(path);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const restoration = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    return () => { history.scrollRestoration = restoration; };
+  }, []);
+
+  useLayoutEffect(() => {
     document.title = `${section?.title ?? "Pagina non disponibile"} — WeddingSite · Anteprima`;
     if (previousPath.current !== path) {
-      contentRef.current?.focus();
+      contentRef.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: listScroll.current.get(path) ?? 0, behavior: "instant" });
       previousPath.current = path;
     }
+    if (path !== "/invitati" && path !== "/inviti") return;
+    // popstate precedes hashchange. Capture before rendering a shorter page clamps scrollY.
+    const remember = () => listScroll.current.set(path, window.scrollY);
+    window.addEventListener("popstate", remember, true);
+    return () => window.removeEventListener("popstate", remember, true);
   }, [path, section]);
 
   return (
     <AdminLayout currentPath={path} contentRef={contentRef} identity={identity}>
       {section?.path === "/" ? (
-        <AdminDashboard statistics={getGuestStatistics(guests.guests)} />
+        <AdminDashboard statistics={getGuestStatistics(guests.guests)} dietaryCount={guests.guests.filter(hasDietaryNeeds).length}
+          onGuests={(status, dietaryOnly = false) => {
+            listScroll.current.delete("/invitati");
+            setGuestView({ ...guestView, status, dietaryOnly, query: "", page: 1 });
+            window.location.hash = "/invitati";
+          }} />
       ) : section?.path === "/invitati" ? (
-        <AdminGuests controller={guests} groups={groups.groups} />
+        <AdminGuests view={guestView} onView={setGuestView} controller={guests} groups={groups.groups} />
       ) : section?.path === "/gruppi" ? (
-        <AdminGroups controller={groups} onCreateInvitation={groupId => setInvitationDraft({ groupId })} />
+        <AdminGroups controller={groups} onCreateInvitation={groupId => setInvitationDraft({ path, groupId })} />
       ) : section?.path === "/inviti" ? (
-        <AdminInvitations controller={invitations} guests={guests.guests} sharing={invitationDraft ? { ...sharing, fallbackId: null } : sharing} onCreate={() => setInvitationDraft({ groupId: null })} />
+        <AdminInvitations view={invitationView} onView={setInvitationView} controller={invitations} guests={guests.guests} groups={groups.groups} sharing={invitationDraft ? { ...sharing, fallbackId: null } : sharing} onCreate={() => setInvitationDraft({ path, groupId: null })} />
       ) : section?.path === adminMoreSection.path ? (
         <AdminMore />
       ) : (

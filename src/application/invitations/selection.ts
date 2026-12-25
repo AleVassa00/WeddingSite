@@ -1,7 +1,7 @@
 import type { Guest } from "../../domain/guests/types.ts";
 import { indexOrganization } from "../../domain/groups/groups.ts";
 import type { Group } from "../../domain/groups/types.ts";
-import { findInvitationOverlaps, invitationKind, isInvitationActive, resolveInvitationRecipients } from "../../domain/invitations/invitations.ts";
+import { invitationKind, isInvitationActive, resolveInvitationRecipients } from "../../domain/invitations/invitations.ts";
 import type { Invitation, InvitationCreationMode, InvitationSelection, InvitationTransfer } from "../../domain/invitations/types.ts";
 
 export const emptyInvitationSelection: InvitationSelection = { guestIds: [], groupIds: [], excludedGuestIds: [] };
@@ -57,13 +57,9 @@ export function previewInvitation(groups: readonly Group[], guests: readonly Gue
     const total = index.totals.get(group.id)!;
     return [group.id, { selected, total, state: selected === 0 ? "none" : selected === total ? "all" : "some" }];
   }));
-  // Use the existing detector with a transient candidate ID guaranteed not to collide.
-  const existingIds = new Set(invitations.map(invitation => invitation.id));
-  let candidateId = "draft";
-  while (existingIds.has(candidateId)) candidateId += ":draft";
-  const overlaps = findInvitationOverlaps([...invitations, { id: candidateId, recipientIds }])
-    .filter(overlap => selectedIds.has(overlap.guestId) && overlap.invitationIds.includes(candidateId))
-    .map(overlap => ({ ...overlap, invitationIds: overlap.invitationIds.filter(id => id !== candidateId) }));
+  // The domain guarantees at most one active owner per person.
+  const overlaps = invitations.filter(isInvitationActive).flatMap(invitation => invitation.recipientIds
+    .filter(id => selectedIds.has(id)).map(guestId => ({ guestId, invitationIds: [invitation.id] })));
   const availableTransfers = overlaps.flatMap(overlap => overlap.invitationIds.map(fromInvitationId => ({ guestId: overlap.guestId, fromInvitationId })));
   const requests = new Map(options.transfers?.map(request => [request.guestId, request.fromInvitationId]));
   const transfers = availableTransfers.filter(transfer => requests.get(transfer.guestId) === transfer.fromInvitationId);
@@ -76,7 +72,7 @@ export function previewInvitation(groups: readonly Group[], guests: readonly Gue
   const individualGeneration = recipientIds.length > 1 && (options.mode ?? "individuals") === "individuals";
   const invitationCount = !recipientIds.length ? 0 : individualGeneration ? recipientIds.length : 1;
   return { review, recipientIds, groupStates, overlaps, availableTransfers, transfers, unresolvedOverlaps, inactivatedInvitationIds, individualGeneration, invitationCount,
-    kind: recipientIds.length ? invitationKind({ id: candidateId, recipientIds }) : null,
+    kind: recipientIds.length ? invitationKind({ recipientIds }) : null,
     canCreate: recipientIds.length > 0 && unresolvedOverlaps.length === 0 && (!transfers.length || options.transfersConfirmed === true) };
 }
 

@@ -1,4 +1,4 @@
-import type { Invitation, InvitationErrorCode, InvitationLinkState, InvitationOverlap, InvitationSelection } from "../../domain/invitations/types.ts";
+import type { Invitation, InvitationErrorCode, InvitationLinkState, InvitationSelection } from "../../domain/invitations/types.ts";
 import type { InvitationCreationOptions, InvitationPreview, InvitationReview, InvitationSelectionTarget } from "./selection.ts";
 
 export type InvitationOutcome =
@@ -15,7 +15,6 @@ export interface InvitationsState {
 export interface InvitationsController {
   readonly invitations: readonly Invitation[];
   readonly outcome: InvitationOutcome | null;
-  readonly overlaps: readonly InvitationOverlap[];
   readonly createInvitation: (selection: InvitationSelection, review: InvitationReview, title?: string, options?: InvitationCreationOptions) => void;
   readonly preview: (selection: InvitationSelection, options?: InvitationCreationOptions) => InvitationPreview;
   readonly changeSelection: (selection: InvitationSelection, target: InvitationSelectionTarget, checked: boolean) => InvitationSelection;

@@ -95,7 +95,6 @@ export const weddingConfig = defineWeddingConfig({
     deadline: "2027-07-31",
     deadlinePrefix: "entro il",
     actionLabel: "Rispondi all’invito",
-    availabilityMessage: "Il modulo di risposta sarà disponibile prossimamente.",
   },
   gifts: {
     intro: "La vostra presenza è il regalo più bello. Se desiderate farci un pensiero, qui troverete le coordinate.",

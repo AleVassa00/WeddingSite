@@ -109,7 +109,7 @@ test("stores only a recipient snapshot and derives the invitation kind without a
   assert.deepEqual(invitation, { id: "one", recipientIds: ["c"], status: "active" });
   assert.equal(invitationKind(invitation), "individual");
   assert.equal(invitationKind(createInvitation([], groups, guests, "two", { ...empty, groupIds: ["root"] })), "collective");
-  rejects("empty-recipients", () => invitationKind({ id: "empty", recipientIds: [] }));
+  rejects("empty-recipients", () => invitationKind({ recipientIds: [] }));
 });
 
 test("detects invalid active overlaps by ID without conflating homonyms", () => {
