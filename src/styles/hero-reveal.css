@@ -4,11 +4,10 @@
     color-mix(in srgb, var(--hero-masthead) 74%, transparent) 3.5rem,
     transparent 8rem);
   --photo-sky: color-mix(in srgb, var(--paper) 68%, var(--champagne));
-  --photo-height: 68%;
+  --photo-height: min(67%, 67lvh);
   --photo-top: calc(100% - var(--photo-height));
   --copy-x: 0px;
-  --copy-y: clamp(-7rem, -11.5svh, -4.5rem);
-  --copy-scale: 0.83;
+  --copy-y: -13svh;
   position: relative;
   min-height: 100lvh;
 }
@@ -26,7 +25,7 @@
   position: absolute;
   inset: 0;
   overflow: clip;
-  background: linear-gradient(var(--paper-bright), var(--photo-sky) 45%);
+  background: linear-gradient(var(--paper-bright), var(--photo-sky) var(--photo-top));
   opacity: var(--photo-progress, 0);
   pointer-events: none;
 }
@@ -37,7 +36,7 @@
   width: 100%;
   height: var(--photo-height);
   object-fit: cover;
-  object-position: 83% center;
+  object-position: 85% center;
 }
 
 .hero-reveal-media::after {
@@ -46,13 +45,13 @@
   background:
     var(--photo-masthead-gradient),
     linear-gradient(to bottom, transparent calc(var(--photo-top) - 5%), var(--photo-sky) var(--photo-top),
-      color-mix(in srgb, var(--photo-sky) 65%, transparent) 44%, transparent 59%);
+      color-mix(in srgb, var(--photo-sky) 60%, transparent) calc(var(--photo-top) + 10lvh), transparent calc(var(--photo-top) + 24lvh));
   content: "";
   pointer-events: none;
 }
 
 .hero-reveal[data-show-photo] .hero-copy {
-  transform: translate(var(--copy-x), var(--copy-y)) scale(var(--copy-scale));
+  transform: translate(var(--copy-x), var(--copy-y));
 }
 
 .hero-reveal .scroll-cue {
@@ -65,30 +64,71 @@
   content: "";
 }
 
-@media (max-height: 640px) {
+/* Leave room for the same card to settle and then lift its text into the sky. */
+@media (max-aspect-ratio: 6/5), (width <= 520px) {
   .hero-reveal {
-    --photo-height: 64%;
+    padding-block-end: 0;
+  }
+
+  .hero-reveal .hero-center {
+    align-self: stretch;
+    min-height: 0;
+    padding-block: calc(13svh + 1rem);
+    margin-block: 0 11svh;
   }
 }
 
-@media (min-width: 960px) and (min-aspect-ratio: 6/5) {
+@media (width <= 520px) and (height <= 680px) {
+  .hero-reveal .hero-center {
+    gap: 2svh;
+    margin-block-end: 9svh;
+  }
+
+  .hero-reveal {
+    --photo-height: min(63%, 63lvh);
+  }
+}
+
+@media (width > 520px) and (aspect-ratio > 6/5) {
   .hero-reveal {
     --copy-x: max(-22vw, -27rem);
     --copy-y: 0px;
-    --copy-scale: 0.8;
+  }
+
+  .hero-reveal h1 {
+    font-size: min(6.6vw, 6.6rem);
+  }
+
+  .hero-reveal .hero-copy {
+    max-width: 51vw;
   }
 
   .hero-reveal-media img {
     height: 100%;
-    object-position: 64% center;
+    object-position: 64% 52%;
   }
 
   .hero-reveal-media::after {
     background:
       var(--photo-masthead-gradient),
-      radial-gradient(ellipse 48% 57% at 18% 51%, color-mix(in srgb, var(--paper) 86%, transparent),
+      radial-gradient(ellipse 47% 60% at 21% 51%, color-mix(in srgb, var(--paper) 86%, transparent),
         color-mix(in srgb, var(--paper) 72%, transparent) 41%,
         color-mix(in srgb, var(--paper) 32%, transparent) 71%, transparent);
+  }
+}
+
+@media (width > 520px) and (aspect-ratio > 6/5) and (height < 560px) {
+  .hero-center {
+    gap: 0.75rem;
+    padding-block: 1.5rem;
+  }
+
+  .hero-date strong {
+    font-size: 3.25rem;
+  }
+
+  .hero-date span {
+    font-size: 0.8125rem;
   }
 }
 

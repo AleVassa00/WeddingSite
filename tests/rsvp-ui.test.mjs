@@ -30,7 +30,13 @@ test("individual and collective public RSVP on desktop and emulated smartphone",
         await page.clock.setFixedTime(new Date(options.date || "2027-06-01T12:00:00Z"));
         if (options.setup) await options.setup(page);
         await page.goto(`${options.base || base}${query}`);
-        await page.locator(".envelope-trigger").click();
+        if (options.keyboard) {
+          await page.keyboard.press("Tab");
+          assert.ok(await page.locator(".envelope-trigger").evaluate(node => node === document.activeElement));
+          await page.keyboard.press("Enter");
+        } else {
+          await page.locator(".envelope-trigger").click();
+        }
         await page.locator(".invitation-gate").waitFor({ state: "detached" });
         await page.waitForFunction(() => document.activeElement === document.querySelector("#inizio h1"));
         await page.locator("#rsvp").scrollIntoViewIfNeeded();
@@ -132,6 +138,11 @@ test("individual and collective public RSVP on desktop and emulated smartphone",
         if (width < 500) await choose("Luca").tap(); else await choose("Luca").click();
         await page.waitForFunction(() => document.activeElement === document.getElementById("rsvp-person"));
         assert.equal(await page.locator("#rsvp-person").innerText(), "Luca Esempio RSVP");
+        await page.waitForFunction(() => {
+          const choices = document.querySelector(".rsvp-attendance");
+          return document.getElementById("rsvp-person").getBoundingClientRect().top >= 0 &&
+            choices.getBoundingClientRect().bottom <= window.innerHeight;
+        });
         assert.equal(await page.getByText(/^Dimostrazione con dati fittizi/).count(), 1);
         assert.equal(await page.getByRole("radio", { name: "Parteciperò", exact: true }).isChecked(), false);
         await page.getByRole("button", { name: "Simula invio risposta", exact: true }).click();
@@ -256,6 +267,18 @@ export function createDemoRsvpGateway() {
       await page.getByText(/termine per rispondere è trascorso/).waitFor();
       assert.equal(await page.getByText("Andrea Esempio RSVP", { exact: true }).count(), 0);
     }));
+
+    await t.test("with unavailable photos the card, countdown, maps and RSVP remain accessible", async () => withPage(320, async page => {
+      await page.waitForFunction(() => !document.querySelector(".venue-photo"));
+      assert.equal(await page.locator("#inizio[data-show-photo]").count(), 0);
+      assert.ok(await page.locator("#inizio h1").isVisible());
+      assert.equal(await page.getByRole("link", { name: /Indicazioni stradali/ }).count(), 2);
+      const cue = page.getByRole("link", { name: /Scopri l.invito/ });
+      await cue.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => Math.abs(document.getElementById("giorno").getBoundingClientRect().top) < 2);
+      await openForm(page);
+    }, undefined, { keyboard: true, setup: page => page.route("**/photos/**", route => route.abort()) }));
 
     await t.test("a failed demo module cannot block the envelope or other sections", async () => withPage(390, async page => {
       await page.getByRole("button", { name: "Riprova", exact: true }).waitFor();

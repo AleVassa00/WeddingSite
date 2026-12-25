@@ -1,6 +1,7 @@
 # Continuità dello sviluppo — WeddingSite
 
-**Frontend consolidato nella fase 1.9 e interfaccia amministrativa rifinita.
+**Frontend consolidato nella fase 1.9, interfaccia amministrativa rifinita
+e partecipazione pubblica rivista nella 1.9.2.
 Il prossimo lavoro è la progettazione
 dell'integrazione reale.** La fase 1.4.3 rimane conclusa
 a livello implementativo; restano i suoi collaudi reali indicati sotto.
@@ -43,6 +44,7 @@ branch remoto contenga lo stesso stato. Questa sottofase non effettua commit o p
 | 1.8.1.3 | Annullamento conservato dopo assegnazioni senza effetti, esiti di copia per invito e tentativo, titoli nominativi aggiornati sugli inviti individuali attivi |
 | 1.9 — Consolidamento frontend | Identità e omonimi, gestione degli errori, paginazione e navigazione, integrazione visiva del modulo pubblico e collaudi responsive |
 | Rifinitura gestionale dopo la 1.9 | Dashboard con accesso alle liste filtrate, consultazione e modifica diretta, ripristino delle liste, menu e dialoghi adattivi, gerarchia visiva e controlli di spostamento e trasferimento |
+| 1.9.2 — Partecipazione pubblica | Patta, ombra e appoggio del cartoncino, composizione fotografica adattiva, data e navigazione, conto alla rovescia, luoghi, RSVP e chiusura su carta avorio e ocra |
 
 L'amministrazione è una **demo solo in sviluppo**, esclusa dalla build pubblica.
 Invitati e gruppi condividono lo stato in memoria; il refresh ripristina le
@@ -230,6 +232,15 @@ necessarie, incluso il caso dell'ultimo destinatario, restano aperte. Il blocco
 è ora mostrato anche nel dialogo di cancellazione dell'invitato.
 
 ## Verifiche svolte e residue
+
+**1.9.2** — Edge con viewport desktop e mobile emulate da 320 a 1920 px,
+anche orizzontali. Controllati apertura, salto, rotazione, movimento ridotto,
+tastiera, testo ingrandito, fotografie indisponibili, risposte individuali
+e collettive, errori e conferme. La suite pubblica verifica anche il servizio
+non disponibile e la copia di un IBAN di prova. Rimangono da provare su
+dispositivi fisici l'apertura da WhatsApp, le barre dinamiche, la tastiera
+virtuale, l'audio, Maps, gli appunti e i lettori di schermo. Ripetere il
+controllo della composizione con i testi approvati dagli sposi.
 
 **Revisione del gestionale dopo la 1.9.** Collaudo visivo locale su Edge
 headless a 320, 375, 390, 430, 768, 1280 e 1920 px, più 844 × 390 in orizzontale.

@@ -26,7 +26,6 @@ export interface InvitationGateContent {
 export interface HeroContent {
   readonly eyebrow: string;
   readonly phrase: string | null;
-  readonly phrasePlaceholder: string;
   readonly scrollLabel: string;
   readonly photo: { readonly src: string; readonly alt: string } | null;
   readonly revealPhoto?: WeddingPhoto & { readonly srcSet: string };
@@ -90,6 +89,6 @@ export interface WeddingConfig {
   readonly locations: readonly WeddingLocation[];
   readonly rsvp: RsvpContent;
   readonly gifts: GiftsContent;
-  readonly farewell: string;
+  readonly farewell: string | null;
   readonly seo: WeddingSeo;
 }

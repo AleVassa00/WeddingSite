@@ -60,7 +60,7 @@ export function WeddingInvitationView({
           cardRef={cardRef}
           headingRef={headingRef}
           isOpen={isOpen}
-          scrollTarget={config.portrait ? "#foto" : "#luogo"}
+          scrollTarget={config.date && config.ceremonyStartsAt ? "#giorno" : config.portrait ? "#foto" : "#luogo"}
         />
         {isOpen && config.date && config.ceremonyStartsAt && (
           <WeddingCountdown date={config.date} startsAt={config.ceremonyStartsAt} />

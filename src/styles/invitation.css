@@ -5,7 +5,7 @@
 }
 
 .site:not([data-phase="OPENED"]) {
-  height: 100svh;
+  height: 100dvh;
   overflow: clip;
 }
 
@@ -65,8 +65,8 @@
   --flap-point: 49%;
   --flap-shoulder: 55.102%;
   --flap-grain-size: max(100vw, 100svh);
-  --flap-delay: 0.4s;
-  --flap-turn: 1.4s var(--flap-delay) cubic-bezier(0.36, 0, 0.6, 1) both;
+  --flap-delay: 0.32s;
+  --flap-turn: 1.58s var(--flap-delay) cubic-bezier(0.29, 0, 0.59, 1) both;
   --pocket-edge: 29%;
   --pocket-point: 52%;
   --fold-foot: 73%;
@@ -302,6 +302,7 @@
   z-index: 7;
   display: block;
   width: max-content;
+  max-width: 95%;
   padding-block: 0.4rem;
   color: var(--envelope-ink);
   font-size: clamp(0.8125rem, 3.4vw, 0.95rem);
@@ -391,7 +392,31 @@
 
   .open-label {
     top: 83%;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (width > 520px) and (height < 580px) {
+  .gate-copy {
+    top: max(3svh, env(safe-area-inset-top));
+    gap: 0.15rem;
+  }
+
+  .gate-copy .monogram {
+    font-size: 8svh;
+  }
+
+  .seal {
+    width: 16svh;
+  }
+
+  .seal-monogram {
+    font-size: 5svh;
+  }
+
+  .open-label {
+    top: 79%;
+    font-size: 0.8125rem;
   }
 }
 
@@ -477,7 +502,9 @@
 }
 
 .site[data-opening] .envelope-flap-shadow {
-  animation: flap-shadow-release 0.73s var(--flap-delay) ease-out both;
+  /* The shadow stays on the pocket plane while the flap rotates in 3D. */
+  transform-origin: top center;
+  animation: flap-shadow-release 0.82s var(--flap-delay) cubic-bezier(0.42, 0, 0.7, 1) both;
 }
 
 .site[data-opening] .seal {
@@ -506,9 +533,9 @@
 @keyframes card-travel {
   /* Start lifting inside the pocket once the flap is out of the card's path. */
   0%,
-  34% {
+  32% {
     translate: var(--card-offset-x) var(--card-start-y);
-    animation-timing-function: cubic-bezier(0.32, 0, 0.28, 1);
+    animation-timing-function: cubic-bezier(0.34, 0, 0.31, 1);
   }
 
   63% {
@@ -516,19 +543,21 @@
     animation-timing-function: cubic-bezier(0.32, 0, 0.27, 1);
   }
 
+  97%,
   100% {
     translate: 0 0;
   }
 }
 
-/* The scale starts before the card reaches the top of its path. */
+/* Expand only after both corners clear the pocket. */
 @keyframes card-approach {
   0%,
-  62% {
+  63% {
     scale: var(--card-scale);
     animation-timing-function: cubic-bezier(0.28, 0, 0.24, 1);
   }
 
+  97%,
   100% {
     scale: 1;
   }
@@ -602,10 +631,16 @@
 
 @keyframes flap-shadow-release {
   from {
+    transform: scaleY(1);
     opacity: 1;
   }
 
+  55% {
+    opacity: 0.26;
+  }
+
   to {
+    transform: scaleY(0.08);
     opacity: 0;
   }
 }

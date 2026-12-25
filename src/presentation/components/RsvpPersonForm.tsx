@@ -17,7 +17,16 @@ export function RsvpPersonForm({ guest, mode, errors, error, sending, onSubmit, 
   const feedback = useRef<HTMLDivElement>(null);
   const hasErrors = Object.keys(errors).length > 0 || Boolean(error);
   function changeDraft(next: RsvpDraft) { setDraft(next); onChange(); }
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => {
+    const title = heading.current;
+    if (!title) return;
+    title.focus({ preventScroll: true });
+    const choices = title.closest("form")?.querySelector(".rsvp-attendance");
+    if (title.getBoundingClientRect().top < 0 ||
+        (choices && choices.getBoundingClientRect().bottom > window.innerHeight)) {
+      title.scrollIntoView({ block: "start" });
+    }
+  }, []);
   useEffect(() => {
     if (!hasErrors) return;
     const invalid = feedback.current?.closest("form")?.querySelector<HTMLElement>(

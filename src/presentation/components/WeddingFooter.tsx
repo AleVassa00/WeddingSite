@@ -4,7 +4,7 @@ import { Ampersand } from "../../shared/ui/Ampersand";
 interface WeddingFooterProps {
   readonly couple: Couple;
   readonly date: EventDate | null;
-  readonly message: string;
+  readonly message: string | null;
 }
 
 export function WeddingFooter({ couple, date, message }: WeddingFooterProps) {
@@ -15,7 +15,7 @@ export function WeddingFooter({ couple, date, message }: WeddingFooterProps) {
           {couple.firstPartner} <Ampersand /> <em>{couple.secondPartner}</em>
         </h2>
         {date && <time dateTime={date.iso}>{date.day} {date.monthAndYear}</time>}
-        <p>{message}</p>
+        {message && <p>{message}</p>}
       </div>
     </footer>
   );

@@ -1,3 +1,40 @@
+/* Preserve words when the visitor enlarges the browser's default text. */
+@container invitation (width < 19rem) {
+  .hero {
+    padding-inline: 3vw;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "brand" "navigation" "card";
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .hero .nav-mark { justify-self: center; }
+  .hero-nav {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    justify-items: center;
+  }
+  .hero-center { padding-inline: 5vw; }
+  .hero h1 { font-size: 17vw; }
+  .hero-copy > .eyebrow { display: block; text-wrap: balance; }
+  .hero-date {
+    grid-template-columns: 1fr;
+    gap: 0;
+    border-block: 1px solid var(--rule);
+  }
+  .hero-date span { border: 0; letter-spacing: 0.04em; }
+  .hero-date strong { font-size: 2rem; }
+  .scroll-cue { letter-spacing: 0.025em; }
+  .gate-copy { gap: 0.25rem; top: max(4svh, env(safe-area-inset-top)); }
+  .gate-copy .monogram { font-size: 14vw; }
+  .seal { width: 36vw; }
+  .seal-monogram { font-size: 9vw; }
+  .section-title, .wedding-farewell h2 { font-size: min(2.5rem, 13vw); }
+  .rsvp-field, .rsvp-attendance legend { font-size: min(1rem, 7vw); }
+  .rsvp-attendance label { padding-inline: 0.3rem; }
+  .text-link { letter-spacing: 0.04em; }
+  .countdown-units dd { font-size: 1.65rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -6,8 +43,7 @@
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
   }
 }

@@ -1,11 +1,13 @@
 .hero {
   display: grid;
   grid-template-areas:
-    "brand"
-    "card";
-  grid-template-rows: 3.5rem auto;
+    "brand navigation"
+    "card card";
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   min-height: 100svh;
-  padding-inline: 0.75rem;
+  padding-block-start: env(safe-area-inset-top);
+  padding-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
   background:
     radial-gradient(ellipse at 15% 5%, var(--hero-masthead), transparent 72%),
     var(--paper);
@@ -15,10 +17,10 @@
   grid-area: navigation;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: end;
   flex-wrap: wrap;
-  gap: 0.25rem clamp(1rem, 6vw, 2.6rem);
-  min-height: 3.75rem;
+  gap: 0 clamp(0.4rem, 2.9vw, 2.6rem);
+  min-height: 3.5rem;
   color: var(--accent-ink);
 }
 
@@ -26,7 +28,9 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: clamp(0.75rem, 0.7rem + 0.25vw, 0.85rem);
+  justify-content: center;
+  min-width: 44px;
+  font-size: clamp(0.8125rem, 0.75rem + 0.25vw, 0.9375rem);
   font-weight: 700;
   white-space: nowrap;
   transition: color var(--duration-feedback) var(--ease-out);
@@ -43,7 +47,7 @@
   display: inline-flex;
   align-items: center;
   align-self: center;
-  justify-self: center;
+  justify-self: start;
   gap: 0.1em;
   min-height: 44px;
   color: var(--accent-ink);
@@ -62,12 +66,12 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: clamp(1rem, 3vh, 1.75rem);
+  gap: clamp(1.05rem, 3svh, 2rem);
   width: min(100%, 61rem);
   min-width: 0;
   min-height: calc(100svh - 4.25rem);
   margin: 0 auto 0.75rem;
-  padding: clamp(2rem, 5vh, 4rem) clamp(1rem, 6vw, 4.5rem);
+  padding: clamp(2rem, 5svh, 4rem) clamp(1.4rem, 6vw, 4.5rem);
   text-align: center;
 }
 
@@ -108,6 +112,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  font-size: clamp(0.6875rem, 2.9vw, 0.8125rem);
   color: var(--accent-ink);
 }
 
@@ -122,8 +127,9 @@
 .hero h1 {
   display: grid;
   justify-items: center;
-  font: 500 clamp(3.4rem, 16.7vw, 7rem)/0.88 var(--font-display);
-  letter-spacing: -0.05em;
+  min-width: 0;
+  font: 500 clamp(2.2rem, min(17vw, 9.5svh), 6.8rem)/0.9 var(--font-display);
+  letter-spacing: -0.042em;
 }
 
 .hero h1:focus {
@@ -169,17 +175,18 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: clamp(0.45rem, 2.5vw, 1.1rem);
+  gap: clamp(0.3rem, 2.3vw, 1rem);
   width: min(100%, 25.35rem);
 }
 
 .hero-date span {
   display: grid;
   align-content: center;
+  align-self: stretch;
   border-block: 1px solid var(--rule);
   padding-block: 0.5rem;
-  color: var(--ink-muted);
-  font-size: calc(var(--text-label) * 1.3);
+  color: var(--ink);
+  font-size: clamp(0.8125rem, 3.7vw, 1rem);
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: 0.08em;
@@ -188,7 +195,8 @@
 
 .hero-date strong {
   color: var(--accent-ink);
-  font: 500 clamp(3.64rem, 11.7vw, 5.46rem)/0.85 var(--font-display);
+  font: 500 clamp(3.4rem, 15vw, 4.75rem)/1 var(--font-display);
+  font-variant-numeric: lining-nums;
 }
 
 .scroll-cue {
@@ -219,50 +227,14 @@
   transform: translateY(3px);
 }
 
-@media (width < 760px) {
-  .hero-date span {
-    align-self: stretch;
-  }
-
+@media (width >= 760px), (min-aspect-ratio: 6/5) and (width > 520px) {
   .hero {
-    align-content: start;
-  }
-
-  .hero .nav-mark {
-    justify-self: start;
+    padding-inline: max(var(--gutter), calc((100% - var(--content-width)) / 2));
+    padding-block-end: clamp(1rem, 5svh, 4rem);
   }
 
   .hero-nav {
-    grid-area: brand;
-    justify-self: end;
-    gap: 0.25rem clamp(0.65rem, 3vw, 1.4rem);
-    min-height: 0;
-  }
-
-  .hero-center {
-    align-self: start;
-    min-height: calc((100svh - 4.25rem) * 0.89);
-    margin-block-end: 0;
-    padding-block-end: clamp(1.5rem, 3svh, 2.5rem);
-  }
-}
-
-@media (min-width: 760px) {
-  .hero {
-    grid-template-areas:
-      "brand navigation"
-      "card card";
-    grid-template-rows: auto 1fr;
-    grid-template-columns: 1fr auto;
-    padding: 0 max(var(--gutter), calc((100% - var(--content-width)) / 2)) clamp(1.5rem, 5vh, 4rem);
-  }
-
-  .hero .nav-mark {
-    justify-self: start;
-  }
-
-  .hero-nav {
-    min-height: clamp(4.25rem, 10vh, 5.75rem);
+    min-height: clamp(3.5rem, 10svh, 5.75rem);
   }
 
   .hero-center {
@@ -274,6 +246,6 @@
     grid-auto-flow: column;
     align-items: baseline;
     gap: 0.12em;
-    font-size: clamp(4rem, 8.5vw, 7.5rem);
+    font-size: min(9.5vw, 7.5rem);
   }
 }

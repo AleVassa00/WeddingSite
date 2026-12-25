@@ -1,4 +1,5 @@
-import type { WeddingLocation } from "@/src/domain/wedding/types";
+import { useState } from "react";
+import type { WeddingLocation, WeddingPhoto } from "@/src/domain/wedding/types";
 
 interface LocationSectionProps {
   readonly locations: readonly WeddingLocation[];
@@ -9,10 +10,27 @@ const eventLabels = {
   reception: "Ricevimento",
 } as const;
 
-const photoSizes = {
-  ceremony: "(min-width: 75rem) 34rem, (min-width: 760px) 48vw, 88vw",
-  reception: "(min-width: 75rem) 64rem, 88vw",
-} as const;
+function VenuePhoto({ photo }: { readonly photo: WeddingPhoto }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+
+  return (
+    <div className="venue-media">
+      <img
+        className="venue-photo"
+        src={photo.src}
+        srcSet={photo.srcSet}
+        sizes={photo.srcSet ? "(min-width: 75rem) 34rem, (min-width: 760px) 48vw, 100vw" : undefined}
+        alt={photo.alt}
+        width={photo.width}
+        height={photo.height}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+}
 
 export function LocationSection({ locations }: LocationSectionProps) {
   return (
@@ -27,23 +45,7 @@ export function LocationSection({ locations }: LocationSectionProps) {
         return (
           <section className={`venue-section venue-section--${layout}`} aria-labelledby={titleId} key={layout}>
             <div className="venue-layout">
-              <div className="venue-media">
-                {photo ? (
-                  <img
-                    className="venue-photo"
-                    src={photo.src}
-                    srcSet={photo.srcSet}
-                    sizes={photo.srcSet ? photoSizes[layout] : undefined}
-                    alt={photo.alt}
-                    width={photo.width}
-                    height={photo.height}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : (
-                  <p className="venue-photo-placeholder">Foto della location da aggiungere.</p>
-                )}
-              </div>
+              {photo && <VenuePhoto key={photo.src} photo={photo} />}
 
               <div className="venue-details">
                 <header className="venue-heading">

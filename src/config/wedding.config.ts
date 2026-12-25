@@ -47,7 +47,6 @@ export const weddingConfig = defineWeddingConfig({
   hero: {
     eyebrow: "Partecipazione di nozze",
     phrase: null,
-    phrasePlaceholder: "La frase degli sposi sarà aggiunta qui.",
     scrollLabel: "Scopri l’invito",
     photo: null,
     revealPhoto: {
@@ -102,7 +101,7 @@ export const weddingConfig = defineWeddingConfig({
     iban: null,
     ibanPlaceholder: "IBAN da comunicare",
   },
-  farewell: "Il saluto degli sposi sarà aggiunto qui.",
+  farewell: null,
   seo: {
     title: `${names} — ${dateLabel}`,
     description: `${couple.firstPartner} e ${couple.secondPartner} si sposano ${dateLabel}. Cerimonia alle ${ceremonyTime} alla ${ceremonyVenue.name} a Roma. Ricevimento alle ${receptionTime} al ${receptionVenue.name} a Collelungo (RI).`,

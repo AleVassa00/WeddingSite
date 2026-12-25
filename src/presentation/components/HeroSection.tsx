@@ -17,7 +17,7 @@ interface HeroSectionProps {
   readonly cardRef: Ref<HTMLDivElement>;
   readonly headingRef: Ref<HTMLHeadingElement>;
   readonly isOpen: boolean;
-  readonly scrollTarget?: "#foto" | "#luogo";
+  readonly scrollTarget?: "#giorno" | "#foto" | "#luogo";
 }
 
 export function HeroSection({
@@ -47,12 +47,12 @@ export function HeroSection({
           <img
             src={photo.src}
             srcSet={photo.srcSet}
-            sizes="(max-width: 480px) 640px, 100vw"
+            sizes="(orientation: portrait) max(100vw, 118lvh), 100vw"
             alt={photo.alt}
             width={photo.width}
             height={photo.height}
             decoding="async"
-            fetchPriority="low"
+            fetchPriority="high"
             onLoad={event => {
               void event.currentTarget.decode().then(() => setReadySource(photo.src), () => undefined);
             }}
@@ -84,7 +84,7 @@ export function HeroSection({
               <p className="hero-date-pending">{datePlaceholder}</p>
             )}
             {content.photo && <img className="hero-photo" src={content.photo.src} alt={content.photo.alt} />}
-            <p className="hero-intro">{content.phrase ?? content.phrasePlaceholder}</p>
+            {content.phrase && <p className="hero-intro">{content.phrase}</p>}
             <a className="scroll-cue" href={scrollTarget}>
               <span>{content.scrollLabel}</span>
               <i aria-hidden="true">↓</i>

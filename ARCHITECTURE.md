@@ -1052,11 +1052,22 @@ attuale non legge o scrive storage del browser, cookie o servizi esterni.
 stati dell'apertura. Due marcatori leggono il tempo dell'animazione CSS
 in corso. `Animation.finished` porta alla hero. Durante i 4,35 secondi
 della sequenza il sigillo scivola sulla tasca e segue la busta quando
-esce di scena. Il cartoncino risale tra il retro e la tasca della busta
-e comincia a ingrandirsi prima di raggiungere il punto più alto.
+esce di scena. La patta ruota mentre la sua ombra si ritira sul piano della
+tasca senza ruotare il filtro in prospettiva. Il cartoncino risale
+tra il retro e la tasca della busta e si ingrandisce una volta liberati gli
+angoli. L'appoggio precede la dissolvenza automatica sulla foto decodificata.
 Il comando di salto,
 il movimento ridotto e il recupero dopo un'interruzione portano direttamente
 alla hero. La partecipazione prosegue con luoghi e orari, RSVP, regali e saluti.
+
+Nella fase 1.9.2 il richiamo allo scorrimento punta al conto alla rovescia
+quando configurato. La sfumatura tra fotografia e carta usa una timeline CSS
+legata allo scorrimento della pagina. Con movimento ridotto o senza supporto
+alla timeline rimane un passaggio statico. Il timer React aggiorna solo il
+tempo rimanente. Le foto dei luoghi condividono la stessa larghezza massima
+e le indicazioni restano consultabili anche in caso di errore delle immagini.
+Il modulo porta in vista il nominativo quando le opzioni di risposta
+risulterebbero fuori schermo. Contratti e regole RSVP restano invariati.
 
 Vite usa la configurazione del matrimonio per inserire titolo e metadati
 direttamente nell'HTML. I riferimenti agli asset nella build sono relativi

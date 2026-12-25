@@ -55,7 +55,8 @@ Non fa parte di `validate` e non scarica browser automaticamente.
 `npm run test:invitations-ui` esegue soltanto i flussi Inviti su desktop e
 smartphone emulato, usando le stesse variabili e senza produrre artefatti visivi.
 `npm run test:rsvp-ui`, dopo `npm run validate`, verifica il modulo pubblico
-a 1280 e 390 px, anche in produzione, con gli stessi strumenti già installati.
+a 1280 e 390 px, l'isolamento in produzione e la navigazione da tastiera
+a 320 px anche con fotografie indisponibili.
 `npm run test:admin-rsvp-ui` verifica modifica unificata, salvataggio atomico,
 conferme, filtro alimentare e aggiornamento di Dashboard/Inviti a 1280 e 390 px,
 senza artefatti.
@@ -117,9 +118,10 @@ Maps. Due elementi con un evento ciascuno mostrano due luoghi distinti.
 
 Da ricevere o confermare dalla cliente
 
-- Frase personalizzata per il cartoncino.
+- Frase personalizzata per il cartoncino e saluto finale. Lasciare
+  `hero.phrase` e `farewell` a `null` per ometterli fino alla consegna.
 - Intestatario e IBAN confermati. Con `gifts.iban: null` compare il segnaposto. Il comando di copia appare quando è configurato un IBAN valido. La configurazione controlla la sintassi e il codice di controllo prima della build.
-- Testo introduttivo per i regali e messaggio finale. I testi presenti sono bozze da approvare.
+- Testo introduttivo per i regali e scadenza RSVP, ancora provvisori.
 
 La copia automatica usa gli appunti del browser in un contesto sicuro, come
 HTTPS o localhost. Se il browser la blocca, il codice rimane selezionabile.
@@ -137,8 +139,11 @@ pubblico opzionale. Senza override l'URL è derivato dalla pagina amministrativa
 conservando host, porta ed eventuale sottocartella. Il messaggio è personalizzabile
 anche dalla UI; nomi degli sposi e collegamento vengono aggiunti automaticamente.
 
-La variante sperimentale dissolve carta e cornice al termine dell’apertura e mantiene
-il testo sopra la foto impostata in `hero.revealPhoto` dentro `wedding.config.ts`.
+La fase 1.9.2 dissolve automaticamente carta e cornice al termine dell’apertura.
+La foto impostata in `hero.revealPhoto` si adatta all'orientamento. Se manca
+o non si carica rimane leggibile il cartoncino. Dopo aver cambiato la foto
+o inserito la frase, controllare il ritaglio e la leggibilità su telefono
+sia in verticale sia in orizzontale.
 I WebP orizzontali derivano da `immagini/tramonto orizzontale.png`.
 Le foto dei luoghi si impostano in `locations[].venue.photo`. La cerimonia usa
 una copia WebP della fotografia locale della navata e può essere impaginata anche senza foto.
