@@ -1,6 +1,6 @@
 import type { Guest } from "../../domain/guests/types.ts";
 import type { Group, GroupDraft, GroupErrorCode, OrganizationItem, OrganizationOrder } from "../../domain/groups/types.ts";
-import type { GuestDeletionBlock, GuestEditOutcome, GuestsDependencies, GuestsState, ResponseOutcome } from "../guests/contracts.ts";
+import type { GuestDeletionBlock, GuestEditOutcome, GuestsDependencies, GuestsState } from "../guests/contracts.ts";
 import type { InvitationsDependencies, InvitationsState } from "../invitations/contracts.ts";
 
 export type GroupOutcome =
@@ -9,7 +9,6 @@ export type GroupOutcome =
 
 export interface OrganizationState extends GuestsState, InvitationsState {
   readonly editOutcome: GuestEditOutcome | null;
-  readonly responseOutcome: ResponseOutcome | null;
   readonly guestDeletionBlock: GuestDeletionBlock | null;
   readonly groups: readonly Group[];
   readonly groupOutcome: GroupOutcome | null;

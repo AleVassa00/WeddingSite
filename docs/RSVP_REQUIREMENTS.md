@@ -11,6 +11,8 @@ dello sviluppo; la 1.7.1 lo riusa per gli inviti collettivi, una persona alla vo
 Risoluzione reale e registrazione RSVP restano da realizzare.
 La fase 1.8.1 aggiunge la gestione amministrativa dimostrativa dentro Invitati.
 La 1.8.1.1 unifica anagrafica e RSVP nel modulo Modifica e aggiunge il filtro alimentare.
+La 1.8.1.2 consolida le conferme amministrative e la coerenza tra selezione, riepilogo e creazione.
+La 1.8.1.3 corregge l'annullamento, i messaggi di copia e i titoli nominativi.
 Stato, roadmap e verifiche residue sono in
 [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md); i dettagli tecnici in
 [ARCHITECTURE.md](../ARCHITECTURE.md).
@@ -49,7 +51,8 @@ Stato, roadmap e verifiche residue sono in
   Un rilascio valido conferma appartenenza e posizione attraverso una sola
   operazione. Un rilascio invalido o Escape non modifica i dati.
 - L'ultimo riordinamento o trasferimento può essere annullato, ripristinando
-  appartenenza e ordine precedenti.
+  appartenenza e ordine precedenti. Se tutte le persone sono già nella destinazione,
+  la conferma è disabilitata e resta disponibile l'annullamento precedente.
 - Creazione e nuovi ingressi aggiungono in fondo alla rispettiva lista.
   Eliminazione ed estrazione rimuovono l'ID senza alterare l'ordine dei superstiti.
 - L'ordine resta disponibile navigando tra le sezioni amministrative.
@@ -69,6 +72,9 @@ Stato, roadmap e verifiche residue sono in
 - La composizione permette singoli, gruppi, sottogruppi e combinazioni libere;
   selezionare un gruppo comprende tutti i membri dei discendenti.
 - Si possono escludere singole persone; le esclusioni prevalgono sulle inclusioni.
+  Restano valide anche selezionando nuovamente un gruppo o un suo antenato.
+  Solo la selezione esplicita della singola persona la reinserisce. Deselezionare
+  un intero gruppo rimane reversibile senza creare esclusioni individuali.
 - Ogni invito attivo ha un ID stabile e almeno un destinatario esistente, senza duplicati.
   La tipologia individuale/collettiva deriva dal numero di destinatari.
 - I destinatari sono un insieme esplicito di ID degli invitati, risolto alla creazione:
@@ -85,12 +91,17 @@ Stato, roadmap e verifiche residue sono in
 - Con una persona si crea un invito individuale. Con più persone il riepilogo
   permette N inviti individuali (modalità predefinita) oppure un invito collettivo.
   Per la generazione multipla i titoli sono automaticamente i nominativi.
+  La correzione del nome o cognome aggiorna il titolo nominativo dell'invito
+  individuale attivo. Restano invariati titoli personalizzati, titoli numerati,
+  storico degli inattivi, identificativi, destinatari, collegamenti e risposte.
   Il numero di inviti da creare è mostrato prima della conferma.
 - Le associazioni attive esistenti sono mostrate con l'invito di appartenenza.
   Gli sposi possono escludere o trasferire esplicitamente le persone, anche
   risolvendo più associazioni insieme. Nessun trasferimento senza conferma.
 - Creazione e trasferimenti sono un'unica operazione atomica, con rivalidazione
   di selezione, ID e inviti di provenienza alla conferma; nessuna creazione parziale.
+  Se cambiano gli ID dei destinatari, anche a parità di numero, le associazioni
+  attive o gli inviti che si svuoterebbero, occorre verificare di nuovo il riepilogo.
 - Un invito che perde tutti i destinatari diventa inattivo conservando ID e titolo.
   I trasferimenti non modificano identità o risposte RSVP individuali, né i gruppi.
   Queste regole definitive della 1.5.3 sostituiscono il blocco provvisorio della 1.5.2.
@@ -104,6 +115,8 @@ Stato, roadmap e verifiche residue sono in
   del link è distinto dall'ID stabile dell'invito; nella 1.5.4 è solo dimostrativo.
 - Copia e WhatsApp sono disponibili nell'elenco e subito dopo la creazione,
   anche multipla, da Inviti o Gruppi senza navigazione obbligatoria.
+  Il messaggio identifica l'invito dell'ultimo tentativo di copia, scade dopo
+  cinque secondi e non ricompare aprendo un altro riepilogo.
 - Il messaggio WhatsApp è personalizzabile e include sempre i nomi degli sposi
   e il link. Gli sposi scelgono destinatario e invio in WhatsApp; nessun numero
   di telefono è richiesto agli invitati. Copia e apertura non attestano un invio
@@ -187,6 +200,8 @@ Comprenderà statistiche, riepiloghi e strumenti per anomalie e duplicati.
   possibili omonimi o conferme mancanti. Il ritorno in attesa e la cancellazione
   di informazioni note richiedono conferma. Cambiare la bozza azzera il consenso
   alla rimozione; la sola modifica del nome non cambia data/provenienza RSVP.
+  La conferma è obbligatoria anche per le modifiche della sola risposta invocate
+  direttamente tramite il contratto applicativo.
 - La demo amministrativa rimane in memoria e separata dalla demo pubblica. Nessuna
   modifica autonoma delle risposte da parte degli invitati è abilitata.
 

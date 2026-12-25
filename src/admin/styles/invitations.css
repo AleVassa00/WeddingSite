@@ -30,6 +30,7 @@
 .admin-created-link { display: grid; gap: 0.65rem; padding: 1rem; border: 1px solid var(--admin-line); border-radius: var(--admin-radius-panel); background: var(--admin-person-surface); overflow-wrap: anywhere; }
 .admin-created-link h4 { margin: 0; font: 500 1.6rem/1.15 var(--admin-display); }
 .admin-invitation-feedback { position: fixed; z-index: 20; left: 50%; bottom: calc(var(--admin-bottom-bar-height) + var(--admin-bottom-bar-offset) + env(safe-area-inset-bottom) + 1rem); transform: translateX(-50%); width: min(32rem, calc(100% - 2rem)); padding: 0.85rem 1rem; border-radius: var(--admin-radius-control); background: var(--admin-ink); color: var(--admin-surface); box-shadow: var(--admin-shadow-floating); font-size: 0.875rem; }
+.admin-invitation-feedback span { overflow-wrap: anywhere; }
 .admin-invitation-feedback[data-visible="false"] { display: none; }
 .admin-invitation-dialog .admin-invitation-feedback { position: static; transform: none; width: auto; margin-bottom: 0.75rem; }
 .admin-invitation-dialog { display: flex; flex-direction: column; width: min(52rem, calc(100% - 2rem)); height: min(50rem, calc(100dvh - 2rem)); overflow: hidden; }

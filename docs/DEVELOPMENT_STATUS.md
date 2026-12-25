@@ -1,7 +1,7 @@
 # Continuità dello sviluppo — WeddingSite
 
-Aggiornato il 22 dicembre 2026. **La fase 1.8.1.1 unifica anagrafica e RSVP in
-Modifica e aggiunge colonna/indicatore e filtro alimentare in Invitati.** La fase 1.4.3 rimane conclusa
+**La fase 1.8.1.3 corregge l'annullamento delle operazioni sui gruppi, i messaggi
+di copia e i titoli automatici degli inviti.** La fase 1.4.3 rimane conclusa
 a livello implementativo; restano i suoi collaudi reali indicati sotto.
 **La 1.7.2 sugli accompagnatori è intenzionalmente sospesa in attesa di chiarimenti
 con gli sposi. La 1.8.2 non è iniziata.**
@@ -38,6 +38,8 @@ branch remoto contenga lo stesso stato. Questa sottofase non effettua commit o p
 | 1.7.2 | Accompagnatori intenzionalmente sospesi in attesa di chiarimenti con gli sposi |
 | 1.8.1 | Dettagli e gestione manuale in Invitati; età sconosciuta distinta da 0; reset confermato; contatori e avanzamento inviti condivisi |
 | 1.8.1.1 | Modifica unificata con salvataggio atomico; stato informativo; colonna desktop e indicatore mobile per esigenze alimentari; filtro prima della paginazione |
+| 1.8.1.2 | Unico comando applicativo per le risposte amministrative, riepilogo vincolante per destinatari e trasferimenti, esclusioni individuali persistenti nella bozza |
+| 1.8.1.3 | Annullamento conservato dopo assegnazioni senza effetti, esiti di copia per invito e tentativo, titoli nominativi aggiornati sugli inviti individuali attivi |
 
 L'amministrazione è una **demo solo in sviluppo**, esclusa dalla build pubblica.
 Invitati e gruppi condividono lo stato in memoria; il refresh ripristina le
@@ -187,6 +189,20 @@ Nomi, data e luoghi confermati sono centralizzati in `src/config/wedding.config.
    destinatari e contatori rimangono condivisi; pubblico invariato. Nessuna nuova
    dipendenza o persistenza, nessun avanzamento della 1.8.2.
 
+8. **Fase 1.8.1.2 implementata** sui soli punti A1, A2 e A3 della revisione
+   di `daee28e`. La rimozione dei dettagli RSVP e il reset passano dal modulo
+   unificato e da `edit-guest`. Il riepilogo viene ricontrollato per ID e
+   condizioni di trasferimento prima della creazione atomica. Le esclusioni
+   personali restano valide selezionando gruppi superiori fino alla reinclusione
+   diretta. Il ciclo di vita dei collegamenti resta invariato, inclusi i
+   trasferimenti parziali. Nessun avanzamento della 1.8.2.
+
+9. **Fase 1.8.1.3 implementata** sui soli punti M2, M5 e M6. La conferma
+   richiede almeno uno spostamento reale. Gli esiti di copia scadono e ignorano
+   risposte tardive di tentativi superati. Le correzioni anagrafiche aggiornano
+   i titoli generati dai nominativi e conservano i titoli personalizzati e storici.
+   Restano valide le garanzie della 1.8.1.2.
+
 Per le decisioni funzionali aperte usare esclusivamente l'elenco in
 [RSVP_REQUIREMENTS — Decisioni aperte](RSVP_REQUIREMENTS.md#decisioni-aperte):
 comprende ciclo di vita dei collegamenti, cancellazione degli
@@ -202,7 +218,19 @@ necessarie, incluso il caso dell'ultimo destinatario, restano aperte. Il blocco
 
 ## Verifiche svolte e residue
 
-Collaudo storico della fase 1.4.3, non ripetuto in questa sottofase:
+Fase 1.8.1.3 — superati i 33 test applicativi mirati e i 40 scenari su Edge
+headless (16 Gruppi e 24 Inviti). Verificati annullamento dopo assegnazioni
+senza effetti, copie consecutive e fuori ordine, scadenza, riapertura del
+dialogo, omonimi, titoli personalizzati coincidenti con il nome e storico.
+La suite Inviti è stata ripetuta con esito positivo dopo un timeout a 390 px.
+
+Fase 1.8.1.2 — superati i 46 test applicativi mirati e 33 scenari browser
+su Edge headless (22 Inviti, 11 RSVP amministrativo), inclusi i flussi a
+1280 e 390 px. Le regressioni coprono i comandi ritirati, lo scambio di persone
+a parità di numero, il cambio degli inviti da disattivare e le esclusioni
+seguite da selezione del gruppo superiore e reinclusione esplicita.
+
+Collaudo storico della fase 1.4.3:
 
 - `npm run validate`: typecheck, lint, 82 test e build superati.
 - `npm run test:groups-ui`: 16 scenari superati (17 voci TAP con il contenitore),

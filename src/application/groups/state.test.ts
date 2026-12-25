@@ -156,6 +156,18 @@ test("invalid drop requests never change the collections or overwrite an availab
   }
 });
 
+test("assigning people already at the destination preserves undo and emits no assignment success", () => {
+  const initial = createOrganizationState(groups, guests);
+  const moved = reduceOrganization(initial, { type: "move-item", item: { kind: "guest", id: "one" }, destination: null });
+  const unchanged = reduceOrganization(moved, { type: "assign-guests", ids: ["one", "two"], groupId: null });
+  assert.equal(unchanged, moved);
+  assert.equal(unchanged.groupOutcome?.kind, "moved");
+  const undone = reduceOrganization(unchanged, { type: "undo-move" });
+  assert.deepEqual(undone.guests, initial.guests);
+  assert.deepEqual(undone.order, initial.order);
+  assert.equal(reduceOrganization(undone, { type: "assign-guests", ids: ["one"], groupId: "child" }), undone);
+});
+
 test("subsequent mutations clear undo instead of reverting unrelated updates", () => {
   const moved = reduceOrganization(createOrganizationState(groups, guests), { type: "move-item", item: { kind: "guest", id: "one" }, destination: "root" });
   const mutations: OrganizationAction[] = [

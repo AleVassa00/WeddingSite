@@ -3,7 +3,7 @@
 WeddingSite è un frontend React con TypeScript, Vite e CSS personalizzato.
 Vite produce in `dist/` la pagina HTML e gli asset per un hosting statico.
 
-Stato di riferimento: fase 1.8.1.1, modifica unificata di anagrafica e RSVP in Invitati,
+Stato di riferimento: fase 1.8.1.3, correzioni su assegnazioni, copie e titoli degli inviti,
 con RSVP pubblico individuale/collettivo dimostrativo preservato. La fase 1.7.2
 è sospesa in attesa di chiarimenti con gli sposi. Il punto di
 ripresa, la roadmap e i collaudi residui sono in
@@ -814,13 +814,12 @@ audit storico e non ricostruisce informazioni non disponibili. La scadenza
 pubblica non impedisce agli sposi di gestire le risposte; il modulo pubblico
 conserva i propri vincoli ed esclude la modifica autonoma.
 
-`OrganizationAction` aggiunge `save-response` e `reset-response`. Il reducer
-aggiorna l'unica collezione di invitati ed espone `responseOutcome` per il feedback,
-senza collezioni nei risultati salvati. Non modifica gruppi, ordine, destinatari,
+Nella 1.8.1 i comandi separati erano `save-response` e `reset-response`, con esito
+`responseOutcome`. La 1.8.1.2 li rimuove a favore di `edit-guest`. La modifica
+della sola risposta aggiorna l'unica collezione di invitati e conserva gruppi, ordine, destinatari,
 link o il precedente undo organizzativo. L'undo continua ad applicarsi ai dati
 correnti e non ripristina una risposta precedente. I normali spostamenti, rename,
-trasferimenti, revoca e rigenerazione preservano i dettagli. `GuestsController`
-espone le due operazioni e l'esito; `useOrganization` genera il timestamp prima
+trasferimenti, revoca e rigenerazione preservano i dettagli. `useOrganization` genera il timestamp prima
 del dispatch tramite `createResponseTimestamp`, fornito da Composition, mantenendo
 il reducer deterministico. La gestione rimane sincrona e solo in memoria.
 
@@ -928,6 +927,45 @@ con cognome, nome e ID crescenti nelle parità. Per partecipazione, crescente in
 Presenti → Assenti → In attesa; decrescente inverte i gruppi. Per esigenze alimentari
 crescente mette prima i presenti con note effettive, decrescente quelli senza.
 Nessun ordine viene memorizzato negli invitati o nei gruppi organizzativi.
+
+### Conferme RSVP e composizione degli inviti — fase 1.8.1.2
+
+Per le risposte amministrative `GuestsController.editGuest` e l'azione `edit-guest`
+passano sempre da `applyGuestEdit`, anche per il ritorno in attesa. Il reducer
+ignora eventuali comandi ritirati ricevuti a runtime.
+
+`changeInvitationSelection` materializza la selezione corrente e conserva
+`excludedGuestIds` nelle modifiche successive. Deselezionare un gruppo rimuove
+i suoi membri dalla selezione senza creare esclusioni personali. Solo la selezione
+diretta di un invitato rimuove la sua esclusione, anche dopo un'esclusione in blocco.
+
+`InvitationCreateDialog` conserva un oggetto `InvitationReview` all'ingresso nel
+riepilogo. Contiene gli ID dei destinatari, le coppie persona/invito di origine
+e gli ID delle sorgenti che si svuoterebbero trasferendo tutti gli associati
+selezionati. Le esclusioni intenzionali nel riepilogo aggiornano questi dati e
+azzerano il consenso. Un aggiornamento esterno non sostituisce il riepilogo
+già esaminato. Il reducer rivalida questi insiemi sullo stato corrente prima di
+creare il lotto e usa l'ordine degli ID verificati per abbinare i nuovi inviti
+individuali. Le intenzioni di trasferimento e la loro conferma restano controlli
+separati di `createInvitations`. Una discrepanza lascia invariati inviti e collegamenti.
+
+### Annullamento, esiti di copia e titoli — fase 1.8.1.3
+
+`AssignGuestsDialog` abilita la conferma solo per spostamenti effettivi. Quando
+`assignGuests` restituisce la collezione originale, `reduceOrganization` conserva
+lo stato, inclusi ordine, ultimo spostamento ed esito precedente.
+
+`useInvitationSharing` associa ogni tentativo a un ID progressivo e all'invito.
+Solo il tentativo più recente può mostrare un messaggio o attivare la copia
+manuale. L'hook elimina il messaggio dopo cinque secondi. Cambiare sezione o
+entrare e uscire dal dialogo invalida anche le copie pendenti, mantenendo il
+testo WhatsApp. Il riepilogo mostra solo gli esiti dei propri inviti.
+
+La generazione multipla individuale registra `titleSource: "guest-name"`.
+Al salvataggio del nominativo, `updateGuestInvitationTitle` usa l'ID personale
+per aggiornare il solo titolo generato dell'invito individuale attivo. Gli inviti
+inattivi conservano l'ultimo titolo. I titoli senza marcatore restano fissi,
+anche se coincidono con il nominativo precedente.
 
 ### Build e hosting
 

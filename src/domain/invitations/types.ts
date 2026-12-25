@@ -3,6 +3,8 @@ export interface Invitation {
   readonly id: string;
   readonly recipientIds: readonly string[];
   readonly title?: string;
+  // Only names generated for individual invitations follow guest edits.
+  readonly titleSource?: "guest-name";
   // Missing only on legacy in-memory fixtures; interpreted as active.
   readonly status?: "active" | "inactive";
 }
@@ -30,6 +32,7 @@ export interface InvitationDraft {
   readonly id: string;
   readonly recipientIds: readonly string[];
   readonly title?: string;
+  readonly titleSource?: "guest-name";
 }
 
 export interface InvitationLink {

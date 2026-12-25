@@ -4,6 +4,7 @@ import { hasDietaryNeeds } from "../../domain/guests/guests";
 import { DietaryPreview } from "./DietaryPreview";
 import { guestSortOptions, nextGuestSort } from "../guests/sorting";
 import type { GuestSort, GuestSortKey } from "../guests/sorting";
+import { GroupActions } from "./groups/GroupActions";
 
 interface GuestListProps {
   readonly guests: readonly Guest[];
@@ -43,17 +44,26 @@ export function GuestList({ guests, groupNames, sort, onSort, onEdit, onDelete }
       <tbody>
         {guests.map(guest => (
           <tr key={guest.id} data-guest-id={guest.id}>
-            <th scope="row">{guest.firstName} {guest.lastName}<small className="admin-guest-group-label">{guest.groupId === null ? "Senza gruppo" : groupNames.get(guest.groupId)}</small></th>
+            <th scope="row">
+              <span className="admin-guest-avatar admin-guest-contact-avatar" aria-hidden="true">{Array.from(guest.firstName.trim())[0]}{Array.from(guest.lastName.trim())[0]}</span>
+              <span className="admin-guest-contact-identity">{guest.firstName} {guest.lastName}<small className="admin-guest-group-label">{guest.groupId === null ? "Senza gruppo" : groupNames.get(guest.groupId)}</small></span>
+            </th>
             <td><span className={`admin-attendance admin-attendance-${guest.status}`}>{attendanceLabels[guest.status]}</span></td>
             <td className={`admin-guest-dietary${hasDietaryNeeds(guest) ? "" : " admin-guest-dietary-none"}`}>
               {hasDietaryNeeds(guest) ? <>
-                <span className="admin-dietary-mobile-label">Esigenze alimentari</span>
+                <svg className="admin-dietary-mobile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 4C11 4 4 5 4 12a6 6 0 0 0 12 0c0-3 2-6 4-8ZM4 21l10-11" /></svg>
                 <DietaryPreview text={guest.response!.dietary} guestName={`${guest.firstName} ${guest.lastName}`} />
               </> : <span aria-label="Nessuna esigenza alimentare segnalata">—</span>}
             </td>
             <td className="admin-guest-actions">
+              <span className="admin-guest-desktop-actions">
               <button type="button" className="admin-row-action" aria-label={`Modifica ${guest.firstName} ${guest.lastName}`} onClick={() => onEdit(guest)}>Modifica</button>
               <button type="button" className="admin-row-action" aria-label={`Elimina ${guest.firstName} ${guest.lastName}`} onClick={() => onDelete(guest)}>Elimina</button>
+              </span>
+              <div className="admin-guest-mobile-actions"><GroupActions name={`${guest.firstName} ${guest.lastName}`} actions={[
+                { label: "Modifica", icon: "edit", run: () => onEdit(guest) },
+                { label: "Elimina", icon: "trash", danger: true, run: () => onDelete(guest) },
+              ]} /></div>
             </td>
           </tr>
         ))}

@@ -8,6 +8,7 @@ import { getGuestStatistics } from "../../domain/guests/guests.ts";
 import { createOrganizationState, reduceOrganization } from "../groups/state.ts";
 import type { OrganizationAction } from "../groups/state.ts";
 import { createInvitationsState, reduceInvitations } from "./state.ts";
+import { previewInvitation } from "./selection.ts";
 
 const groups: readonly Group[] = Object.freeze([
   Object.freeze({ id: "root", name: "Radice", parentGroupId: null }),
@@ -20,7 +21,7 @@ const guests: readonly Guest[] = Object.freeze([
   Object.freeze({ id: "three", firstName: "Anna", lastName: "Prova", status: "pending", groupId: null }),
 ]);
 const selection: InvitationSelection = Object.freeze({ groupIds: Object.freeze(["root"]), guestIds: Object.freeze(["three"]), excludedGuestIds: Object.freeze(["two"]) });
-const action = { type: "create", ids: ["invite"], mode: "collective", selection } as const;
+const action = { type: "create", ids: ["invite"], mode: "collective", selection, review: previewInvitation(groups, guests, [], selection).review } as const;
 const createAction = { type: "invitation", action } as const;
 
 test("initializes validated invitations alongside the single guest and group collections", () => {
@@ -59,7 +60,7 @@ test("rejected creations preserve all shared collections and earlier invitations
     ["new", { ...selection, groupIds: ["missing"] }, "missing-group"],
     ["new", { ...selection, excludedGuestIds: ["one", "two", "three"] }, "empty-recipients"],
   ] as const) {
-    const next = reduceOrganization(initial, { type: "invitation", action: { type: "create", ids: [id], mode: "collective", selection: input } });
+    const next = reduceOrganization(initial, { type: "invitation", action: { type: "create", ids: [id], mode: "collective", selection: input, review: previewInvitation(groups, guests, initial.invitations, selection).review } });
     assert.equal(next.invitationOutcome?.kind, "error");
     if (next.invitationOutcome?.kind === "error") assert.equal(next.invitationOutcome.code, code);
     assert.equal(next.guests, initial.guests); assert.equal(next.groups, initial.groups);
@@ -123,9 +124,11 @@ test("edits and new group members affect the shared guest source, never invitati
   state = reduceOrganization(state, { type: "assign-guests", ids: ["new"], groupId: "root" });
   assert.equal(state.invitations, invitations);
   assert.deepEqual(state.invitations[0].recipientIds, ["one", "three"]);
-  state = reduceOrganization(state, { type: "invitation", action: { ...action, ids: ["later"], selection: { ...selection, guestIds: [] } } });
+  const updated = { ...selection, guestIds: [] };
+  state = reduceOrganization(state, { type: "invitation", action: { ...action, ids: ["later"], review: previewInvitation(groups, state.guests, state.invitations, updated).review, selection: updated } });
   assert.equal(state.invitationOutcome?.kind, "error");
-  state = reduceOrganization(state, { type: "invitation", action: { ...action, ids: ["later"], selection: { ...selection, guestIds: [], excludedGuestIds: ["one", "two"] } } });
+  const onlyNew = { ...updated, excludedGuestIds: ["one", "two"] };
+  state = reduceOrganization(state, { type: "invitation", action: { ...action, ids: ["later"], review: previewInvitation(groups, state.guests, state.invitations, onlyNew).review, selection: onlyNew } });
   assert.deepEqual(state.invitations[1].recipientIds, ["new"]);
 });
 
@@ -163,13 +166,14 @@ test("overlap checks use current application data and preserve all collections o
   const initial = reduceOrganization(createOrganizationState(groups, guests), createAction);
   const blocked = reduceOrganization(initial, { type: "invitation", action: { ...action, ids: ["late"], title: "Altro invito" } });
   assert.equal(blocked.invitationOutcome?.kind, "error");
-  if (blocked.invitationOutcome?.kind === "error") assert.equal(blocked.invitationOutcome.code, "transfer-required");
+  if (blocked.invitationOutcome?.kind === "error") assert.equal(blocked.invitationOutcome.code, "transfer-changed");
   assert.equal(blocked.invitations, initial.invitations);
   assert.equal(blocked.guests, initial.guests); assert.equal(blocked.groups, initial.groups);
-  const resolved = reduceOrganization(blocked, { type: "invitation", action: { ...action, ids: ["late"], title: "  Tavolo   amici ", selection: { guestIds: ["two"], groupIds: [], excludedGuestIds: [] } } });
+  const revised = { guestIds: ["two"], groupIds: [], excludedGuestIds: [] };
+  const resolved = reduceOrganization(blocked, { type: "invitation", action: { ...action, ids: ["late"], title: "  Tavolo   amici ", selection: revised, review: previewInvitation(groups, guests, blocked.invitations, revised).review } });
   assert.equal(resolved.invitationOutcome?.kind, "created");
   assert.equal(resolved.invitations[1].title, "Tavolo amici");
-  const invalid = reduceOrganization(initial, { type: "invitation", action: { ...action, ids: ["bad"], title: "x".repeat(invitationTitleMaxLength + 1) } });
+  const invalid = reduceOrganization(initial, { type: "invitation", action: { ...action, ids: ["bad"], review: previewInvitation(groups, guests, initial.invitations, selection).review, title: "x".repeat(invitationTitleMaxLength + 1) } });
   assert.equal(invalid.invitationOutcome?.kind, "error");
   assert.equal(invalid.invitations, initial.invitations);
 });

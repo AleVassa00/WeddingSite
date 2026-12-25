@@ -166,9 +166,12 @@ test("Gruppi: regressioni browser della fase 1.4.3", { timeout: 180000 }, async 
       await withPage(390, async page => {
         await page.getByRole("button", { name: "Organizza", exact: true }).click();
         const dialog = page.getByRole("dialog");
-        await dialog.getByLabel("Gruppo di destinazione").selectOption("b");
         assert.equal(await dialog.getByRole("checkbox").count(), 30);
         await dialog.locator('input[value="p10"]').check();
+        const confirm = dialog.getByRole("button", { name: "Conferma", exact: true });
+        assert.equal(await confirm.isDisabled(), true);
+        await dialog.getByLabel("Gruppo di destinazione").selectOption("b");
+        assert.equal(await confirm.isEnabled(), true);
         await dialog.getByRole("button", { name: "Successiva", exact: true }).click();
         await dialog.locator('input[value="p30"]').check();
         await dialog.getByRole("searchbox").fill("0999");

@@ -54,7 +54,7 @@ async function layout(page, dialog) {
   assert.ok(footer.y + footer.height <= viewport.height, "conferma sempre visibile");
 }
 
-test("Inviti: flussi mirati fino alla fase 1.5.4", { timeout: 180000 }, async t => {
+test("Inviti: flussi mirati fino alla fase 1.8.1.3", { timeout: 180000 }, async t => {
   const server = await createServer({ server: { host: "127.0.0.1", port: 0 } });
   await server.listen();
   let browser;
@@ -80,6 +80,25 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
       } finally { await context.close(); }
     }
     for (const width of [1280, 390]) {
+      await t.test(`esclusione individuale mantenuta selezionando il gruppo superiore a ${width}px`, async () => withPage(width, async page => {
+        await page.getByRole("button", { name: "Nuovo invito", exact: true }).click();
+        const dialog = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
+        await dialog.getByRole("button", { name: "Gruppi", exact: true }).click();
+        await dialog.getByRole("button", { name: "Apri gruppo Famiglia A" }).click();
+        await dialog.getByRole("checkbox", { name: "Seleziona gruppo Nucleo B" }).check();
+        await dialog.getByRole("button", { name: "Rivedi selezione" }).click();
+        await dialog.getByRole("button", { name: `Escludi ${guestName(1)}` }).click();
+        await dialog.getByRole("button", { name: "Torna alla selezione" }).click();
+        const ancestor = dialog.getByRole("checkbox", { name: "Seleziona tutto Famiglia A" });
+        await ancestor.click();
+        await count(dialog, 2);
+        assert.equal(await ancestor.evaluate(input => input.indeterminate), true);
+        await dialog.getByRole("button", { name: "Persone", exact: true }).click();
+        assert.equal(await selection(dialog, 1).isChecked(), false);
+        await selection(dialog, 1).check();
+        await count(dialog, 3);
+      }));
+
       await t.test(`selezione mista, gerarchia, ricerca, pagine e riepilogo a ${width}px`, async () => withPage(width, async page => {
         assert.ok(await page.getByText("Ogni invito comincia dalle persone", { exact: true }).isVisible());
         await page.getByRole("button", { name: "Nuovo invito", exact: true }).click();
@@ -287,6 +306,7 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
           const item = completed.locator(".admin-created-link").filter({ has: page.getByRole("heading", { name: guestName(id), exact: true }) });
           assert.match(await item.innerText(), new RegExp(guestName(id)));
           await item.getByRole("button", { name: `Copia collegamento di ${guestName(id)}`, exact: true }).click();
+          assert.ok((await completed.getByRole("status").innerText()).includes(guestName(id)));
           const url = new URL(await copiedLink(page));
           assert.equal(url.pathname, "/"); assert.match(url.searchParams.get("invito"), /^demo-\d+$/);
           references.add(url.href);
@@ -399,6 +419,68 @@ export const organizationDependencies={createResponseTimestamp:()=>new Date().to
       assert.equal(new URL(page.url()).hash, "#/gruppi");
       await layout(page, completed);
     }, [], "/gruppi", guests.map((guest, position) => ({ ...guest, groupId: position < 25 ? "a" : null }))));
+
+    await t.test("solo la copia più recente può mostrare un esito o attivare la copia manuale", async () => withPage(1280, async page => {
+      await page.evaluate(() => {
+        window.__copies = [];
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+          writeText: () => new Promise((resolve, reject) => window.__copies.push({ resolve, reject })),
+        } });
+      });
+      const first = page.getByRole("button", { name: "Copia collegamento di Primo", exact: true });
+      const second = page.getByRole("button", { name: "Copia collegamento di Secondo", exact: true });
+      const feedback = page.locator(".admin-invitation-feedback");
+      await first.click();
+      await second.click();
+      await page.evaluate(() => window.__copies[1].resolve());
+      await feedback.waitFor();
+      assert.match(await feedback.innerText(), /Secondo.*Collegamento copiato/);
+      await page.evaluate(() => window.__copies[0].reject());
+      await page.evaluate(() => new Promise(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve))));
+      assert.match(await feedback.innerText(), /Secondo.*Collegamento copiato/);
+      assert.equal(await page.locator(".admin-invitation-copy-fallback").count(), 0);
+
+      await first.click();
+      assert.equal(await feedback.isVisible(), false);
+      await first.click();
+      await page.evaluate(() => window.__copies[3].reject());
+      const field = page.getByRole("textbox", { name: "Collegamento dimostrativo di Primo" });
+      await field.waitFor();
+      await page.evaluate(() => window.__copies[2].resolve());
+      await page.evaluate(() => new Promise(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve))));
+      assert.match(await feedback.innerText(), /Primo.*Copia automatica non disponibile/);
+      assert.equal(await field.isVisible(), true);
+    }, [{ id: "one", title: "Primo", recipientIds: ["p0"] }, { id: "two", title: "Secondo", recipientIds: ["p1"] }]));
+
+    await t.test("ogni copia ha cinque secondi e il messaggio scaduto non riappare nel nuovo dialogo", async () => withPage(390, async page => {
+      await mockClipboard(page);
+      await page.clock.install();
+      const copy = page.getByRole("button", { name: "Copia collegamento di Primo", exact: true });
+      const feedback = page.locator(".admin-invitation-feedback");
+      await copy.click();
+      await feedback.waitFor();
+      await page.clock.fastForward(3000);
+      await copy.click();
+      await feedback.waitFor();
+      await page.clock.fastForward(2500);
+      assert.match(await feedback.innerText(), /Primo.*Collegamento copiato/);
+      await page.clock.fastForward(3000);
+      await feedback.waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: "Nuovo invito", exact: true }).click();
+      const form = page.getByRole("dialog", { name: "Nuovo invito", exact: true });
+      await selection(form, 1).check();
+      await form.getByRole("button", { name: "Rivedi selezione" }).click();
+      await form.getByRole("textbox", { name: /Titolo dell’invito/ }).fill("Secondo");
+      await form.getByRole("button", { name: "Crea invito", exact: true }).click();
+      const completed = page.getByRole("dialog", { name: "Invito creato", exact: true });
+      await completed.waitFor();
+      assert.equal(await feedback.isVisible(), false);
+      await completed.getByRole("button", { name: "Copia collegamento di Secondo" }).click();
+      assert.match(await completed.getByRole("status").innerText(), /Secondo.*Collegamento copiato/);
+      await completed.getByRole("button", { name: "Fine", exact: true }).click();
+      await completed.waitFor({ state: "detached" });
+      assert.equal(await feedback.isVisible(), false);
+    }, [{ id: "one", title: "Primo", recipientIds: ["p0"] }]));
 
     await t.test("una copia in attesa non conferma un riferimento sostituito nel frattempo", async () => withPage(1280, async page => {
       await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => new Promise(resolve => { window.__finishCopy = resolve; }) } }));

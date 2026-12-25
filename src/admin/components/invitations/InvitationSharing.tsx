@@ -16,7 +16,7 @@ export function InvitationLinkActions({ id, title, sharing }: { readonly id: str
   }, [fallback, url]);
   if (!url || !whatsAppUrl) return null;
   return <div className="admin-invitation-link-actions">
-    <button className="admin-button admin-button-copy" type="button" aria-label={`Copia collegamento di ${title}`} onClick={() => { void sharing.copyLink(id); }}>Copia collegamento</button>
+    <button className="admin-button admin-button-copy" type="button" aria-label={`Copia collegamento di ${title}`} onClick={() => { void sharing.copyLink(id, title); }}>Copia collegamento</button>
     <a className="admin-button" href={whatsAppUrl} target="_blank" rel="noopener noreferrer" aria-label={`Condividi ${title} tramite WhatsApp`}>WhatsApp ↗</a>
     {fallback && <label className="admin-field admin-invitation-copy-fallback">Collegamento dimostrativo di {title}
       <input ref={inputRef} readOnly value={url} onFocus={event => event.currentTarget.select()} />
@@ -36,20 +36,17 @@ export function InvitationMessageEditor({ sharing, sampleId }: { readonly sharin
 }
 
 export function InvitationFeedback({ feedback, outcome }: { readonly feedback: InvitationSharingFeedback | null; readonly outcome: InvitationOutcome | null }) {
-  const [expiredFeedback, setExpiredFeedback] = useState<InvitationSharingFeedback | null>(null);
   const [expiredOutcome, setExpiredOutcome] = useState<InvitationOutcome | null>(null);
   const [initialOutcome] = useState(outcome);
   const lifecycle = outcome !== initialOutcome && (outcome?.kind === "regenerated" || outcome?.kind === "revoked") ? outcome : null;
-  const current = feedback && feedback !== expiredFeedback ? feedback : lifecycle !== expiredOutcome ? lifecycle : null;
+  const current = feedback ?? (lifecycle !== expiredOutcome ? lifecycle : null);
   const visible = current !== null;
   useEffect(() => {
-    if (!current) return;
-    const timer = window.setTimeout(() => {
-      if (current === feedback) setExpiredFeedback(feedback); else setExpiredOutcome(lifecycle);
-    }, 5000);
+    if (!lifecycle) return;
+    const timer = window.setTimeout(() => setExpiredOutcome(lifecycle), 5000);
     return () => window.clearTimeout(timer);
-  }, [current, feedback, lifecycle]);
+  }, [lifecycle]);
   return <div className="admin-invitation-feedback" role={current?.kind === "error" ? "alert" : "status"} aria-live="polite" data-visible={visible}>
-    {visible ? current.message : ""}
+    {feedback ? <span key={feedback.operationId}>{feedback.message}</span> : current?.message}
   </div>;
 }

@@ -5,8 +5,9 @@ RSVP individuale e collettivo dimostrativo in sviluppo, regali e saluti, con un 
 disponibile soltanto in sviluppo.
 
 Per riprendere il lavoro in una nuova conversazione, partire da
-[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): la fase 1.8.1.1 unifica
-anagrafica e RSVP in Modifica e aggiunge il filtro alimentare. La fase 1.7.2
+[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md). La fase 1.8.1.3 conserva
+l'annullamento dopo assegnazioni senza effetti, associa gli esiti di copia agli
+inviti e aggiorna i titoli automatici dopo le correzioni dei nomi. La fase 1.7.2
 sugli accompagnatori è sospesa in attesa di chiarimenti con gli sposi.
 
 ## Installazione e avvio
@@ -160,6 +161,10 @@ e azioni contestuali. Le conferme degli spostamenti usano una snackbar flottante
 con Annulla disponibile finché l'operazione rimane reversibile.
 Inviti permette di cercare e consultare gli inviti e crearne di nuovi selezionando
 persone, gruppi e sottogruppi, con esclusioni e riepilogo prima della conferma.
+Un'esclusione resta valida anche selezionando poi un gruppo superiore. Per
+reincludere una persona, selezionatela singolarmente. Se cambiano i destinatari,
+le associazioni attive o gli inviti che rimarrebbero vuoti, la creazione si
+interrompe e occorre verificare nuovamente il riepilogo.
 Con più destinatari il riepilogo propone un invito individuale per persona,
 con il nominativo come titolo, oppure un solo invito collettivo. Il numero di
 inviti è visibile prima della conferma. Il menu dei gruppi apre lo stesso flusso

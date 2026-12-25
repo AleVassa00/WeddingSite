@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { InvitationsController, InvitationOutcome } from "../../../application/invitations/contracts";
-import { emptyInvitationSelection } from "../../../application/invitations/selection";
-import type { InvitationSelectionTarget } from "../../../application/invitations/selection";
+import { changedReviewMessage, emptyInvitationSelection, reviewChange } from "../../../application/invitations/selection";
+import type { InvitationReview, InvitationSelectionTarget } from "../../../application/invitations/selection";
 import { groupPath, indexOrganization } from "../../../domain/groups/groups";
 import type { Group, OrganizationOrder } from "../../../domain/groups/types";
 import { selectGuests } from "../../../domain/guests/guests";
@@ -21,7 +21,8 @@ function SelectionCheckbox({ label, state, disabled, onChange }: {
   readonly label: string; readonly state: "all" | "some" | "none"; readonly disabled?: boolean; readonly onChange: (checked: boolean) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (inputRef.current) inputRef.current.indeterminate = state === "some"; }, [state]);
+  // A click clears the native indeterminate flag even when exclusions keep a group partial.
+  useEffect(() => { if (inputRef.current) inputRef.current.indeterminate = state === "some"; });
   return <input ref={inputRef} type="checkbox" aria-label={label} checked={state === "all"} disabled={disabled}
     onChange={event => onChange(event.target.checked)} />;
 }
@@ -35,7 +36,8 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
   readonly onDismiss: () => void; readonly onCreated: (ids: readonly string[]) => void;
 }) {
   const [selection, setSelection] = useState<InvitationSelection>(() => ({ ...emptyInvitationSelection, groupIds: initialGroupId === null ? [] : [initialGroupId] }));
-  const [step, setStep] = useState<"select" | "review">("select");
+  const [review, setReview] = useState<InvitationReview | null>(null);
+  const step = review ? "review" : "select";
   const [tab, setTab] = useState<"people" | "groups">(initialGroupId === null ? "people" : "groups");
   const [context, setContext] = useState(initialGroupId);
   const [query, setQuery] = useState("");
@@ -51,6 +53,7 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
   const { preview: resolvePreview } = controller;
   const options = useMemo(() => ({ mode, transfers, transfersConfirmed }), [mode, transfers, transfersConfirmed]);
   const preview = useMemo(() => resolvePreview(selection, options), [resolvePreview, selection, options]);
+  const staleReview = review !== null && reviewChange(review, preview.review) !== null;
   const selectedIds = useMemo(() => new Set(preview.recipientIds), [preview.recipientIds]);
   const selectedGuests = useMemo(() => guests.filter(guest => selectedIds.has(guest.id)), [guests, selectedIds]);
   const index = useMemo(() => indexOrganization(groups, guests, order), [groups, guests, order]);
@@ -80,10 +83,15 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
   const titles = invitationDisplayTitles(controller.invitations);
   const conflicts = new Map(preview.overlaps.map(overlap => [overlap.guestId, overlap.invitationIds.map(id => titles.get(id)).join(", ")]));
 
-  function change(target: InvitationSelectionTarget, checked: boolean) {
-    setSelection(previous => controller.changeSelection(previous, target, checked));
+  function updateSelection(next: InvitationSelection) {
+    setSelection(next);
+    // Explicit exclusions in the review update the summary and revoke consent.
+    if (review && !staleReview) setReview(resolvePreview(next).review);
     setSubmission(null);
     setTransfersConfirmed(false);
+  }
+  function change(target: InvitationSelectionTarget, checked: boolean) {
+    updateSelection(controller.changeSelection(selection, target, checked));
   }
   function transfer(id: string) {
     const request = preview.availableTransfers.find(item => item.guestId === id);
@@ -92,8 +100,8 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
     setTransfersConfirmed(false); setSubmission(null);
   }
   function excludeOverlaps() {
-    setSelection(previous => controller.excludeGuests(previous, preview.overlaps.map(overlap => overlap.guestId)));
-    setTransfers([]); setTransfersConfirmed(false); setSubmission(null);
+    updateSelection(controller.excludeGuests(selection, preview.overlaps.map(overlap => overlap.guestId)));
+    setTransfers([]);
   }
   function navigate(id: string | null) {
     setContext(id); setQuery(""); setPage(1);
@@ -106,7 +114,7 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
       <InvitationCreatedLinks ids={createdIds} controller={controller} guests={guests} sharing={sharing} />
     </div>
     <footer className="admin-invitation-footer">
-      <InvitationFeedback feedback={sharing.feedback} outcome={controller.outcome} />
+      <InvitationFeedback feedback={sharing.feedback && createdIds.includes(sharing.feedback.invitationId) ? sharing.feedback : null} outcome={controller.outcome} />
       <div className="admin-dialog-actions"><button className="admin-button admin-button-primary" type="button" onClick={onDismiss}>Fine</button></div>
     </footer>
   </AdminDialog>;
@@ -186,16 +194,19 @@ export function InvitationCreateDialog({ controller, guests, groups, order, init
           </>}
         </>}
       </div>}
-      {changedOutcome && changedOutcome.kind !== "created" && <p role="alert" className="admin-invitation-conflict">{changedOutcome.message}</p>}
+      {staleReview && !completedIds ? <p role="alert" className="admin-invitation-conflict">{changedReviewMessage}</p>
+        : changedOutcome && changedOutcome.kind !== "created" && <p role="alert" className="admin-invitation-conflict">{changedOutcome.message}</p>}
     </div>
     <footer className="admin-invitation-footer">
       <p role="status" aria-live="polite"><strong>{preview.recipientIds.length}</strong> {preview.recipientIds.length === 1 ? "destinatario" : "destinatari"}{preview.individualGeneration ? " · Inviti individuali" : preview.kind === "individual" ? " · Individuale" : preview.kind === "collective" ? " · Collettivo" : ""}</p>
       <div className="admin-dialog-actions">
-        <button className="admin-button" type="button" onClick={step === "select" ? onDismiss : () => setStep("select")}>{step === "select" ? "Annulla" : "Torna alla selezione"}</button>
-        {step === "select" ? <button className="admin-button admin-button-primary" type="button" disabled={preview.recipientIds.length === 0} onClick={() => setStep("review")}>Rivedi selezione</button>
-          : <button className="admin-button admin-button-primary" type="button" disabled={!preview.canCreate || submitting} aria-describedby={preview.overlaps.length ? warningId : undefined} onClick={() => {
+        <button className="admin-button" type="button" onClick={step === "select" ? onDismiss : () => {
+          setReview(null); setTransfersConfirmed(false); setSubmission(null);
+        }}>{step === "select" ? "Annulla" : "Torna alla selezione"}</button>
+        {!review ? <button className="admin-button admin-button-primary" type="button" disabled={preview.recipientIds.length === 0} onClick={() => setReview(preview.review)}>Rivedi selezione</button>
+          : <button className="admin-button admin-button-primary" type="button" disabled={staleReview || !preview.canCreate || submitting} aria-describedby={preview.overlaps.length ? warningId : undefined} onClick={() => {
             setSubmission({ initialOutcome: controller.outcome });
-            controller.createInvitation(selection, title.trim() ? title : `Invito ${controller.invitations.length + 1}`, { mode, transfers: preview.transfers, transfersConfirmed });
+            controller.createInvitation(selection, review, title.trim() ? title : `Invito ${controller.invitations.length + 1}`, { mode, transfers: preview.transfers, transfersConfirmed });
           }}>{preview.invitationCount > 1 ? `Crea ${preview.invitationCount} inviti` : "Crea invito"}</button>}
       </div>
     </footer>

@@ -160,8 +160,16 @@
 .admin-guest-sort-heading svg { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; opacity: 0.6; }
 .admin-guest-table th[aria-sort] .admin-guest-sort-heading { color: var(--admin-accent); font-weight: 600; }
 .admin-guest-table th[aria-sort] .admin-guest-sort-heading svg { opacity: 1; }
-.admin-field.admin-guest-sort-mobile,
 .admin-guest-heading-mobile { display: none; }
+.admin-guest-mobile-toolbar,
+.admin-guest-active-filters,
+.admin-guest-mobile-actions,
+.admin-guest-table .admin-guest-contact-avatar,
+.admin-dietary-mobile-icon { display: none; }
+.admin-guest-options-form { display: grid; gap: 1rem; margin-top: 1rem; }
+.admin-guest-sort-options { min-width: 0; margin: 0; padding: 0; border: 0; }
+.admin-guest-option-row { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; padding-block: 0.5rem; border-bottom: 1px solid var(--admin-line); font-size: 0.875rem; cursor: pointer; }
+.admin-guest-option-row input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--admin-accent); }
 
 .admin-guest-table tbody th {
   font-weight: 600;
@@ -204,7 +212,6 @@
 .admin-dietary-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .admin-dietary-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .admin-dietary-toggle:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
-.admin-dietary-mobile-label { display: none; }
 .admin-dietary-filter { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.65rem; min-height: 44px; font-size: 0.875rem; cursor: pointer; }
 .admin-dietary-filter input { width: 20px; height: 20px; margin: 0; accent-color: var(--admin-accent); }
 .admin-guest-form-section { display: grid; gap: 1rem; min-width: 0; margin: 0; padding: 1rem 0 0; border: 0; border-top: 1px solid var(--admin-line); }
@@ -417,11 +424,44 @@
     grid-row: 1 / 4;
     display: grid;
   }
-  .admin-dietary-mobile-label { display: block; margin-bottom: 0.25rem; color: var(--admin-muted); font-size: 0.75rem; }
   .admin-guest-table .admin-guest-dietary-none { display: none; }
-  .admin-field.admin-guest-sort-mobile { display: grid; }
   .admin-guest-sort-heading { display: none; }
   .admin-guest-heading-mobile { display: inline; }
+}
+
+@media (max-width: 899px) {
+  .admin-invitees .admin-guests-heading { margin-bottom: 0.6rem; gap: 0.35rem 0.6rem; }
+  .admin-invitees .admin-guests-heading p { font-size: 0.8125rem; }
+  .admin-invitees .admin-guests-summary { margin-bottom: 0.4rem; gap: 0.25rem 1rem; font-size: 0.8125rem; }
+  .admin-invitees .admin-guests-summary strong { font-size: 1rem; }
+  .admin-invitees .admin-guest-controls { grid-template-columns: minmax(0, 1fr); gap: 0.55rem; padding-block: 0.65rem; }
+  .admin-invitees .admin-guest-controls .admin-guest-filter-desktop { display: none; }
+  .admin-invitees .admin-guest-controls .admin-field { font-size: 0.8125rem; }
+  .admin-guest-mobile-toolbar { display: flex; align-items: center; gap: 0.5rem; }
+  .admin-guest-mobile-toolbar .admin-button { gap: 0.45rem; min-height: 44px; padding: 0.4rem 0.75rem; }
+  .admin-guest-mobile-toolbar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+  .admin-guest-mobile-toolbar [data-active="true"] { background: var(--admin-accent-surface); border-color: var(--admin-accent); }
+  .admin-guest-filter-count { display: grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 0.3rem; border-radius: 50%; background: var(--admin-gold); color: var(--admin-ink); font-size: 0.75rem; }
+  .admin-guest-active-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.5rem; font-size: 0.75rem; }
+  .admin-guest-active-filters > span { padding: 0.2rem 0.45rem; border-radius: var(--admin-radius-control); background: var(--admin-accent-surface); color: var(--admin-accent); }
+  .admin-invitees .admin-list-summary { margin-block: 0.7rem 0.25rem; font-size: 0.75rem; }
+  .admin-invitees .admin-guest-table tr { grid-template-columns: 38px minmax(0, 1fr) 44px; align-items: start; gap: 0.2rem 0.6rem; padding-block: 0.75rem; scroll-margin-bottom: calc(var(--admin-bottom-bar-height) + var(--admin-bottom-bar-offset) + env(safe-area-inset-bottom) + 1rem); }
+  .admin-invitees .admin-guest-table tbody th { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 0.6rem; grid-column: 1 / 3; }
+  .admin-guest-table .admin-guest-contact-avatar { display: grid; place-items: center; width: 38px; height: 38px; text-transform: uppercase; }
+  .admin-guest-contact-identity { min-width: 0; font-size: 0.9375rem; line-height: 1.35; }
+  .admin-invitees .admin-guest-group-label { margin-top: 0.15rem; font-size: 0.75rem; line-height: 1.3; }
+  .admin-invitees .admin-guest-table tbody td:not(.admin-guest-actions) { grid-column: 2; }
+  .admin-invitees .admin-attendance { font-size: 0.75rem; }
+  .admin-invitees .admin-guest-table .admin-guest-actions { grid-column: 3; grid-row: 1 / 4; display: block; }
+  .admin-guest-desktop-actions { display: none; }
+  .admin-guest-mobile-actions { display: block; }
+  .admin-invitees .admin-guest-table .admin-guest-dietary { display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: start; gap: 0.35rem; padding-top: 0.15rem; }
+  .admin-invitees .admin-guest-table .admin-guest-dietary-none { display: none; }
+  .admin-dietary-mobile-icon { display: block; width: 14px; height: 14px; margin-top: 0.2rem; fill: none; stroke: var(--admin-accent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .admin-invitees .admin-dietary-details { font-size: 0.8125rem; }
+  .admin-invitees .admin-pagination { margin-top: 0.75rem; scroll-margin-bottom: calc(var(--admin-bottom-bar-height) + var(--admin-bottom-bar-offset) + env(safe-area-inset-bottom) + 1rem); }
+  .admin-dialog.admin-guest-options-sheet,
+  .admin-invitees .admin-dialog.admin-action-sheet { inset: auto max(0.5rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left)); width: auto; margin: 0; max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem); }
 }
 
 @media (max-width: 599px) {

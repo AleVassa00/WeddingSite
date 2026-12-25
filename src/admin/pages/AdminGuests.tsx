@@ -8,6 +8,7 @@ import type { Group } from "../../domain/groups/types";
 import { GuestList } from "../components/GuestList";
 import { GuestFormDialog } from "../components/GuestFormDialog";
 import { GuestDeleteDialog } from "../components/GuestDeleteDialog";
+import { guestAttendanceFilters, GuestListOptions, GuestParticipationSelect } from "../components/GuestListOptions";
 
 interface AdminGuestsProps {
   readonly controller: GuestsController;
@@ -28,6 +29,9 @@ export function AdminGuests({ controller, groups }: AdminGuestsProps) {
   const [page, setPage] = useState(1);
   const [dietaryOnly, setDietaryOnly] = useState(false);
   const [modal, setModal] = useState<GuestModal | null>(null);
+  const [optionsSheet, setOptionsSheet] = useState<"filters" | "sort" | null>(null);
+  const filterCount = Number(status !== "all") + Number(dietaryOnly);
+  const sortLabel = guestSortOptions.find(option => option.sort.key === sort.key && option.sort.direction === sort.direction)!.label;
   const selected = useMemo(() => selectAdminGuests(guests, { query, status, dietaryOnly }, sort), [guests, query, status, sort, dietaryOnly]);
   const totalPages = Math.max(1, Math.ceil(selected.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -51,7 +55,7 @@ export function AdminGuests({ controller, groups }: AdminGuestsProps) {
   if (controller.editOutcome?.kind === "saved") feedback = `Modifiche salvate per ${controller.editOutcome.guest.firstName} ${controller.editOutcome.guest.lastName} nella lista dimostrativa.`;
 
   return (
-    <>
+    <div className="admin-invitees">
       <div className="admin-page-heading admin-guests-heading">
         <div>
           <h1>Invitati</h1>
@@ -69,26 +73,27 @@ export function AdminGuests({ controller, groups }: AdminGuestsProps) {
         <label className="admin-field" htmlFor="guest-search">Cerca per nome o cognome
           <input id="guest-search" type="search" value={query} autoComplete="off" onChange={event => { setQuery(event.target.value); setPage(1); }} />
         </label>
-        <label className="admin-field" htmlFor="guest-status">Partecipazione
-          <select id="guest-status" value={status} onChange={event => { setStatus(event.target.value as GuestQuery["status"]); setPage(1); }}>
-            <option value="all">Tutti</option>
-            <option value="attending">Presenti</option>
-            <option value="declined">Assenti</option>
-            <option value="pending">In attesa</option>
-          </select>
-        </label>
-        <label className="admin-field admin-guest-sort-mobile" htmlFor="guest-sort">Ordina
-          <select id="guest-sort" value={`${sort.key}:${sort.direction}`} onChange={event => {
-            const option = guestSortOptions.find(item => item.value === event.target.value);
-            if (option) { setSort(option.sort); setPage(1); }
-          }}>
-            {guestSortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-        <label className="admin-dietary-filter">
+        <div className="admin-guest-filter-desktop"><GuestParticipationSelect id="guest-status" value={status} onChange={value => { setStatus(value); setPage(1); }} /></div>
+        <label className="admin-dietary-filter admin-guest-filter-desktop">
           <input type="checkbox" checked={dietaryOnly} onChange={event => { setDietaryOnly(event.target.checked); setPage(1); }} />
           Con esigenze alimentari
         </label>
+        <div className="admin-guest-mobile-toolbar">
+          <button type="button" className="admin-button" data-active={filterCount > 0} aria-haspopup="dialog" aria-expanded={optionsSheet === "filters"}
+            aria-label={filterCount ? `Filtri: ${filterCount} attivi` : "Filtri"} onClick={() => setOptionsSheet("filters")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z" /></svg>Filtri
+            {filterCount > 0 && <span className="admin-guest-filter-count" aria-hidden="true">{filterCount}</span>}
+          </button>
+          <button type="button" className="admin-button" aria-haspopup="dialog" aria-expanded={optionsSheet === "sort"} aria-describedby="admin-guest-sort-current" onClick={() => setOptionsSheet("sort")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m-4-4 4 4 4-4m4-12v16m-4-12 4-4 4 4" /></svg>Ordina
+          </button>
+          <span id="admin-guest-sort-current" className="admin-visually-hidden">{sortLabel}</span>
+        </div>
+        {filterCount > 0 && <div className="admin-guest-active-filters" aria-label="Filtri attivi">
+          {status !== "all" && <span>{guestAttendanceFilters.find(option => option.value === status)!.label}</span>}
+          {dietaryOnly && <span>Con esigenze alimentari</span>}
+          <button type="button" className="admin-row-action" onClick={() => { setStatus("all"); setDietaryOnly(false); setPage(1); }}>Azzera filtri</button>
+        </div>}
       </div>
       {selected.length > 0 ? (
         <>
@@ -116,6 +121,11 @@ export function AdminGuests({ controller, groups }: AdminGuestsProps) {
       {activeModal && activeModal.mode !== "delete" && (
         <GuestFormDialog guest={activeModal.guest} outcome={currentOutcome} editOutcome={currentEditOutcome} onSave={saveGuest} onEdit={controller.editGuest} onDismiss={() => setModal(null)} />
       )}
-    </>
+      {optionsSheet && <GuestListOptions mode={optionsSheet} status={status} dietaryOnly={dietaryOnly} sort={sort} onDismiss={() => setOptionsSheet(null)} onApply={value => {
+        if (optionsSheet === "filters") { setStatus(value.status); setDietaryOnly(value.dietaryOnly); }
+        else setSort(value.sort);
+        setPage(1); setOptionsSheet(null);
+      }} />}
+    </div>
   );
 }

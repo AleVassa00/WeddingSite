@@ -17,6 +17,29 @@ export interface InvitationCreationOptions {
   readonly transfersConfirmed?: boolean;
 }
 
+// Only facts that must stay stable while the couple reviews the selection.
+export interface InvitationReview {
+  readonly recipientIds: readonly string[];
+  readonly availableTransfers: readonly InvitationTransfer[];
+  readonly emptiedSourceIds: readonly string[];
+}
+
+function sameIds(reviewed: readonly string[], current: readonly string[]): boolean {
+  const ids = new Set(reviewed);
+  return reviewed.length === current.length && ids.size === reviewed.length && current.every(id => ids.has(id));
+}
+
+export function reviewChange(review: InvitationReview, current: InvitationReview) {
+  if (!review || !sameIds(review.recipientIds, current.recipientIds)) return "selection-changed";
+  const owners = new Map(review.availableTransfers.map(item => [item.guestId, item.fromInvitationId]));
+  if (owners.size !== review.availableTransfers.length || owners.size !== current.availableTransfers.length ||
+    current.availableTransfers.some(item => owners.get(item.guestId) !== item.fromInvitationId) ||
+    !sameIds(review.emptiedSourceIds, current.emptiedSourceIds)) return "transfer-changed";
+  return null;
+}
+
+export const changedReviewMessage = "I destinatari o i trasferimenti sono cambiati. Torna alla selezione e verifica di nuovo il riepilogo.";
+
 export function previewInvitation(groups: readonly Group[], guests: readonly Guest[], invitations: readonly Invitation[], selection: InvitationSelection, options: InvitationCreationOptions = {}) {
   const recipientIds = resolveInvitationRecipients(groups, guests, selection);
   const selectedIds = new Set(recipientIds);
@@ -46,11 +69,13 @@ export function previewInvitation(groups: readonly Group[], guests: readonly Gue
   const transfers = availableTransfers.filter(transfer => requests.get(transfer.guestId) === transfer.fromInvitationId);
   const transferredIds = new Set(transfers.map(transfer => transfer.guestId));
   const unresolvedOverlaps = overlaps.filter(overlap => !transferredIds.has(overlap.guestId));
-  const inactivatedInvitationIds = invitations.filter(invitation => isInvitationActive(invitation) && invitation.recipientIds.length > 0 && invitation.recipientIds.every(id => transferredIds.has(id)))
-    .map(invitation => invitation.id);
+  // Potential effects depend on membership, independently of the checkboxes in the dialog.
+  const emptiedSources = invitations.filter(invitation => isInvitationActive(invitation) && invitation.recipientIds.length > 0 && invitation.recipientIds.every(id => selectedIds.has(id)));
+  const review: InvitationReview = { recipientIds, availableTransfers, emptiedSourceIds: emptiedSources.map(source => source.id) };
+  const inactivatedInvitationIds = emptiedSources.filter(source => source.recipientIds.every(id => transferredIds.has(id))).map(source => source.id);
   const individualGeneration = recipientIds.length > 1 && (options.mode ?? "individuals") === "individuals";
   const invitationCount = !recipientIds.length ? 0 : individualGeneration ? recipientIds.length : 1;
-  return { recipientIds, groupStates, overlaps, availableTransfers, transfers, unresolvedOverlaps, inactivatedInvitationIds, individualGeneration, invitationCount,
+  return { review, recipientIds, groupStates, overlaps, availableTransfers, transfers, unresolvedOverlaps, inactivatedInvitationIds, individualGeneration, invitationCount,
     kind: recipientIds.length ? invitationKind({ id: candidateId, recipientIds }) : null,
     canCreate: recipientIds.length > 0 && unresolvedOverlaps.length === 0 && (!transfers.length || options.transfersConfirmed === true) };
 }
@@ -62,13 +87,17 @@ export type InvitationSelectionTarget = { readonly kind: "guest" | "group"; read
 // can freely refine a selected ancestor without reintroducing excluded people.
 export function changeInvitationSelection(groups: readonly Group[], guests: readonly Guest[], selection: InvitationSelection, target: InvitationSelectionTarget, checked: boolean): InvitationSelection {
   const selected = new Set(resolveInvitationRecipients(groups, guests, selection));
+  const excluded = new Set(selection.excludedGuestIds);
   const affected = resolveInvitationRecipients(groups, guests, target.kind === "group"
     ? { ...emptyInvitationSelection, groupIds: [target.id] }
     : { ...emptyInvitationSelection, guestIds: [target.id] });
-  for (const id of affected) {
-    if (checked) selected.add(id); else selected.delete(id);
+  if (target.kind === "guest") {
+    if (checked) excluded.delete(target.id); else excluded.add(target.id);
   }
-  return { guestIds: [...selected], groupIds: [], excludedGuestIds: [] };
+  for (const id of affected) {
+    if (checked && !excluded.has(id)) selected.add(id); else selected.delete(id);
+  }
+  return { guestIds: [...selected], groupIds: [], excludedGuestIds: [...excluded] };
 }
 
 export function excludeInvitationGuests(groups: readonly Group[], guests: readonly Guest[], selection: InvitationSelection, ids: readonly string[]): InvitationSelection {

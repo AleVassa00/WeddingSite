@@ -102,7 +102,8 @@ export function createInvitations(invitations: readonly Invitation[], guests: re
       if (selectedIds.has(id)) throw new InvitationRuleError("active-overlap", "La stessa persona non può ricevere due nuovi inviti attivi.");
       selectedIds.add(id);
     }
-    created.push({ id: draft.id, recipientIds: [...draft.recipientIds], status: "active", ...(title ? { title } : {}) });
+    created.push({ id: draft.id, recipientIds: [...draft.recipientIds], status: "active", ...(title ? { title } : {}),
+      ...(draft.titleSource ? { titleSource: draft.titleSource } : {}) });
   }
   if (transfers.length && !transfersConfirmed) throw new InvitationRuleError("transfer-confirmation-required", "Conferma esplicitamente i trasferimenti prima di creare gli inviti.");
   const owners = new Map<string, string>();

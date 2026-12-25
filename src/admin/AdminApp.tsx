@@ -25,8 +25,8 @@ interface AdminAppProps {
 export function AdminApp({ identity, organizationDependencies, sharingConfig }: AdminAppProps) {
   const path = useAdminRoute();
   const { guests, groups, invitations } = useOrganization(organizationDependencies);
-  const sharing = useInvitationSharing(invitations, sharingConfig);
   const [invitationDraft, setInvitationDraft] = useState<{ readonly groupId: string | null; readonly createdIds?: readonly string[] } | null>(null);
+  const sharing = useInvitationSharing(invitations, sharingConfig, invitationDraft ? "creation" : path);
   const invitationCreated = useCallback((ids: readonly string[]) => {
     setInvitationDraft(previous => previous ? { ...previous, createdIds: ids } : previous);
   }, []);
@@ -53,7 +53,7 @@ export function AdminApp({ identity, organizationDependencies, sharingConfig }: 
       ) : section?.path === "/gruppi" ? (
         <AdminGroups controller={groups} onCreateInvitation={groupId => setInvitationDraft({ groupId })} />
       ) : section?.path === "/inviti" ? (
-        <AdminInvitations controller={invitations} guests={guests.guests} sharing={sharing} onCreate={() => setInvitationDraft({ groupId: null })} />
+        <AdminInvitations controller={invitations} guests={guests.guests} sharing={invitationDraft ? { ...sharing, fallbackId: null } : sharing} onCreate={() => setInvitationDraft({ groupId: null })} />
       ) : section?.path === adminMoreSection.path ? (
         <AdminMore />
       ) : (
@@ -64,7 +64,7 @@ export function AdminApp({ identity, organizationDependencies, sharingConfig }: 
       )}
       {invitationDraft && <InvitationCreateDialog controller={invitations} guests={guests.guests} groups={groups.groups} order={groups.order}
         initialGroupId={invitationDraft.groupId} createdIds={invitationDraft.createdIds} sharing={sharing} onDismiss={() => setInvitationDraft(null)} onCreated={invitationCreated} />}
-      <InvitationFeedback feedback={sharing.feedback} outcome={invitations.outcome} />
+      {!invitationDraft && <InvitationFeedback feedback={sharing.feedback} outcome={invitations.outcome} />}
     </AdminLayout>
   );
 }

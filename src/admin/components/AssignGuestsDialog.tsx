@@ -34,7 +34,7 @@ export function AssignGuestsDialog({ guests, index, initialTarget, initialIds, o
   return (
     <AdminDialog title={target === null ? "Organizza persone" : "Aggiungi persone al gruppo"} onDismiss={onDismiss}>
       <p className="admin-dialog-intro">Scegli persone già presenti nella lista. Se sono in un altro gruppo, saranno spostate. Questa operazione non crea inviti.</p>
-      <form className="admin-guest-form" onSubmit={event => { event.preventDefault(); onAssign([...selected], target); }}>
+      <form className="admin-guest-form" onSubmit={event => { event.preventDefault(); if (changing.length) onAssign([...selected], target); }}>
         <GroupDestinationSelect index={index} value={target} label="Gruppo di destinazione" rootLabel="Senza gruppo" onChange={setTarget} />
         {target === null && <p className="admin-group-note">Le persone selezionate resteranno senza gruppo.</p>}
         <label className="admin-field">Cerca per nome e cognome
@@ -65,7 +65,7 @@ export function AssignGuestsDialog({ guests, index, initialTarget, initialIds, o
         {outcome?.kind === "error" && <p role="alert" className="admin-field-error">{outcome.message}</p>}
         <div className="admin-dialog-actions">
           <button type="button" className="admin-button" onClick={onDismiss}>Annulla</button>
-          <button type="submit" className="admin-button admin-button-primary" disabled={selected.size === 0}>Conferma</button>
+          <button type="submit" className="admin-button admin-button-primary" disabled={!changing.length}>Conferma</button>
         </div>
       </form>
     </AdminDialog>

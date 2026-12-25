@@ -6,20 +6,16 @@ import { moveOrderedItem } from "../../domain/groups/orderedMoves.ts";
 import type { Group, GroupDraft, OrganizationItem } from "../../domain/groups/types.ts";
 import { guestInvitationIds } from "../../domain/invitations/invitations.ts";
 import type { Invitation } from "../../domain/invitations/types.ts";
-import { createInvitationsState, reduceInvitations } from "../invitations/state.ts";
+import { createInvitationsState, reduceInvitations, updateGuestInvitationTitle } from "../invitations/state.ts";
 import type { InvitationsAction } from "../invitations/state.ts";
 import { createGuestsState, reduceGuests } from "../guests/state.ts";
 import type { GuestsAction } from "../guests/state.ts";
 import type { OrganizationState } from "./contracts.ts";
-import { recordAdministrativeResponse, resetAdministrativeResponse } from "../../domain/rsvp/administrative.ts";
-import type { RsvpDraft } from "../../domain/rsvp/rsvp.ts";
 import type { GuestEditConfirmations, GuestEditDraft } from "../guests/contracts.ts";
 import { applyGuestEdit } from "../guests/edit.ts";
 
 export type OrganizationAction =
   | { readonly type: "edit-guest"; readonly guestId: string; readonly draft: GuestEditDraft; readonly confirmations: GuestEditConfirmations; readonly recordedAt: string }
-  | { readonly type: "save-response"; readonly guestId: string; readonly draft: RsvpDraft; readonly recordedAt: string }
-  | { readonly type: "reset-response"; readonly guestId: string; readonly confirmed: boolean }
   | { readonly type: "guest"; readonly action: GuestsAction }
   | { readonly type: "invitation"; readonly action: InvitationsAction }
   | { readonly type: "save-group"; readonly id: string; readonly input: GroupDraft; readonly editing: boolean }
@@ -31,22 +27,15 @@ export type OrganizationAction =
 export function createOrganizationState(groups: readonly Group[], guests: readonly Guest[], invitations: readonly Invitation[] = []): OrganizationState {
   indexOrganization(groups, guests);
   return { ...createGuestsState(guests), ...createInvitationsState(invitations, guests), guestDeletionBlock: null,
-    groups, order: normalizeOrganizationOrder(groups, guests), groupOutcome: null, lastMove: null, responseOutcome: null, editOutcome: null };
+    groups, order: normalizeOrganizationOrder(groups, guests), groupOutcome: null, lastMove: null, editOutcome: null };
 }
 
 export function reduceOrganization(state: OrganizationState, action: OrganizationAction): OrganizationState {
   if (action.type === "edit-guest") {
     const result = applyGuestEdit(state.guests, action.guestId, action.draft, action.confirmations, action.recordedAt);
-    return { ...state, guests: result.guests, outcome: null, guestDeletionBlock: null, editOutcome: result.outcome, lastMove: result.nameChanged ? null : state.lastMove };
-  }
-  if (action.type === "save-response" || action.type === "reset-response") {
-    const result = action.type === "save-response"
-      ? recordAdministrativeResponse(state.guests, action.guestId, action.draft, action.recordedAt)
-      : resetAdministrativeResponse(state.guests, action.guestId, action.confirmed);
-    if (result.kind === "saved" || result.kind === "reset") {
-      return { ...state, guests: result.guests, responseOutcome: { kind: result.kind, guestId: result.guestId } };
-    }
-    return { ...state, responseOutcome: result };
+    const invitations = result.nameChanged && result.outcome.kind === "saved"
+      ? updateGuestInvitationTitle(state.invitations, result.outcome.guest) : state.invitations;
+    return { ...state, guests: result.guests, invitations, outcome: null, guestDeletionBlock: null, editOutcome: result.outcome, lastMove: result.nameChanged ? null : state.lastMove };
   }
   if (action.type === "invitation") {
     return { ...state, ...reduceInvitations(state, action.action, state.groups, state.guests) };
@@ -62,7 +51,9 @@ export function reduceOrganization(state: OrganizationState, action: Organizatio
       }
     }
     const next = reduceGuests(state, action.action);
-    return { ...state, ...next, editOutcome: null, guestDeletionBlock: null, order: next.guests === state.guests ? state.order : normalizeOrganizationOrder(state.groups, next.guests, state.order), lastMove: next.guests === state.guests ? state.lastMove : null };
+    const invitations = action.action.type === "save" && action.action.editing && next.outcome?.kind === "saved"
+      ? updateGuestInvitationTitle(state.invitations, next.outcome.guest) : state.invitations;
+    return { ...state, ...next, invitations, editOutcome: null, guestDeletionBlock: null, order: next.guests === state.guests ? state.order : normalizeOrganizationOrder(state.groups, next.guests, state.order), lastMove: next.guests === state.guests ? state.lastMove : null };
   }
   try {
     if (action.type === "move-item") {
@@ -84,7 +75,9 @@ export function reduceOrganization(state: OrganizationState, action: Organizatio
       const groups = removeGroup(state.groups, state.guests, action.id, action.confirmed);
       return { ...state, groups, order: normalizeOrganizationOrder(groups, state.guests, state.order), lastMove: null, groupOutcome: { kind: "removed", message: "Gruppo vuoto eliminato. Nessun invitato eliminato." } };
     }
+    if (action.type !== "assign-guests") return state;
     const guests = assignGuests(state.groups, state.guests, action.ids, action.groupId);
+    if (guests === state.guests) return state;
     return { ...state, guests, order: normalizeOrganizationOrder(state.groups, guests, state.order), lastMove: null, groupOutcome: { kind: "assigned", message: "Appartenenza aggiornata. Identità e stato RSVP conservati." } };
   } catch (error) {
     if (!(error instanceof GroupRuleError)) throw error;
